@@ -9,6 +9,7 @@ happens to exit non-zero while still producing output. A second,
 real-subprocess test at the bottom proves the same invariant end-to-end
 with an actual failing k6 process (skipped if k6 isn't available).
 """
+import os
 import shutil
 from pathlib import Path
 from unittest.mock import patch
@@ -156,7 +157,7 @@ def test_missing_results_json_with_zero_exit_is_still_execution_failure(tmp_path
 
 # --- Real subprocess proof, not mocked -------------------------------------
 
-_K6_BINARY = "/home/claude/k6-v2.2.0-linux-amd64/k6"
+_K6_BINARY = os.environ.get("K6_BINARY", "k6")
 
 
 @pytest.mark.skipif(

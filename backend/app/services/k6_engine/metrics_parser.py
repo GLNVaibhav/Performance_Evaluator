@@ -53,6 +53,7 @@ AGGREGATE result and is completely unaffected by per-endpoint enrichment).
 from __future__ import annotations
 
 import json
+import math
 import re
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -69,7 +70,7 @@ class MetricsParseError(RuntimeError):
 
 def _metric_stats(metrics: dict, name: str) -> dict:
     entry = metrics.get(name)
-    if entry is None:
+    if not isinstance(entry, dict):
         return {}
     values = entry.get("values")
     return values if isinstance(values, dict) else entry
@@ -129,13 +130,15 @@ def _parse_one_endpoint(metrics: dict, duration_s: float, tag: EndpointTagInfo) 
         return None
 
     rps = _optional_stat(reqs_stats, "rate")
-    if rps is None:
-        rps = total_requests / duration_s if duration_s > 0 else 0.0
-
     error_rate = _optional_stat(failed_stats, "value", "rate")
-    if error_rate is None:
-        error_rate = 0.0
-    error_rate = min(max(float(error_rate), 0.0), 1.0)
+    # Missing evidence is unavailable, never zero or a rate derived from
+    # subprocess wall time (which includes startup/shutdown overhead).
+    if rps is None or error_rate is None:
+        return None
+    values = [float(v) for v in (p50, p95, p99, average, maximum, rps, error_rate)]
+    if any(not math.isfinite(v) or v < 0 for v in values) or float(error_rate) > 1:
+        return None
+    error_rate = float(error_rate)
 
     # k6's Rate-metric JSON export names these from the rate CONDITION's
     # point of view, not from an HTTP-success point of view: "passes" is
@@ -190,6 +193,8 @@ def parse_results(
     except (OSError, json.JSONDecodeError) as exc:
         raise MetricsParseError(f"could not read/parse {results_path}: {exc}") from exc
 
+    if not isinstance(data, dict):
+        raise MetricsParseError("results.json must contain an object")
     metrics = data.get("metrics")
     if not isinstance(metrics, dict):
         raise MetricsParseError(f"{results_path} has no usable 'metrics' object")
@@ -201,7 +206,13 @@ def parse_results(
     def _require(stats: dict, *keys: str, metric_name: str) -> float:
         for key in keys:
             if key in stats:
-                return float(stats[key])
+                try:
+                    value = float(stats[key])
+                except (TypeError, ValueError) as exc:
+                    raise MetricsParseError(f"invalid {metric_name}.{key}") from exc
+                if isinstance(stats[key], bool) or not math.isfinite(value) or value < 0:
+                    raise MetricsParseError(f"invalid {metric_name}.{key}")
+                return value
         raise MetricsParseError(
             f"required metric missing: none of {keys} present under '{metric_name}' in {results_path}"
         )
@@ -217,14 +228,29 @@ def parse_results(
     # backfilled/estimated from p50/p95/p99.
     p75_raw = _optional_stat(duration_stats, "p(75)")
     p90_raw = _optional_stat(duration_stats, "p(90)")
-    p75_ms = float(p75_raw) if p75_raw is not None else None
-    p90_ms = float(p90_raw) if p90_raw is not None else None
+    p75_ms = _require(duration_stats, "p(75)", metric_name="http_req_duration") if p75_raw is not None else None
+    p90_ms = _require(duration_stats, "p(90)", metric_name="http_req_duration") if p90_raw is not None else None
 
-    total_requests = int(_require(reqs_stats, "count", metric_name="http_reqs"))
+    request_count = _require(reqs_stats, "count", metric_name="http_reqs")
+    if request_count <= 0 or not request_count.is_integer():
+        raise MetricsParseError("http_reqs.count must be a positive integer")
+    total_requests = int(request_count)
     rps = _require(reqs_stats, "rate", metric_name="http_reqs")
 
     error_rate = _require(failed_stats, "value", "rate", metric_name="http_req_failed")
-    failed_requests = round(error_rate * total_requests)
+    if error_rate > 1:
+        raise MetricsParseError("http_req_failed rate must be between zero and one")
+    if "passes" in failed_stats:
+        # Rate 'passes' counts true samples: for http_req_failed these are
+        # failures, not successes. Prefer the recorded count over rounding.
+        failures = _require(failed_stats, "passes", metric_name="http_req_failed")
+        if not failures.is_integer() or failures > total_requests:
+            raise MetricsParseError("invalid http_req_failed.passes count")
+        failed_requests = int(failures)
+    else:
+        # Compatibility with older summaries carrying only the rate:
+        # explicitly derived count, Python round (ties to even).
+        failed_requests = round(error_rate * total_requests)
 
     status_codes = _extract_status_codes(data)
 

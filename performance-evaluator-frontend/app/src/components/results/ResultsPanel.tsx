@@ -118,7 +118,7 @@ function FailureLocalizationPanel({ result }: { result: TestResult }) {
       </div>
       {fl.load_context && (
         <div className="mt-3 text-[11px] text-[var(--color-muted)]">
-          Under load: {fl.load_context.target_vus} VUs, {fl.load_context.duration}
+          Planned load: {fl.load_context.target_vus} VUs, {fl.load_context.duration}
         </div>
       )}
     </div>
@@ -239,8 +239,8 @@ export function ResultsPanel({ result }: { result: TestResult }) {
         <MetricCard label="P95 latency" value={result.metrics.p95_ms.toFixed(1)} unit="ms" />
         <MetricCard label="Error rate" value={(result.metrics.error_rate * 100).toFixed(2)} unit="%" />
         <MetricCard label="Total requests" value={result.metrics.total_requests.toLocaleString()} />
-        <MetricCard label="Throughput" value={result.metrics.rps.toFixed(1)} unit="req/s" />
-        <MetricCard label="Duration" value={result.metrics.duration_s.toFixed(0)} unit="s" />
+        <MetricCard label="Average throughput" value={result.metrics.rps.toFixed(1)} unit="req/s" />
+        <MetricCard label="Execution elapsed" value={result.metrics.duration_s.toFixed(0)} unit="s" />
       </div>
 
       <LatencyDetail result={result} />

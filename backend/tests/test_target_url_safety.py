@@ -11,10 +11,20 @@ resolution, no DNS).
 import importlib
 
 import pytest
+import ipaddress
 
 from app.services import target_url_safety
 from app.services.target_url_safety import TargetURLSafetyError, validate_target_url_safety
 
+def test_ipv4_mapped_metadata_address_is_always_blocked():
+    from app.services.target_url_safety import _blocked_reason
+    assert _blocked_reason(ipaddress.ip_address("::ffff:169.254.169.254")) is not None
+
+
+def test_ipv4_mapped_private_address_obeys_private_policy(monkeypatch):
+    from app.services import target_url_safety
+    monkeypatch.setattr(target_url_safety, "TARGET_SSRF_POLICY", "block_private")
+    assert target_url_safety._blocked_reason(ipaddress.ip_address("::ffff:127.0.0.1")) is not None
 
 def test_loopback_is_allowed_by_default():
     validate_target_url_safety("http://127.0.0.1:8080")  # must not raise

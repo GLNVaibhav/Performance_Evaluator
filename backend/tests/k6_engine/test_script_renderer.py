@@ -60,8 +60,12 @@ def test_fixed_load_script_contains_base_url_and_vu_config():
     script = render_script(plan, _TARGET, _SPEC)
     assert "http://127.0.0.1:8080" in script
     assert "target: 100" in script
+    assert "startVUs: 100" in script  # fixed load holds its population from the start
     assert "duration: '20s'" in script
-    assert "http.get" in script
+    # Audit finding 1: requests are no longer emitted as bare http.get(...)
+    # (which k6 would auto-follow redirects on) -- they go through the
+    # redirect-safety wrapper that pins `redirects: 0` and validates every hop.
+    assert 'requestWithRedirectPolicy("get"' in script
     assert "/products" in script
 
 
@@ -76,6 +80,7 @@ def test_boundary_search_script_has_ramp_then_hold_stages_only():
     )
     script = render_script(plan, _TARGET, _SPEC)
     assert script.count("target: 1500") == 2  # ramp stage + hold stage, both at the SAME level
+    assert "startVUs: 0" in script  # only boundary experiments ramp from zero
     assert "'5s'" in script and "'20s'" in script
     # exactly one experiment: no other VU levels anywhere in the script
     assert "target: 500" not in script and "target: 1000" not in script
@@ -90,7 +95,7 @@ def test_post_endpoint_uses_correct_method_and_generated_body():
         duration="10s",
     )
     script = render_script(plan, _TARGET, _SPEC)
-    assert "http.post" in script
+    assert 'requestWithRedirectPolicy("post"' in script  # redirect-safe wrapper, audit finding 1
     assert '"product_id": 1' in script
 
 

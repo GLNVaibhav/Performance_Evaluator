@@ -92,8 +92,10 @@ def run_k6(
         exit_code = proc.returncode
         stdout, stderr = proc.stdout, proc.stderr
     except subprocess.TimeoutExpired as exc:
-        stdout = exc.stdout or ""
-        stderr = (exc.stderr or "") + f"\n[k6 execution timed out after {timeout_s}s]"
+        # TimeoutExpired may carry bytes even with text=True.
+        stdout = exc.stdout.decode("utf-8", errors="replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
+        stderr = exc.stderr.decode("utf-8", errors="replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
+        stderr += f"\n[k6 execution timed out after {timeout_s}s]"
         error_message = f"k6 execution timed out after {timeout_s}s"
     except FileNotFoundError as exc:
         error_message = f"k6 binary not found ('{k6_binary}'): {exc}"
