@@ -47,11 +47,28 @@ def request(method: str, url: str, body=None, token: str | None = TOKEN):
         except ValueError:
             data = None
         return exc.code, data, raw
+    except urllib.error.URLError as exc:
+        raise RuntimeError(f"{method} {url} transport failed: {exc}") from exc
 
 
 def require(condition: bool, message: str):
     if not condition:
         raise RuntimeError(message)
+
+
+def wait_for_http(url: str, *, timeout: float = 45.0):
+    deadline = time.monotonic() + timeout
+    last_error = "no response"
+    while time.monotonic() < deadline:
+        try:
+            status, _, _ = request("GET", url, token=None)
+            if status == 200:
+                return
+            last_error = f"HTTP {status}"
+        except RuntimeError as exc:
+            last_error = str(exc)
+        time.sleep(0.5)
+    raise RuntimeError(f"published endpoint did not become ready: {url}: {last_error}")
 
 
 def docker_compose(*args: str, check=True):
@@ -284,6 +301,8 @@ def main() -> int:
     if len(TOKEN) != 43:
         raise RuntimeError("Set PERF_OPERATOR_TOKEN to the one-time token printed by configure_operator.py")
     records = {"checks": {}, "runs": []}
+    wait_for_http(f"{API}/health")
+    wait_for_http(f"{DEMO}/health")
     status, _, _ = request("GET", f"{API}/health", token=None)
     require(status == 200, f"backend health failed: HTTP {status}")
     status, _, _ = request("GET", f"{API}/runs", token=None)
