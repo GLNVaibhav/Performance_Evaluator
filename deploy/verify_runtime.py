@@ -338,7 +338,7 @@ def main() -> int:
     records["checks"]["authentication"] = "PASS"
 
     intent = {"objective": "Conservative local deployment verification", "test_type": "baseline",
-              "load_profile": {"concurrent_users": 2}, "duration": "3s",
+              "load_profile": {"concurrent_users": 2}, "duration": "10s",
               "target_scope": {"endpoints": ["/products"]},
               "success_criteria": {"p95_latency_ms": 100, "error_rate": 0.01}}
     status, compilation, _ = request("POST", f"{API}/intents/compile", intent)
