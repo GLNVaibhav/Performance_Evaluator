@@ -1,3 +1,4 @@
+import { IntelligencePanel } from "../components/results/IntelligencePanel";
 import { useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api } from "../api/client";
@@ -149,6 +150,7 @@ export function ComparisonPage() {
         <h3 className="font-semibold">{title}</h3>
         <ul className="list-disc pl-5">{(values as string[]).map((value, i) => <li key={i}>{value}</li>)}</ul>
       </section>)}
+      <IntelligencePanel key={result.comparison_id} context="comparison" id={result.comparison_id} />
     </section>}
   </div>;
 }

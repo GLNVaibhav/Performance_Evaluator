@@ -1,0 +1,82 @@
+[
+  {
+    "analysis_id": "a6cfeca4d389465c88dc175e5547f82c",
+    "context": "comparison",
+    "subject_id": "4a1e93c57ef941cb9730d705a102d495",
+    "mode": "deterministic",
+    "fallback_reason": null,
+    "artifact": "checkout_bottleneck-comparison-analysis.json"
+  },
+  {
+    "analysis_id": "6d61e20fcc9d41a6a5d78e6936607905",
+    "context": "run",
+    "subject_id": "db240612081f4df8abf5c19b5205a27d",
+    "mode": "deterministic",
+    "fallback_reason": null,
+    "artifact": "checkout_bottleneck-run-analysis.json"
+  },
+  {
+    "analysis_id": "d202c6420cb4486a87eb8b740ea964ee",
+    "context": "comparison",
+    "subject_id": "6a4964ae8d044e9db24d959f934be308",
+    "mode": "deterministic",
+    "fallback_reason": null,
+    "artifact": "db_latency-comparison-analysis.json"
+  },
+  {
+    "analysis_id": "4d70d96463b7419f8655c439795ea218",
+    "context": "run",
+    "subject_id": "feaa8fea8daa401bb5a28d73484719ef",
+    "mode": "deterministic",
+    "fallback_reason": null,
+    "artifact": "db_latency-run-analysis.json"
+  },
+  {
+    "analysis_id": "70ec253a2561437f83ce4fac9b2f632d",
+    "context": "comparison",
+    "subject_id": "34af881512d3404bb627352a082ada3f",
+    "mode": "deterministic",
+    "fallback_reason": null,
+    "artifact": "error_injection-comparison-analysis.json"
+  },
+  {
+    "analysis_id": "827699dc824643d6b6beb9a0009a720d",
+    "context": "run",
+    "subject_id": "842ad41605ce41d5b557c43b344eecbb",
+    "mode": "deterministic",
+    "fallback_reason": null,
+    "artifact": "error_injection-run-analysis.json"
+  },
+  {
+    "analysis_id": "8ba462fb5eae4beca7e77a602f21b46b",
+    "context": "comparison",
+    "subject_id": "7d28a21c8909409293f8806ebf44f8f3",
+    "mode": "deterministic",
+    "fallback_reason": null,
+    "artifact": "incompatible-analysis.json"
+  },
+  {
+    "analysis_id": "43813663bed24bff98c2c050e118fbb7",
+    "context": "comparison",
+    "subject_id": "55d463ea1c314547a24678dc9df689b5",
+    "mode": "deterministic",
+    "fallback_reason": null,
+    "artifact": "normal-comparison-analysis.json"
+  },
+  {
+    "analysis_id": "2ac3f66c4e234e77985ad32b9abb140a",
+    "context": "run",
+    "subject_id": "f668a8cd03694eab8dc7270b47df523c",
+    "mode": "deterministic",
+    "fallback_reason": null,
+    "artifact": "normal-run-analysis.json"
+  },
+  {
+    "analysis_id": "db885c64f7ff4674a59cf234b7e8f152",
+    "context": "run",
+    "subject_id": "f668a8cd03694eab8dc7270b47df523c",
+    "mode": "deterministic",
+    "fallback_reason": "missing_configuration",
+    "artifact": "provider-fallback-analysis.json"
+  }
+]

@@ -80,3 +80,12 @@ class ComparisonRecord(Base):
     baseline_run_id: Mapped[str] = mapped_column(ForeignKey("test_runs.id"), nullable=False)
     candidate_run_id: Mapped[str] = mapped_column(ForeignKey("test_runs.id"), nullable=False)
     snapshot_json: Mapped[str] = mapped_column(String, nullable=False)
+
+
+class AnalysisRecord(Base):
+    __tablename__ = "performance_analyses"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    subject_id: Mapped[str] = mapped_column(String, nullable=False)
+    context: Mapped[str] = mapped_column(String, nullable=False)
+    snapshot_json: Mapped[str] = mapped_column(String, nullable=False)

@@ -2,7 +2,7 @@ from pathlib import Path
 from typing import List, Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db
@@ -16,7 +16,9 @@ from app.schemas.test_result import (
     build_statistics,
 )
 from app.services import run_service
-from app.services.ai_analyzer import AIAnalysisInput
+from app.api.routes_analyses import persist_analysis
+from app.schemas.intelligence import AnalysisRequest, AnalysisSnapshot
+from app.services.intelligence import run_registry, snapshot
 from app.services.ai_analyzer_provider import get_ai_analyzer
 from app.services.engine_provider import get_performance_engine
 from app.services.target_url_safety import TargetURLSafetyError
@@ -38,6 +40,7 @@ class AIAnalysisResponse(BaseModel):
     available: bool
     analysis: Optional[AIAnalysis] = None
     reason: Optional[str] = None
+    intelligence: AnalysisSnapshot | None = None
 
 
 @router.post("", response_model=RunCreateResponse, status_code=201)
@@ -162,52 +165,35 @@ def get_run_result(run_id: str, db: Session = Depends(get_db)) -> TestResult:
 
 
 @router.post("/{run_id}/analyze", response_model=AIAnalysisResponse)
-def analyze_run(run_id: str, db: Session = Depends(get_db)) -> AIAnalysisResponse:
-    """Separate, EXPLICIT AI-analysis step -- mirrors the existing
-    POST /intents/interpret boundary: never auto-triggered by GET
-    .../result, never required for the deterministic result to be
-    complete. This is the ONLY place `AIAnalysis` is ever returned --
-    GET /runs/{id}/result carries no ai_analysis field at all, precisely
-    so there is no half-persisted field that could misleadingly suggest
-    analysis might "show up later" on a plain result fetch (see
-    app/schemas/test_result.py::TestResult's docstring). Performs no new
-    k6 execution and no new measurement --
-    reads only already-persisted data, builds the same
-    Statistics/FailureLocalization a GET .../result call would, and hands
-    them to the analyzer. If the analyzer is unavailable or its response
-    is malformed, this returns `available=False` -- a 200, never a 500 --
-    since "no AI analysis" is an ordinary, fully-supported outcome, not an
-    error."""
-    run_record = repository.get_run(db, run_id)
-    if run_record is None:
-        raise HTTPException(status_code=404, detail="run not found")
-
-    state = RunState(run_record.state)
-    if state != RunState.COMPLETED:
-        raise HTTPException(status_code=409, detail=f"run is {state.value}, no result to analyze yet")
-
-    result_record = repository.get_result(db, run_id)
-    if result_record is None:
-        raise HTTPException(status_code=500, detail="run completed but no result was recorded")
-
-    result = repository.result_record_to_schema(result_record)
-    plan_record = repository.get_plan(db, run_record.plan_id)
-    plan = repository.load_plan_model(plan_record) if plan_record is not None else None
-
-    evidence = AIAnalysisInput(
-        run_id=run_id,
-        target_base_url=run_record.target_base_url,
-        plan=plan,
-        threshold_status=result.threshold_status,
-        statistics=build_statistics(result.metrics),
-        failure_localization=build_failure_localization(
-            result.metrics, result.threshold_status, result.threshold_violations, plan
-        ),
-    )
-
-    analysis = get_ai_analyzer().analyze(evidence)
-    if analysis is None:
-        return AIAnalysisResponse(
-            available=False, reason="AI analysis unavailable (provider unreachable or response invalid)"
-        )
-    return AIAnalysisResponse(available=True, analysis=analysis)
+def analyze_run(
+    run_id: str, request: AnalysisRequest | None = None, db: Session = Depends(get_db),
+) -> AIAnalysisResponse:
+    run = repository.get_run(db, run_id)
+    if run is None:
+        raise HTTPException(404, detail="run not found")
+    if run.state != RunState.COMPLETED.value:
+        raise HTTPException(409, detail={"code": "INVALID_RUN_STATE", "state": run.state})
+    record = repository.get_result(db, run_id)
+    if record is None:
+        raise HTTPException(409, detail={"code": "MEASUREMENTS_MISSING"})
+    try:
+        result = repository.result_record_to_schema(record)
+    except (ValidationError, ValueError, TypeError):
+        raise HTTPException(409, detail={"code": "MEASUREMENTS_INVALID"}) from None
+    plan_record = repository.get_plan(db, run.plan_id)
+    try:
+        plan = repository.load_plan_model(plan_record) if plan_record else None
+    except (ValidationError, ValueError, TypeError):
+        plan = None
+    registry = run_registry(run_id, result, plan, Path(run.artifact_dir))
+    analysis = persist_analysis(db, snapshot(registry, (request or AnalysisRequest()).mode, get_ai_analyzer()))
+    # Retain the legacy response shape as a projection of validated observations.
+    available = analysis.mode == "validated_provider"
+    legacy = AIAnalysis(
+        summary=analysis.summary, severity="none" if result.threshold_status.value == "PASS" else "high",
+        confidence="low", limitations=registry.limitations,
+        findings=[{"statement": f.text, "evidence_ref": f.evidence_ids[0]}
+                  for f in analysis.findings if f.category == "OBSERVED"],
+    ) if available else None
+    return AIAnalysisResponse(available=available, analysis=legacy,
+                              reason=analysis.fallback_reason, intelligence=analysis)

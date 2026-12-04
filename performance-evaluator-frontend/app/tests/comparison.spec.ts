@@ -54,6 +54,28 @@ async function render(page: Page, baseline: string, candidate: string, candidate
   return result;
 }
 
+async function analyze(page: Page, outputName: string, route: string, provider = false) {
+  const panel = page.getByRole("region", {name:"Performance intelligence"});
+  const posted = page.waitForResponse(r => r.url() === api + route && r.request().method() === "POST");
+  await panel.getByRole("button", {name: provider ? "Request provider analysis" : "Generate deterministic analysis"}).click();
+  const response = await posted;
+  expect(response.ok()).toBeTruthy();
+  const body = await response.json();
+  const result = body.intelligence ?? body;
+  expect(result.mode).toBe("deterministic");
+  expect(result.validation_status).toBe(provider ? "unavailable" : "not_requested");
+  if (provider) await expect(panel.getByText("Deterministic fallback (missing configuration)")).toBeVisible();
+  await expect(panel.getByText(result.summary,{exact:true})).toBeVisible();
+  const disclosure = panel.locator("details").first();
+  if (await disclosure.getAttribute("open") === null) {
+    await disclosure.getByText("Inspect evidence",{exact:true}).click();
+  }
+  await expect(panel.locator("details[open] code").first()).toBeVisible();
+  fs.writeFileSync(path.join(output,outputName + "-analysis.json"),JSON.stringify(result,null,2));
+  await panel.screenshot({path:path.join(output,outputName + "-analysis.png")});
+  return result;
+}
+
 test("four controlled real-k6 comparisons, browser evidence, and incompatible presentation", async ({page, request}) => {
   test.setTimeout(115000);
   fs.mkdirSync(output,{recursive:true});
@@ -83,11 +105,35 @@ test("four controlled real-k6 comparisons, browser evidence, and incompatible pr
       }
       fs.writeFileSync(path.join(output,mode + "-comparison.json"),JSON.stringify(result,null,2));
       await page.screenshot({path:path.join(output,mode + "-comparison.png"),fullPage:true});
+      const comparisonRoute = "/comparisons/" + result.comparison_id;
+      const analysis = await analyze(page,mode + "-comparison",comparisonRoute + "/analyze");
+      expect(analysis.registry.subject_id).toBe(result.comparison_id);
+      expect(await (await request.get(api + comparisonRoute)).json()).toEqual(result);
+      const run = mode === "normal" ? root : candidate;
+      await page.goto("/#/history/" + run);
+      const runRoute = "/runs/" + run;
+      const before = await (await request.get(api + runRoute + "/result")).json();
+      const runAnalysis = await analyze(page,mode + "-run",runRoute + "/analyze");
+      expect(runAnalysis.registry.subject_id).toBe(run);
+      expect(runAnalysis.registry.entries.find((e: {path:string}) => e.path === "metrics.p95_ms").value).toBe(before.metrics.p95_ms);
+      expect(await (await request.get(api + runRoute + "/result")).json()).toEqual(before);
+      if (mode === "normal") {
+        await analyze(page,"provider-fallback",runRoute + "/analyze",true);
+        await page.getByLabel("Saved analysis ID").fill(runAnalysis.id);
+        await page.getByRole("button",{name:"Load saved analysis"}).click();
+        await expect(page.getByText(runAnalysis.id, {exact:true}).last()).toBeVisible();
+        await page.getByLabel("Saved analysis ID").fill("0".repeat(32));
+        await page.getByRole("button",{name:"Load saved analysis"}).click();
+        await expect(page.getByRole("alert")).toContainText("ANALYSIS_NOT_FOUND");
+      }
     }
     const different = await render(page,baseline,checkout);
     expect(different.classification).toBe("INCOMPATIBLE");
     await expect(page.getByText("Baseline and candidate differ in selected_endpoints.")).toBeVisible();
     await expect(page.getByText("Unavailable",{exact:true}).first()).toBeVisible();
+    const incompatible = await analyze(page,"incompatible", "/comparisons/" + different.comparison_id + "/analyze");
+    expect(incompatible.status).toBe("insufficient_evidence");
+    expect(incompatible.registry.entries.every((e: {path:string}) => !e.path.endsWith(".absolute"))).toBeTruthy();
   } finally {
     expect((await request.post(demo + "/demo/mode",{data:{mode:"normal"}})).ok()).toBeTruthy();
   }

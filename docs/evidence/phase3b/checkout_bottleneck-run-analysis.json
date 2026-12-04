@@ -1,0 +1,535 @@
+{
+  "id": "6d61e20fcc9d41a6a5d78e6936607905",
+  "created_at": "2026-12-04T09:44:48.930580Z",
+  "registry": {
+    "version": "performance-evidence-v1",
+    "context": "run",
+    "subject_id": "db240612081f4df8abf5c19b5205a27d",
+    "entries": [
+      {
+        "id": "621ca9cec3306ff1b68a94db2e04a7a31f9984e358f47af035c559043c07c6b6",
+        "source_id": "db240612081f4df8abf5c19b5205a27d",
+        "path": "state",
+        "metric": "execution_status",
+        "value": "COMPLETED",
+        "unit": "state",
+        "kind": "derived",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "cd3bdc9dfd02d8217aa841137f1fba9f9c9fa45548f0b115918f28109a550822",
+        "source_id": "db240612081f4df8abf5c19b5205a27d",
+        "path": "threshold_status",
+        "metric": "threshold_verdict",
+        "value": "FAIL",
+        "unit": "verdict",
+        "kind": "derived",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "161590d92958dd66a67dbac1cfc64b43c9daff8c8f8c52c3312a4b8763ac7008",
+        "source_id": "db240612081f4df8abf5c19b5205a27d",
+        "path": "metrics.p50_ms",
+        "metric": "p50_ms",
+        "value": 399.84565,
+        "unit": "ms",
+        "kind": "measured",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "e81f189b290e230ee4185ddc235d42c211942845639d6320dc152c8061205243",
+        "source_id": "db240612081f4df8abf5c19b5205a27d",
+        "path": "metrics.p95_ms",
+        "metric": "p95_ms",
+        "value": 819.7109,
+        "unit": "ms",
+        "kind": "measured",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "2836e65a22bb60420610052cd3bbfdb4ceb9983cf011f5df7afec46ea5fe35ec",
+        "source_id": "db240612081f4df8abf5c19b5205a27d",
+        "path": "metrics.p99_ms",
+        "metric": "p99_ms",
+        "value": 821.020478,
+        "unit": "ms",
+        "kind": "measured",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "e7913d124a829a5d1563c643649888d79d0421551e5843f77bc48f0734629c9e",
+        "source_id": "db240612081f4df8abf5c19b5205a27d",
+        "path": "metrics.average_ms",
+        "metric": "average_ms",
+        "value": 405.81908000000016,
+        "unit": "ms",
+        "kind": "measured",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "32edd88cb143bc79e0270fb47e1e7edd4379b3c8819c3ba8cdf0c1964e7c7d55",
+        "source_id": "db240612081f4df8abf5c19b5205a27d",
+        "path": "metrics.max_ms",
+        "metric": "max_ms",
+        "value": 822.2787,
+        "unit": "ms",
+        "kind": "measured",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "4a157ec4d5bc8549dcb62524c45ef0c5d63dadd7f47aa0e2c307da068177a4b1",
+        "source_id": "db240612081f4df8abf5c19b5205a27d",
+        "path": "metrics.rps",
+        "metric": "rps",
+        "value": 9.869158642382747,
+        "unit": "req/s",
+        "kind": "measured",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "d70469105d0eb7e31025f5ed66437da93867c9e8bd54733b6a0549ab371747ca",
+        "source_id": "db240612081f4df8abf5c19b5205a27d",
+        "path": "metrics.total_requests",
+        "metric": "total_requests",
+        "value": 50,
+        "unit": "requests",
+        "kind": "measured",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "2b185d8c662edd09af4dcff9c25958be0870e78b6415acfa1a399d0eef8dae0b",
+        "source_id": "db240612081f4df8abf5c19b5205a27d",
+        "path": "metrics.failed_requests",
+        "metric": "failed_requests",
+        "value": 0,
+        "unit": "requests",
+        "kind": "measured",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "8898ab15426406f13f661760b1e1c4daf5a55a422a5f6f0343265696b3a58107",
+        "source_id": "db240612081f4df8abf5c19b5205a27d",
+        "path": "metrics.error_rate",
+        "metric": "error_rate",
+        "value": 0,
+        "unit": "fraction",
+        "kind": "measured",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "04807f6a4e0832f39475821d64440e7c34dbd7d660fa69643299aa221ea16602",
+        "source_id": "db240612081f4df8abf5c19b5205a27d",
+        "path": "metrics.p75_ms",
+        "metric": "p75_ms",
+        "value": 809.43985,
+        "unit": "ms",
+        "kind": "measured",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "198f21432b3959044e27c699980db2f7e15dca2084da800c18d5d4968474d9d0",
+        "source_id": "db240612081f4df8abf5c19b5205a27d",
+        "path": "metrics.p90_ms",
+        "metric": "p90_ms",
+        "value": 815.58777,
+        "unit": "ms",
+        "kind": "measured",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "01db84fadb610691ae6a309fb573799521c7cef49d23027adbab5e01bfabaca6",
+        "source_id": "db240612081f4df8abf5c19b5205a27d",
+        "path": "metrics.duration_s",
+        "metric": "duration_s",
+        "value": 5.577999999979511,
+        "unit": "s",
+        "kind": "measured",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "e6c0d6153511b9b75afe3b9666ab581264816362100379af726de7e713131189",
+        "source_id": "db240612081f4df8abf5c19b5205a27d",
+        "path": "endpoints.1.p50_ms",
+        "metric": "p50_ms",
+        "value": 809.6928,
+        "unit": "ms",
+        "kind": "measured",
+        "endpoint": "POST /checkout",
+        "direction": null
+      },
+      {
+        "id": "417123e7159b33bf1db8fc892740d7612e860d8778d10f93c9df85d36e666eb3",
+        "source_id": "db240612081f4df8abf5c19b5205a27d",
+        "path": "endpoints.1.p95_ms",
+        "metric": "p95_ms",
+        "value": 819.7109,
+        "unit": "ms",
+        "kind": "measured",
+        "endpoint": "POST /checkout",
+        "direction": null
+      },
+      {
+        "id": "8726aec6ce18b61b29390e24b8883683c3f6fadf701020b28eda277deaeada55",
+        "source_id": "db240612081f4df8abf5c19b5205a27d",
+        "path": "endpoints.1.p99_ms",
+        "metric": "p99_ms",
+        "value": 821.662428,
+        "unit": "ms",
+        "kind": "measured",
+        "endpoint": "POST /checkout",
+        "direction": null
+      },
+      {
+        "id": "821f23ed68dcbb460149a8ffec72d95b24886dd33ecc06dfe327af804fe88856",
+        "source_id": "db240612081f4df8abf5c19b5205a27d",
+        "path": "endpoints.1.average_ms",
+        "metric": "average_ms",
+        "value": 809.5021840000003,
+        "unit": "ms",
+        "kind": "measured",
+        "endpoint": "POST /checkout",
+        "direction": null
+      },
+      {
+        "id": "2cb400eea2eee28938484fcc67ffbba92a706e9344e2a3752d16173545c8ba21",
+        "source_id": "db240612081f4df8abf5c19b5205a27d",
+        "path": "endpoints.1.max_ms",
+        "metric": "max_ms",
+        "value": 822.2787,
+        "unit": "ms",
+        "kind": "measured",
+        "endpoint": "POST /checkout",
+        "direction": null
+      },
+      {
+        "id": "b470debb4c52e7150cd758ca4427bdadc9c2be9880b3764a696f1ff5cdc6f802",
+        "source_id": "db240612081f4df8abf5c19b5205a27d",
+        "path": "endpoints.1.rps",
+        "metric": "rps",
+        "value": 4.934579321191373,
+        "unit": "req/s",
+        "kind": "measured",
+        "endpoint": "POST /checkout",
+        "direction": null
+      },
+      {
+        "id": "34c89565dc97197932ea54acd1533ee828b452e72dceb76a6ecb5d60e0b862dd",
+        "source_id": "db240612081f4df8abf5c19b5205a27d",
+        "path": "endpoints.1.total_requests",
+        "metric": "total_requests",
+        "value": 25,
+        "unit": "requests",
+        "kind": "measured",
+        "endpoint": "POST /checkout",
+        "direction": null
+      },
+      {
+        "id": "59975059f498a10a1f1975bfcb59ce251c39c7878e9c520b4843fcd0014ebc2d",
+        "source_id": "db240612081f4df8abf5c19b5205a27d",
+        "path": "endpoints.1.failed_requests",
+        "metric": "failed_requests",
+        "value": 0,
+        "unit": "requests",
+        "kind": "measured",
+        "endpoint": "POST /checkout",
+        "direction": null
+      },
+      {
+        "id": "27137482282083307babe14bd2e8ee9e9fe6e34bd82cc3b3a163f381c053511c",
+        "source_id": "db240612081f4df8abf5c19b5205a27d",
+        "path": "endpoints.1.error_rate",
+        "metric": "error_rate",
+        "value": 0,
+        "unit": "fraction",
+        "kind": "measured",
+        "endpoint": "POST /checkout",
+        "direction": null
+      },
+      {
+        "id": "08a4fa6ef205b1b754d3b325a658e1d251c31999efe34fca32282a66ab48bd7f",
+        "source_id": "db240612081f4df8abf5c19b5205a27d",
+        "path": "status.200",
+        "metric": "http_200_responses",
+        "value": 50,
+        "unit": "requests",
+        "kind": "measured",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "16060a506ffd396e8752afa93e99a9b23b8c5dbc67ddfaba97cc20b85f71640d",
+        "source_id": "db240612081f4df8abf5c19b5205a27d",
+        "path": "plan.target_vus",
+        "metric": "configured_vus",
+        "value": 5,
+        "unit": "VUs",
+        "kind": "configured",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "927b3ee7e20d0fbf04dd41cbfdd77d2a706b70290f5f7a5b0760a83526e33de0",
+        "source_id": "db240612081f4df8abf5c19b5205a27d",
+        "path": "plan.objective_type",
+        "metric": "objective_type",
+        "value": "fixed_load",
+        "unit": "objective",
+        "kind": "configured",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "97091c1cd771d8b41018b3c47e4708f5cea479232e319772b2de562d46a28534",
+        "source_id": "db240612081f4df8abf5c19b5205a27d",
+        "path": "plan.duration",
+        "metric": "configured_duration",
+        "value": "5s",
+        "unit": "duration",
+        "kind": "configured",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "b37c167d13c5aa6f9d4559a8219544191f608e9a019c86c339245e802734213a",
+        "source_id": "db240612081f4df8abf5c19b5205a27d",
+        "path": "plan.thresholds.p95_latency_ms",
+        "metric": "p95_limit",
+        "value": 300,
+        "unit": "ms",
+        "kind": "configured",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "34d05ecaf396b528b1231712da319ed775c533169f1623a42c9c7dcc7b845bb2",
+        "source_id": "db240612081f4df8abf5c19b5205a27d",
+        "path": "plan.thresholds.error_rate",
+        "metric": "error_rate_limit",
+        "value": 0.01,
+        "unit": "fraction",
+        "kind": "configured",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "1e3a7987c043c51d2b1798ab61f6551ec9e40ec6a6d2b43f6cb6bb7ab5ba60b6",
+        "source_id": "db240612081f4df8abf5c19b5205a27d",
+        "path": "violations.0.observed",
+        "metric": "p95_latency_ms_threshold_breach",
+        "value": 819.7109,
+        "unit": "ms",
+        "kind": "derived",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "4ee67b028d106a0b26f11e50346fbc9a67a92b826e694231fbe20fe08ef71c76",
+        "source_id": "db240612081f4df8abf5c19b5205a27d",
+        "path": "violations.0.limit",
+        "metric": "p95_latency_ms_violated_limit",
+        "value": 300,
+        "unit": "ms",
+        "kind": "configured",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "3c2dad4204de9ab965346a63cdd45b9effad84981d5edefed8e737a25c470070",
+        "source_id": "db240612081f4df8abf5c19b5205a27d",
+        "path": "violations.1.observed",
+        "metric": "p95_latency_ms_threshold_breach",
+        "value": 819.7109,
+        "unit": "ms",
+        "kind": "derived",
+        "endpoint": "POST /checkout",
+        "direction": null
+      },
+      {
+        "id": "d587d0eaab8db2332ef5e20dcf0d23b0792f936a2ea80a1005855483aee92641",
+        "source_id": "db240612081f4df8abf5c19b5205a27d",
+        "path": "violations.1.limit",
+        "metric": "p95_latency_ms_violated_limit",
+        "value": 300,
+        "unit": "ms",
+        "kind": "configured",
+        "endpoint": "POST /checkout",
+        "direction": null
+      },
+      {
+        "id": "2b61de498e447a63cb6acdac03e93a7710fd7d2eb0f88486bb6afdfa9663d1b1",
+        "source_id": "db240612081f4df8abf5c19b5205a27d",
+        "path": "artifacts.results",
+        "metric": "raw_summary_reference",
+        "value": "results.json",
+        "unit": "artifact",
+        "kind": "provenance",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "c9c480653830433dc61d9cb8e6ca97371bfe6590c56281219283575fe363b161",
+        "source_id": "db240612081f4df8abf5c19b5205a27d",
+        "path": "execution.engine",
+        "metric": "engine",
+        "value": "real-k6",
+        "unit": "engine",
+        "kind": "provenance",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "1ed5cea781a9d3cdf1aa20978410d40199d4d56a52e69e8425eddd77badd5ce6",
+        "source_id": "db240612081f4df8abf5c19b5205a27d",
+        "path": "execution.binary_sha256",
+        "metric": "binary_sha256",
+        "value": "1d538ab446cc607214759e9a4507f47e72f6763cd759c1cb22013b26340810f6",
+        "unit": "sha256",
+        "kind": "provenance",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "3d621326cf45c68f8c949c0c9f7c2a5205d528db94257647384967b7f5cd6a7c",
+        "source_id": "db240612081f4df8abf5c19b5205a27d",
+        "path": "execution.summary_sha256",
+        "metric": "summary_sha256",
+        "value": "82d6ae7f55b93b5c171c45817f388f5d57f3ee6ecacde77585fb15880df9d314",
+        "unit": "sha256",
+        "kind": "provenance",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "fd911bde7e44cf46bee6cea692e10c85c78c25b2b0cc44c6138f8385bb27b7f4",
+        "source_id": "db240612081f4df8abf5c19b5205a27d",
+        "path": "execution.script_sha256",
+        "metric": "script_sha256",
+        "value": "9ef60f07f8b0b4c58ff068bf1a1fdc22b35f35da13c194e913a541c8f9f38dc1",
+        "unit": "sha256",
+        "kind": "provenance",
+        "endpoint": null,
+        "direction": null
+      }
+    ],
+    "limitations": [
+      "A single measured experiment or pair cannot establish statistical significance or production capacity.",
+      "Infrastructure telemetry is unavailable. Evidence validation does not establish root cause."
+    ],
+    "insufficient": false
+  },
+  "policy_version": "typed-evidence-v1",
+  "mode": "deterministic",
+  "status": "accepted",
+  "validation_status": "not_requested",
+  "provider": null,
+  "fallback_reason": null,
+  "validation_findings": [],
+  "summary": "Authoritative threshold verdict: FAIL.",
+  "findings": [
+    {
+      "category": "OBSERVED",
+      "text": "threshold verdict: FAIL.",
+      "evidence_ids": [
+        "cd3bdc9dfd02d8217aa841137f1fba9f9c9fa45548f0b115918f28109a550822"
+      ]
+    },
+    {
+      "category": "OBSERVED",
+      "text": "p95 ms: 819.7109 ms.",
+      "evidence_ids": [
+        "e81f189b290e230ee4185ddc235d42c211942845639d6320dc152c8061205243"
+      ]
+    },
+    {
+      "category": "OBSERVED",
+      "text": "rps: 9.8691586 req/s.",
+      "evidence_ids": [
+        "4a157ec4d5bc8549dcb62524c45ef0c5d63dadd7f47aa0e2c307da068177a4b1"
+      ]
+    },
+    {
+      "category": "OBSERVED",
+      "text": "total requests: 50 requests.",
+      "evidence_ids": [
+        "d70469105d0eb7e31025f5ed66437da93867c9e8bd54733b6a0549ab371747ca"
+      ]
+    },
+    {
+      "category": "OBSERVED",
+      "text": "error rate: 0 %.",
+      "evidence_ids": [
+        "8898ab15426406f13f661760b1e1c4daf5a55a422a5f6f0343265696b3a58107"
+      ]
+    },
+    {
+      "category": "OBSERVED",
+      "text": "p95 latency ms threshold breach: 819.7109 ms.",
+      "evidence_ids": [
+        "1e3a7987c043c51d2b1798ab61f6551ec9e40ec6a6d2b43f6cb6bb7ab5ba60b6"
+      ]
+    },
+    {
+      "category": "OBSERVED",
+      "text": "p95 latency ms violated limit: 300 ms.",
+      "evidence_ids": [
+        "4ee67b028d106a0b26f11e50346fbc9a67a92b826e694231fbe20fe08ef71c76"
+      ]
+    },
+    {
+      "category": "OBSERVED",
+      "text": "p95 latency ms threshold breach for POST /checkout: 819.7109 ms.",
+      "evidence_ids": [
+        "3c2dad4204de9ab965346a63cdd45b9effad84981d5edefed8e737a25c470070"
+      ]
+    },
+    {
+      "category": "OBSERVED",
+      "text": "p95 latency ms violated limit for POST /checkout: 300 ms.",
+      "evidence_ids": [
+        "d587d0eaab8db2332ef5e20dcf0d23b0792f936a2ea80a1005855483aee92641"
+      ]
+    },
+    {
+      "category": "OBSERVED",
+      "text": "p95 ms for POST /checkout: 819.7109 ms.",
+      "evidence_ids": [
+        "417123e7159b33bf1db8fc892740d7612e860d8778d10f93c9df85d36e666eb3"
+      ]
+    },
+    {
+      "category": "OBSERVED",
+      "text": "error rate for POST /checkout: 0 %.",
+      "evidence_ids": [
+        "27137482282083307babe14bd2e8ee9e9fe6e34bd82cc3b3a163f381c053511c"
+      ]
+    },
+    {
+      "category": "UNKNOWN",
+      "text": "The available evidence cannot establish an infrastructure root cause or production capacity.",
+      "evidence_ids": [
+        "cd3bdc9dfd02d8217aa841137f1fba9f9c9fa45548f0b115918f28109a550822"
+      ]
+    },
+    {
+      "category": "RECOMMENDATION",
+      "text": "Review endpoint traces, resource utilization and application telemetry before attributing a cause.",
+      "evidence_ids": [
+        "cd3bdc9dfd02d8217aa841137f1fba9f9c9fa45548f0b115918f28109a550822"
+      ]
+    }
+  ]
+}

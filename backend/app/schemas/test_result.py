@@ -564,17 +564,9 @@ class TestResult(BaseModel):
     # Never persisted separately; always cheap/deterministic (no LLM).
     failure_localization: Optional[FailureLocalization] = None
     #
-    # NOTE, deliberately no `ai_analysis` field here: AI analysis is never
-    # computed as a side effect of GET .../result and is never persisted,
-    # so a field that could only ever read back as `None` here would be a
-    # misleading, half-persisted contract (looks like data that might show
-    # up, never does). The clean, explicit contract is:
-    #   GET  /runs/{id}/result   -> deterministic result only (this class)
-    #   POST /runs/{id}/analyze -> AIAnalysisResponse{available, analysis,
-    #                              reason} (app/api/routes_runs.py) -- the
-    #                              ONLY place `AIAnalysis` is ever returned.
-    # Mirrors this project's existing "AI is a separate, explicit step"
-    # pattern (POST /intents/interpret vs. /compile).
+    # Analysis snapshots have a separate lifecycle and storage. GET /result
+    # returns canonical measurements only. Explicit POST /analyze generates
+    # a snapshot that can be retrieved by its analysis ID.
 
 
 class EngineExecutionOutcome(BaseModel):

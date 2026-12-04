@@ -13,6 +13,11 @@ from app.services.regression import compare
 from app.storage import repository
 from app.storage.models import ComparisonRecord
 
+from app.api.routes_analyses import persist_analysis
+from app.schemas.intelligence import AnalysisRequest, AnalysisSnapshot
+from app.services.ai_analyzer_provider import get_ai_analyzer
+from app.services.intelligence import comparison_registry, snapshot
+
 router = APIRouter(prefix="/comparisons", tags=["comparisons"])
 
 
@@ -92,3 +97,10 @@ def get_comparison(comparison_id: RunId, db: Session = Depends(get_db)) -> Compa
     if record is None:
         raise HTTPException(404, detail={"code": "COMPARISON_NOT_FOUND"})
     return Comparison.model_validate_json(record.snapshot_json)
+
+
+@router.post("/{comparison_id}/analyze", response_model=AnalysisSnapshot)
+def analyze_comparison(comparison_id: RunId, request: AnalysisRequest,
+                       db: Session = Depends(get_db)) -> AnalysisSnapshot:
+    comparison = get_comparison(comparison_id, db)
+    return persist_analysis(db, snapshot(comparison_registry(comparison), request.mode, get_ai_analyzer()))

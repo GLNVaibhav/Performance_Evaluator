@@ -1,8 +1,6 @@
-import { useState } from "react";
-import { CheckCircle2, Sparkles, XCircle } from "lucide-react";
-import type { AIAnalysis, TestResult } from "../../api/types";
-import { runsApi } from "../../api/runs";
-import { ApiError } from "../../api/client";
+import { CheckCircle2, XCircle } from "lucide-react";
+import type { TestResult } from "../../api/types";
+import { IntelligencePanel } from "./IntelligencePanel";
 import { JsonView } from "../common/JsonView";
 
 function MetricCard({ label, value, unit }: { label: string; value: string | number; unit?: string }) {
@@ -125,92 +123,6 @@ function FailureLocalizationPanel({ result }: { result: TestResult }) {
   );
 }
 
-function AIAnalysisPanel({ runId }: { runId: string }) {
-  // Deliberately no "existing" prop: the backend never returns AIAnalysis
-  // as part of TestResult (see api/types.ts's TestResult docstring) --
-  // analysis only ever exists in this component's own local state, set by
-  // an explicit runsApi.analyze() call the user triggers below.
-  const [analysis, setAnalysis] = useState<AIAnalysis | null>(null);
-  const [state, setState] = useState<"idle" | "loading" | "unavailable" | "error">("idle");
-  const [reason, setReason] = useState<string | null>(null);
-
-  async function requestAnalysis() {
-    setState("loading");
-    try {
-      const resp = await runsApi.analyze(runId);
-      if (resp.available && resp.analysis) {
-        setAnalysis(resp.analysis);
-        setState("idle");
-      } else {
-        setState("unavailable");
-        setReason(resp.reason ?? "AI analysis is not available for this run.");
-      }
-    } catch (e) {
-      setState("error");
-      setReason(e instanceof ApiError ? String(e.detail) : "network error contacting backend");
-    }
-  }
-
-  return (
-    <div className="rounded-lg border border-[var(--color-hairline)] bg-[var(--color-panel)] p-5">
-      <div className="mb-3 flex items-center justify-between">
-        <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--color-ink-dim)]">
-          <Sparkles size={14} className="text-[var(--color-signal)]" />
-          AI analysis
-        </div>
-        {!analysis && (
-          <button
-            onClick={requestAnalysis}
-            disabled={state === "loading"}
-            className="rounded-md border border-[var(--color-hairline)] px-3 py-1.5 text-[12px] text-[var(--color-ink-dim)] hover:text-[var(--color-ink)] disabled:opacity-40"
-          >
-            {state === "loading" ? "Analyzing…" : "Get AI analysis"}
-          </button>
-        )}
-      </div>
-
-      {/* Deterministic result is complete with or without this section --
-          "unavailable" is an ordinary, expected outcome, not an error
-          state for the run itself. */}
-      {(state === "unavailable" || state === "error") && (
-        <div className="text-[13px] text-[var(--color-muted)]">{reason}</div>
-      )}
-
-      {analysis && (
-        <div>
-          <div className="mb-2 flex items-center gap-2">
-            <span
-              className={`rounded px-2 py-0.5 text-[11px] uppercase ${
-                analysis.severity === "high"
-                  ? "bg-[var(--color-danger-dim)] text-[var(--color-danger)]"
-                  : analysis.severity === "medium"
-                    ? "bg-[var(--color-warning-dim)] text-[var(--color-warning)]"
-                    : "bg-[var(--color-success-dim)] text-[var(--color-success)]"
-              }`}
-            >
-              {analysis.severity}
-            </span>
-            <span className="text-[11px] text-[var(--color-muted)]">confidence: {analysis.confidence}</span>
-          </div>
-          <div className="text-[13px] text-[var(--color-ink)]">{analysis.summary}</div>
-          {analysis.findings.length > 0 && (
-            <ul className="mt-2 space-y-1 text-[12px] text-[var(--color-ink-dim)]">
-              {analysis.findings.map((f, i) => (
-                <li key={i}>• {f.statement}</li>
-              ))}
-            </ul>
-          )}
-          {analysis.limitations.length > 0 && (
-            <div className="mt-2 text-[11px] text-[var(--color-muted)]">
-              {analysis.limitations.join(" ")}
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
 export function ResultsPanel({ result }: { result: TestResult }) {
   const pass = result.threshold_status === "PASS";
   const insight = buildInsight(result);
@@ -293,7 +205,7 @@ export function ResultsPanel({ result }: { result: TestResult }) {
       )}
 
       <FailureLocalizationPanel result={result} />
-      <AIAnalysisPanel runId={result.run_id} />
+      <IntelligencePanel key={result.run_id} context="run" id={result.run_id} />
 
       <JsonView data={result} label="View raw TestResult" />
     </div>
