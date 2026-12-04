@@ -173,7 +173,7 @@ def verify_docker_controls():
     network = json.loads(subprocess.run(["docker", "network", "inspect", names[0]], capture_output=True,
                                         text=True, check=True).stdout)[0]
     require(network.get("Internal") is True, "execution bridge is not marked internal")
-    cleanup = docker_compose("exec", "-T", "backend", "python", "scripts/verify_process_tree_cleanup.py")
+    cleanup = docker_compose("exec", "-T", "backend", "python", "-m", "scripts.verify_process_tree_cleanup")
     egress = docker_compose("exec", "-T", "backend", "python", "-c",
                             "import socket,sys; s=socket.socket(); s.settimeout(2); "
                             "rc=s.connect_ex(('1.1.1.1',443)); print('connect_ex',rc); "
@@ -255,7 +255,7 @@ def restart_and_restore(run_ids: list[str], campaign_id: str, comparison_id: str
     docker_compose("run", "--rm", "--no-deps", "--entrypoint", "python", "backend",
                    "scripts/local_snapshot.py", "backup", "/data/performance-evaluator.sqlite3", "/artifacts", snapshot)
     restored = docker_compose("run", "--rm", "--no-deps", "--entrypoint", "python", "backend",
-                              "scripts/verify_snapshot_restore.py", snapshot)
+                              "-m", "scripts.verify_snapshot_restore", snapshot)
     docker_compose("start", "backend")
     deadline = time.monotonic() + 90
     while time.monotonic() < deadline:

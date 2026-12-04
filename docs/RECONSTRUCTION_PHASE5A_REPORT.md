@@ -17,7 +17,7 @@ paid infrastructure, and live AI credentials are not authorized.
 | Configuration syntax and operator-token template | **PASS — static/local check** | Compose YAML structure and new Python scripts parsed; token-generation smoke confirmed the verifier is stored without plaintext. Docker Compose schema validation remains blocked locally. |
 | Docker configuration validation/build/start | **PASS on GitHub Actions; BLOCKED locally** | Run 47353894570 on 8d38aef validated Compose, built all images, and started all health-checked containers. Local Docker, Compose and Podman are unavailable; WSL reports unusable Linux support. |
 | GitHub Actions Docker capability | **PASS — environment suitability** | Existing `windows-2025` image documentation lists Docker/Compose; a separate `ubuntu-24.04` workflow is prepared to execute Linux containers. |
-| Isolated runtime acceptance | **FAIL on attempts 47353894570, 47354279159, and 47355853223; remediation pending** | The first attempt found that the original internal-only bridge did not provide host ingress. The revised ingress/backplane built and started, then completed auth, approvals, and real-k6 runs; its 3-second workload did not meet the regression policy's 20-request minimum. The harness now uses 10-second, 2-VU runs and must pass on a later commit. |
+| Isolated runtime acceptance | **FAIL on attempts 47353894570, 47354279159, 47355853223, and 47356723708; remediation pending** | CI found the original host-ingress problem, then confirmed that the first short sample lacked 20 requests per side. The revised 10-second sample passed comparison/analysis and reached the process-tree check, where running a script by path omitted `/app` from Python's module path. The harness now invokes its verification utilities as modules; all runtime checks must pass on a later commit. |
 | Phase 5A overall | **INCOMPLETE** | Mandatory runtime checks have not passed. |
 | Public deployment | **NOT AUTHORIZED** | Remains blocked. |
 | Live AI provider | **BLOCKED** | No provider credentials are configured or authorized. |
@@ -135,14 +135,14 @@ builds pinned images, starts health-checked services, then runs
 `deploy/verify_runtime.py`. The script exercises the local public API and
 creates `deploy/runtime-verification.json` only after its checks succeed.
 The CI job uploads that sanitized result and removes its disposable CI volumes.
-The first workflow run verified Docker availability, Compose parsing, all
-three image builds and service health, then found the host-access issue caused
-by publishing ports through an internal-only bridge. The revised
-ingress/backplane workflow reached authenticated API calls and real-k6 runs,
-but its short sample did not meet the comparison policy's minimum of 20
-requests on each side. The harness now uses 10-second, 2-VU workloads to meet
-that evidence requirement. Runtime controls remain unverified until a full
-subsequent run succeeds.
+CI verified Docker availability, Compose parsing, all three image builds,
+service health, authentication, approval, real-k6 execution, provenance,
+regression comparison and deterministic analysis. The first attempts exposed
+the internal-bridge host ingress limitation and then a too-short sample. The
+10-second sample passed those checks. The latest attempt failed at launching
+the process-tree helper because script-path execution omitted the container
+application directory from Python's import path. Helpers now run as modules;
+runtime acceptance remains pending until a subsequent full run passes.
 
 Manual equivalent:
 

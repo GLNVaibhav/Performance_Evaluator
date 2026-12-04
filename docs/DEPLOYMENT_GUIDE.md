@@ -163,7 +163,7 @@ following links. Before restoring, stop the backend and check the snapshot:
 
 ```sh
 docker compose stop backend
-docker compose run --rm --no-deps --entrypoint python backend scripts/verify_snapshot_restore.py "/backups/$stamp"
+docker compose run --rm --no-deps --entrypoint python backend -m scripts.verify_snapshot_restore "/backups/$stamp"
 ```
 
 Restore into a new directory in the persistent `evaluator-restore` volume;

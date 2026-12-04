@@ -82,8 +82,8 @@ docker compose start backend
 ```
 
 On a scheduled recovery drill, run
-`docker compose run --rm --no-deps --entrypoint python backend
-scripts/verify_snapshot_restore.py /backups/<snapshot>`. This performs an
+`docker compose run --rm --no-deps --entrypoint python backend -m
+scripts.verify_snapshot_restore /backups/<snapshot>`. This performs an
 offline restore into scratch space and verifies SQLite integrity and the
 recorded hashes of real-k6 scripts and summaries. To activate the snapshot,
 restore it to a new `/restore/<name>` directory and point `DATABASE_URL` and
