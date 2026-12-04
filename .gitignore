@@ -31,3 +31,7 @@ node_modules/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Browser test outputs (curated evidence is stored separately)
+test-results/
+playwright-report/

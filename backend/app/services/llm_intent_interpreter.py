@@ -177,12 +177,18 @@ class LLMIntentInterpreter:
         self._http_client = http_client
 
     def interpret(self, user_input: str) -> InterpretationResult:
+        if not self._api_key.strip():
+            return InterpretationResult(
+                status=InterpretationStatus.INTERPRETATION_FAILURE,
+                reason="LLM_API_KEY is not configured; live interpretation is unavailable.",
+            )
         try:
             raw_content = self._call_provider(user_input)
         except Exception as exc:  # provider/network/auth/timeout failure -- never a user-intent classification
             return InterpretationResult(
                 status=InterpretationStatus.INTERPRETATION_FAILURE,
-                reason=f"LLM provider call failed: {exc}",
+                # Provider exception text may include URLs, headers or secrets.
+                reason=f"LLM provider call failed ({type(exc).__name__}); check provider configuration.",
             )
 
         try:

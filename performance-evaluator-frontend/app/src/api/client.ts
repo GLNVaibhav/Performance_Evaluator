@@ -27,7 +27,37 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     }
     throw new ApiError(res.status, detail);
   }
-  return res.status === 204 ? (undefined as T) : res.json();
+  if (res.status === 204) return undefined as T;
+  let data: unknown;
+  try { data = await res.json(); }
+  catch { throw new ApiError(502, "Malformed API response: invalid JSON"); }
+  validateResponse(path, data);
+  return data as T;
+}
+
+// Validate required render inputs at the trust boundary, without calculating
+// metrics, compiling plans, or changing the server's authoritative verdict.
+function validateResponse(path: string, data: unknown) {
+  const object = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+  const fail = () => { throw new ApiError(502, "Malformed API response: incompatible schema"); };
+  const states = ["QUEUED", "RUNNING", "COMPLETED", "EXECUTION_ERROR", "CANCELLED"];
+  const run = (v: unknown) => object(v) && typeof v.run_id === "string" && states.includes(String(v.status));
+  if (path.startsWith("/runs?") && (!Array.isArray(data) || !data.every(run))) fail();
+  if (!path.startsWith("/runs?") && !object(data)) fail();
+  if (!object(data)) return;
+  if ((path === "/runs" || /^\/runs\/[^/]+$/.test(path)) && !run(data)) fail();
+  if (path.endsWith("/interpret") && !["COMPLETE", "INCOMPLETE", "AMBIGUOUS", "INVALID", "INTERPRETATION_FAILURE"].includes(String(data.status))) fail();
+  if (path.endsWith("/compile")) {
+    if (!["READY", "NEEDS_CLARIFICATION", "INVALID"].includes(String(data.status)) || !Array.isArray(data.clarifications_needed)) fail();
+    if (data.status === "READY" && (!object(data.test_plan) || !Array.isArray(data.test_plan.selected_endpoints) || !object(data.test_plan.thresholds) || !Array.isArray(data.test_plan.assumptions))) fail();
+  }
+  if (path.endsWith("/result")) {
+    const keys = ["p50_ms", "p95_ms", "p99_ms", "average_ms", "max_ms", "rps", "total_requests", "failed_requests", "error_rate"];
+    const metrics = (m: unknown) => object(m) && keys.every(k => typeof m[k] === "number" && Number.isFinite(m[k]) && Number(m[k]) >= 0);
+    if (!["PASS", "FAIL"].includes(String(data.threshold_status)) || !metrics(data.metrics)) fail();
+    const m = data.metrics as Record<string, unknown>;
+    if (!Array.isArray(m.per_endpoint) || !m.per_endpoint.every(metrics) || typeof m.duration_s !== "number") fail();
+  }
 }
 
 export const api = {

@@ -125,6 +125,24 @@ def test_ambiguous_interpretation_carries_no_intent():
 # --- Test 4: provider timeout/connection failure ----------------------------
 
 
+def test_missing_key_fails_without_contacting_provider():
+    interpreter = LLMIntentInterpreter(api_key="", http_client=_raising_client(AssertionError("must not contact provider")))
+    result = interpreter.interpret("5 users for 5s on /products")
+    assert result.status == InterpretationStatus.INTERPRETATION_FAILURE
+    assert result.intent is None
+    assert "not configured" in result.reason
+
+
+def test_provider_error_does_not_expose_secret_text():
+    secret = "secret-regression-marker"
+    interpreter = LLMIntentInterpreter(api_key=secret, http_client=_raising_client(RuntimeError(f"Authorization: Bearer {secret}")))
+    result = interpreter.interpret("5 users for 5s on /products")
+    assert result.status == InterpretationStatus.INTERPRETATION_FAILURE
+    assert result.intent is None
+    assert secret not in result.reason
+    assert "RuntimeError" in result.reason
+
+
 def test_provider_timeout_maps_to_interpretation_failure():
     interpreter = LLMIntentInterpreter(
         api_key="test-key",

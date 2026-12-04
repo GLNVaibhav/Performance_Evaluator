@@ -1,32 +1,48 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
 import { runsApi } from "../api/runs";
-import type { TestResult } from "../api/types";
+import type { TestResult, RunStatusResponse } from "../api/types";
 import { ResultsPanel } from "../components/results/ResultsPanel";
-import { ApiError } from "../api/client";
+import { ResultBoundary } from "../components/results/ResultBoundary";
 
 export function RunDetailPage() {
   const { runId } = useParams<{ runId: string }>();
   const [result, setResult] = useState<TestResult | null>(null);
+  const [status, setStatus] = useState<RunStatusResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
-
   useEffect(() => {
     if (!runId) return;
-    runsApi
-      .result(runId)
-      .then(setResult)
-      .catch((e) => setError(e instanceof ApiError ? String(e.detail) : "failed to load result"));
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+    setResult(null); setStatus(null); setError(null);
+    async function poll() {
+      let terminal = false;
+      try {
+        const current = await runsApi.status(runId!);
+        if (cancelled) return;
+        setStatus(current); setError(null);
+        if (current.status === "COMPLETED") {
+          const measured = await runsApi.result(runId!);
+          if (!cancelled) setResult(measured);
+          terminal = true;
+        } else if (["EXECUTION_ERROR", "CANCELLED"].includes(current.status)) {
+          terminal = true;
+        }
+      } catch (e) {
+        if (!cancelled) setError(e instanceof Error ? e.message : "Backend unavailable");
+      }
+      if (!cancelled && !terminal) timer = setTimeout(poll, 1200);
+    }
+    void poll();
+    return () => { cancelled = true; clearTimeout(timer); };
   }, [runId]);
-
-  return (
-    <div className="mx-auto max-w-5xl px-8 py-10">
-      <Link to="/history" className="mb-6 flex items-center gap-1.5 text-[13px] text-[var(--color-ink-dim)] hover:text-[var(--color-ink)]">
-        <ArrowLeft size={14} />
-        Back to run history
-      </Link>
-      {error && <div className="rounded-md border border-[var(--color-danger)]/30 bg-[var(--color-danger-dim)]/30 px-4 py-3 text-[13px] text-[var(--color-danger)]">{error}</div>}
-      {result && <ResultsPanel result={result} />}
-    </div>
-  );
+  return <div className="mx-auto max-w-5xl px-8 py-10">
+    <Link to="/history">Back to run history</Link>
+    <h1 className="my-4">Run {runId}</h1>
+    <p role="status">{status?.status ?? "Loading run status…"}</p>
+    {error && <p role="alert">Unable to retrieve run evidence: {error}. Retrying; no result is assumed.</p>}
+    {status?.status === "EXECUTION_ERROR" && <p role="alert">Execution failed: {status.error_message}. No performance result.</p>}
+    {status?.status === "CANCELLED" && <p>Execution cancelled. No performance result.</p>}
+    {result && <ResultBoundary key={runId}><ResultsPanel result={result} /></ResultBoundary>}
+  </div>;
 }

@@ -1,9 +1,11 @@
 import { useCallback, useReducer, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import { intentsApi } from "../api/intents";
 import { runsApi } from "../api/runs";
-import { ApiError } from "../api/client";
+import { api, ApiError } from "../api/client";
 import type {
   AuthConfig,
+  UniversalPerformanceIntent,
   IntentCompilationResponse,
   InterpretationResult,
   RunState,
@@ -91,7 +93,7 @@ function reducer(state: MissionState, action: Action): MissionState {
     case "RUN_EXECUTION_ERROR":
       return { ...state, stage: "execution_error", runErrorMessage: action.message };
     case "NETWORK_ERROR":
-      return { ...state, networkError: action.message };
+      return { ...state, stage: "blocked", networkError: action.message };
     default:
       return state;
   }
@@ -99,12 +101,13 @@ function reducer(state: MissionState, action: Action): MissionState {
 
 export function useMission() {
   const [state, dispatch] = useReducer(reducer, initial);
-  const pollHandle = useRef<number | null>(null);
+  const submitting = useRef(false);
+  const navigate = useNavigate();
 
   const setInput = (input: string) => dispatch({ type: "SET_INPUT", input });
   const setTarget = (url: string) => dispatch({ type: "SET_TARGET", url });
   const reset = () => {
-    if (pollHandle.current) window.clearInterval(pollHandle.current);
+    if (submitting.current) return;
     dispatch({ type: "RESET" });
   };
 
@@ -125,14 +128,15 @@ export function useMission() {
       const compilation = await intentsApi.compile(interpretation.intent);
       dispatch({ type: "COMPILE_DONE", result: compilation });
     } catch (e) {
-      const msg = e instanceof ApiError ? String(e.detail) : "network error contacting backend";
+      const msg = e instanceof ApiError ? e.message : "network error contacting backend";
       dispatch({ type: "NETWORK_ERROR", message: msg });
     }
   }, []);
 
   const approveAndExecute = useCallback(
     async (targetBaseUrl: string, auth?: AuthConfig) => {
-      if (!state.compilation?.test_plan) return;
+      if (!state.compilation?.test_plan || state.stage !== "awaiting_approval" || submitting.current) return;
+      submitting.current = true;
       dispatch({ type: "SET_TARGET", url: targetBaseUrl });
       dispatch({ type: "LAUNCH_START" });
       try {
@@ -141,35 +145,33 @@ export function useMission() {
         // memory/UI state any longer than the single request that needs
         // it (see backend/docs/target_auth_contract.md's secret-lifecycle
         // discussion for the same principle applied backend-side).
+        const discovery = await api.post<{reachable: boolean; endpoints: string[]; error?: string}>("/targets/discover", {base_url: targetBaseUrl, auth});
+        if (!discovery.reachable) throw new ApiError(422, discovery.error ?? "Target unavailable");
+        if (state.compilation.test_plan.selected_endpoints.some(ep => !discovery.endpoints.includes(ep))) throw new ApiError(422, "Selected endpoint is not present in target OpenAPI");
         const created = await runsApi.create(state.compilation.test_plan, { base_url: targetBaseUrl, auth });
         dispatch({ type: "RUN_CREATED", runId: created.run_id, state: created.status });
 
-        pollHandle.current = window.setInterval(async () => {
-          try {
-            const status = await runsApi.status(created.run_id);
-            dispatch({ type: "RUN_STATUS", state: status.status });
-            if (status.status === "COMPLETED") {
-              if (pollHandle.current) window.clearInterval(pollHandle.current);
-              const result = await runsApi.result(created.run_id);
-              dispatch({ type: "RUN_COMPLETED", result });
-            } else if (status.status === "EXECUTION_ERROR" || status.status === "CANCELLED") {
-              if (pollHandle.current) window.clearInterval(pollHandle.current);
-              dispatch({
-                type: "RUN_EXECUTION_ERROR",
-                message: status.error_message ?? `run ended in state ${status.status}`,
-              });
-            }
-          } catch {
-            // transient poll failure -- keep polling, don't abort the run view
-          }
-        }, 1200);
+        navigate(`/history/${created.run_id}`);
+
       } catch (e) {
-        const msg = e instanceof ApiError ? String(e.detail) : "network error contacting backend";
-        dispatch({ type: "NETWORK_ERROR", message: msg });
+        const msg = e instanceof ApiError ? e.message : "network error contacting backend";
+        dispatch({ type: "NETWORK_ERROR", message: `Submission failed: ${msg}. Check history before retrying if the response was lost.` });
+      } finally {
+        submitting.current = false;
       }
     },
-    [state.compilation]
+    [state.compilation, state.stage, navigate]
   );
 
-  return { state, setInput, setTarget, reset, submitMission, approveAndExecute };
+  const compileStructured = async (intent: UniversalPerformanceIntent) => {
+    dispatch({ type: "SET_INPUT", input: "Manual structured intent (not AI interpretation)" });
+    dispatch({ type: "COMPILE_START" });
+    try {
+      dispatch({ type: "COMPILE_DONE", result: await intentsApi.compile(intent) });
+    } catch (e) {
+      dispatch({ type: "NETWORK_ERROR", message: e instanceof Error ? e.message : "Compilation request failed" });
+    }
+  };
+
+  return { compileStructured, state, setInput, setTarget, reset, submitMission, approveAndExecute };
 }

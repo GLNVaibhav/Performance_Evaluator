@@ -46,7 +46,7 @@ export function ApprovalGate({
         <div>
           <div className="text-[15px] font-semibold">Human approval required</div>
           <div className="text-[13px] text-[var(--color-ink-dim)]">
-            The AI-generated workload has been validated. Review the execution plan before it runs.
+            The backend-compiled workload has been validated. Review the execution plan before it runs.
           </div>
         </div>
       </div>
@@ -84,17 +84,18 @@ export function ApprovalGate({
       <div className="mt-5 grid grid-cols-2 gap-4">
         <div>
           <div className="text-[11px] text-[var(--color-muted)]">P95 latency</div>
-          <div className="mt-0.5 text-[14px]">&lt; {plan.thresholds.p95_latency_ms}ms</div>
+          <div className="mt-0.5 text-[14px]">≤ {plan.thresholds.p95_latency_ms}ms</div>
         </div>
         <div>
           <div className="text-[11px] text-[var(--color-muted)]">Error rate</div>
-          <div className="mt-0.5 text-[14px]">&lt; {(plan.thresholds.error_rate * 100).toFixed(1)}%</div>
+          <div className="mt-0.5 text-[14px]">≤ {(plan.thresholds.error_rate * 100).toFixed(1)}%</div>
         </div>
       </div>
 
       <div className="mt-5">
         <label className="text-[11px] text-[var(--color-muted)]">Target API base URL</label>
         <input
+          aria-label="Target API base URL"
           value={url}
           onChange={(e) => setUrl(e.target.value)}
           className="mt-1 w-full rounded-md border border-[var(--color-hairline)] bg-black/30 px-3 py-2 font-mono text-[13px] text-[var(--color-ink)] focus:border-[var(--color-signal)]/50 focus:outline-none"

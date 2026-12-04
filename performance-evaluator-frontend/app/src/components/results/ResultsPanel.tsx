@@ -230,7 +230,7 @@ export function ResultsPanel({ result }: { result: TestResult }) {
         <div>
           <div className="text-[13px] text-[var(--color-ink-dim)]">Performance evaluation complete</div>
           <div className={`text-xl font-semibold ${pass ? "text-[var(--color-success)]" : "text-[var(--color-danger)]"}`}>
-            {pass ? "PASS" : "Threshold breach"}
+            {pass ? "PASS" : "FAIL — Threshold breach"}
           </div>
         </div>
       </div>
@@ -243,6 +243,8 @@ export function ResultsPanel({ result }: { result: TestResult }) {
         <MetricCard label="Execution elapsed" value={result.metrics.duration_s.toFixed(0)} unit="s" />
       </div>
 
+      <MetricCard label="Failed requests" value={result.metrics.failed_requests.toLocaleString()} />
+      {result.plan && <p>Configured workload: {result.plan.target_vus} VUs for {result.plan.duration ?? `${result.plan.ramp_duration} ramp + ${result.plan.hold_duration} hold`}. These are planned parameters, not measured concurrency.</p>}
       <LatencyDetail result={result} />
       <StatusCodes result={result} />
 
@@ -256,31 +258,19 @@ export function ResultsPanel({ result }: { result: TestResult }) {
                 <th className="pb-2 font-normal">Traffic</th>
                 <th className="pb-2 font-normal">P95</th>
                 <th className="pb-2 font-normal">Error rate</th>
-                <th className="pb-2 font-normal">Status</th>
               </tr>
             </thead>
             <tbody>
               {[...result.metrics.per_endpoint]
                 .sort((a, b) => b.total_requests - a.total_requests)
                 .map((row) => {
-                  const healthy = row.error_rate === 0 && row.p95_ms < result.metrics.p95_ms * 1.5;
                   return (
                     <tr key={row.endpoint} className="border-b border-[var(--color-hairline)]/50">
                       <td className="py-2.5 font-mono">{row.endpoint}</td>
                       <td className="py-2.5 text-[var(--color-ink-dim)]">{row.total_requests} req</td>
                       <td className="py-2.5 font-mono">{row.p95_ms.toFixed(1)}ms</td>
                       <td className="py-2.5 font-mono">{(row.error_rate * 100).toFixed(1)}%</td>
-                      <td className="py-2.5">
-                        <span
-                          className={`rounded px-2 py-0.5 text-[11px] ${
-                            healthy
-                              ? "bg-[var(--color-success-dim)] text-[var(--color-success)]"
-                              : "bg-[var(--color-warning-dim)] text-[var(--color-warning)]"
-                          }`}
-                        >
-                          {healthy ? "Healthy" : "Watch"}
-                        </span>
-                      </td>
+
                     </tr>
                   );
                 })}
