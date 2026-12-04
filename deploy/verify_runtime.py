@@ -359,7 +359,11 @@ def main() -> int:
         "baseline_run_id": healthy["run_id"], "candidate_run_id": degraded["run_id"],
         "baseline_condition": {"demo_mode": "normal"}, "candidate_condition": {"demo_mode": "db_latency"}})
     require(status == 201 and comparison["classification"] in {"LATENCY_REGRESSION", "MULTIPLE_REGRESSIONS"},
-            "deterministic regression comparison did not identify the controlled latency change")
+            "deterministic comparison did not identify the controlled latency change: "
+            f"HTTP {status}, compatibility={comparison.get('compatibility')}, "
+            f"classification={comparison.get('classification')}, "
+            f"missing_evidence={comparison.get('missing_evidence')}, "
+            f"findings={comparison.get('findings')}")
     status, analysis, _ = request("POST", f"{API}/comparisons/{comparison['comparison_id']}/analyze", {"mode": "deterministic"})
     require(status == 200 and analysis["mode"] == "deterministic", "deterministic evidence-backed analysis failed")
     records["comparison_id"] = comparison["comparison_id"]
