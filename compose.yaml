@@ -13,9 +13,6 @@ services:
     tmpfs:
       - /tmp:rw,noexec,nosuid,size=16m
     networks: [isolated]
-    ports:
-      - "127.0.0.1:8080:8080"
-      - "127.0.0.1:8000:8000"
     mem_limit: 512m
     cpus: 0.50
     pids_limit: 96
@@ -77,7 +74,7 @@ services:
       context: .
       dockerfile: performance-evaluator-frontend/app/Dockerfile
       args:
-        VITE_API_BASE_URL: http://127.0.0.1:8000
+        VITE_API_BASE_URL: ""
     image: performance-evaluator-frontend:local
     init: true
     read_only: true
@@ -88,7 +85,10 @@ services:
       - /tmp:rw,noexec,nosuid,size=16m,uid=101,gid=101
       - /var/cache/nginx:rw,noexec,nosuid,size=16m,uid=101,gid=101
       - /var/run:rw,noexec,nosuid,size=1m,uid=101,gid=101
-    networks: [isolated]
+    networks: [ingress, isolated]
+    depends_on:
+      backend:
+        condition: service_healthy
     ports:
       - "127.0.0.1:5173:8080"
     mem_limit: 128m
@@ -99,6 +99,7 @@ services:
 networks:
   isolated:
     internal: true
+  ingress: {}
 
 volumes:
   evaluator-db:

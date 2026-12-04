@@ -110,8 +110,9 @@ automatically resume interrupted k6 jobs.
 
 ## Incident boundaries
 
-- If the frontend or backend port is listening beyond host loopback, stop the
-  stack and correct the Compose port binding before restarting.
+- If the frontend port is listening beyond host loopback, stop the stack and
+  correct the Compose port binding before restarting. The backend and demo
+  ports must not be published directly to the host.
 - If Docker's internal network is not `Internal: true`, stop the stack and
   correct `compose.yaml` before permitting experiments.
 - If target authorization rejects the canonical demo, do not widen the

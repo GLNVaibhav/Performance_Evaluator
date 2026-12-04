@@ -11,6 +11,7 @@ import hashlib
 import json
 import math
 import os
+import socket
 import subprocess
 import sys
 import time
@@ -18,8 +19,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-API = os.environ.get("PERF_API_URL", "http://127.0.0.1:8000/api/v1")
-DEMO = os.environ.get("PERF_DEMO_URL", "http://127.0.0.1:8080")
+API = os.environ.get("PERF_API_URL", "http://127.0.0.1:5173/api/v1")
 TOKEN = os.environ.get("PERF_OPERATOR_TOKEN", "")
 TARGET = "http://127.0.0.1:8080"
 ROOT = Path(__file__).resolve().parents[1]
@@ -114,8 +114,15 @@ def make_run(plan: dict, *, exercise_duplicate=False):
 
 
 def run_experiment(plan: dict, mode: str, *, duplicate=False):
-    status, _, _ = request("POST", f"{DEMO}/demo/mode", {"mode": mode}, token=None)
-    require(status == 200, f"failed to select controlled demo mode {mode}")
+    encoded_mode = json.dumps(json.dumps({"mode": mode}))
+    code = (
+        "import urllib.request; d=" + encoded_mode + "; "
+        "r=urllib.request.Request('http://127.0.0.1:8080/demo/mode', "
+        "data=d.encode(),headers={'Content-Type':'application/json'},method='POST'); "
+        "print(urllib.request.urlopen(r,timeout=5).status)"
+    )
+    selected = docker_compose("exec", "-T", "demo", "python", "-c", code)
+    require(selected.stdout.strip().endswith("200"), f"failed to select controlled demo mode {mode}")
     run_id = make_run(plan, exercise_duplicate=duplicate)
     final = poll_run(run_id)
     require(final["status"] == "COMPLETED", f"real k6 run {run_id} failed: {final}")
@@ -162,29 +169,51 @@ def verify_docker_controls():
     inspect_demo = json.loads(subprocess.run(["docker", "inspect", demo_id], capture_output=True,
                                              text=True, check=True).stdout)[0]
     names = list(inspect_demo["NetworkSettings"]["Networks"])
-    require(len(names) == 1, "deployment should use one isolated bridge")
+    require(len(names) == 1, "execution namespace must only join one bridge")
     network = json.loads(subprocess.run(["docker", "network", "inspect", names[0]], capture_output=True,
                                         text=True, check=True).stdout)[0]
-    require(network.get("Internal") is True, "Compose network is not marked internal")
+    require(network.get("Internal") is True, "execution bridge is not marked internal")
     cleanup = docker_compose("exec", "-T", "backend", "python", "scripts/verify_process_tree_cleanup.py")
     egress = docker_compose("exec", "-T", "backend", "python", "-c",
                             "import socket,sys; s=socket.socket(); s.settimeout(2); "
                             "rc=s.connect_ex(('1.1.1.1',443)); print('connect_ex',rc); "
                             "sys.exit(1 if rc == 0 else 0)")
-    port_bindings = {
-        "demo": {key: (value or [{}])[0].get("HostIp") for key, value in inspect_demo["NetworkSettings"]["Ports"].items()},
-        "frontend": {},
-    }
+    require(not (inspect_demo["HostConfig"].get("PortBindings") or {}),
+            "demo/backend service ports must not be published directly")
+    port_bindings = {"frontend": {}}
     front_id = docker_compose("ps", "-q", "frontend").stdout.strip()
     front = json.loads(subprocess.run(["docker", "inspect", front_id], capture_output=True, text=True, check=True).stdout)[0]
+    declared_ports = front["HostConfig"].get("PortBindings") or {}
+    require(set(declared_ports) == {"8080/tcp"} and
+            declared_ports["8080/tcp"][0].get("HostIp") == "127.0.0.1",
+            "the frontend must be the only published service and bind to IPv4 loopback")
     port_bindings["frontend"] = {key: (value or [{}])[0].get("HostIp") for key, value in front["NetworkSettings"]["Ports"].items()}
-    require(port_bindings["demo"].get("8000/tcp") == "127.0.0.1" and
-            port_bindings["demo"].get("8080/tcp") == "127.0.0.1" and
-            port_bindings["frontend"].get("8080/tcp") == "127.0.0.1",
-            "one or more host ports are not bound to IPv4 loopback")
+    require(port_bindings["frontend"].get("8080/tcp") == "127.0.0.1",
+            "frontend ingress is not bound to IPv4 loopback")
+    for port in (8000, 8080):
+        probe = socket.socket()
+        probe.settimeout(1)
+        try:
+            probe.connect(("127.0.0.1", port))
+        except OSError:
+            pass
+        else:
+            raise RuntimeError(f"backend/demo host port {port} is unexpectedly reachable")
+        finally:
+            probe.close()
+    front_network_names = list(front["NetworkSettings"]["Networks"])
+    front_networks = [json.loads(subprocess.run(["docker", "network", "inspect", name], capture_output=True,
+                                                 text=True, check=True).stdout)[0]
+                      for name in front_network_names]
+    require(any(item.get("Internal") is True for item in front_networks) and
+            any(item.get("Internal") is False for item in front_networks),
+            "frontend must connect the private backplane to loopback ingress")
     return {"services": controls, "network_internal": True,
             "external_egress_denied": True, "process_group_cleanup": True,
-            "host_port_bindings": port_bindings}
+            "host_port_bindings": port_bindings,
+            "backend_demo_host_ports_unpublished": True,
+            "front_end_only_ingress": True,
+            "backend_demo_network_internal": True}
 
 
 def restart_and_restore(run_ids: list[str], campaign_id: str, comparison_id: str, analysis_id: str):
@@ -302,7 +331,6 @@ def main() -> int:
         raise RuntimeError("Set PERF_OPERATOR_TOKEN to the one-time token printed by configure_operator.py")
     records = {"checks": {}, "runs": []}
     wait_for_http(f"{API}/health")
-    wait_for_http(f"{DEMO}/health")
     status, _, _ = request("GET", f"{API}/health", token=None)
     require(status == 200, f"backend health failed: HTTP {status}")
     status, _, _ = request("GET", f"{API}/runs", token=None)

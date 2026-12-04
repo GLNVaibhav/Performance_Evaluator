@@ -4,7 +4,7 @@ RUN npm install --global npm@11.6.2
 COPY performance-evaluator-frontend/app/package.json performance-evaluator-frontend/app/package-lock.json ./
 RUN npm ci
 COPY performance-evaluator-frontend/app/ ./
-ARG VITE_API_BASE_URL=http://127.0.0.1:8000
+ARG VITE_API_BASE_URL=
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
 RUN npm run build
 

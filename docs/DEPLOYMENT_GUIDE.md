@@ -10,20 +10,25 @@ AI-provider access.
 ```text
 Browser on 127.0.0.1:5173
   -> unprivileged Nginx static React build
-  -> FastAPI on 127.0.0.1:8000
+  -> same-origin /api reverse proxy to FastAPI on private backplane
   -> approved real k6 subprocess
   -> canonical demo API on 127.0.0.1:8080
 ```
 
-Compose binds all three host ports to IPv4 loopback only. The FastAPI and demo
-containers share a network namespace. This preserves the server's existing
-literal-loopback enrollment rule: the backend and k6 still address the demo as
-`http://127.0.0.1:8080`. The target allowlist remains port 8080. The frontend
-is on a Compose bridge marked `internal`; the backend has no external network
-route. The runtime verifier attempts an external TCP connection and requires
-it to fail. It also checks that only the expected local port is accepted by
-the API. This is an isolated Docker bridge, not a host firewall or a claim
-about deployments that add networks or change Compose settings.
+Only the React/Nginx ingress publishes a host port, bound to IPv4 loopback at
+`127.0.0.1:5173`. It proxies only `/api/` to FastAPI over the private
+backplane. The demo and backend have no host-published ports. FastAPI and demo
+share a network namespace, preserving the server's existing literal-loopback
+enrollment rule: k6 still addresses the demo as `http://127.0.0.1:8080` and
+the target allowlist remains port 8080. The backend/demo namespace joins only
+the Compose bridge marked `internal`; an external TCP connection from that
+namespace must fail. The static Nginx ingress is also attached to a separate
+bridge so Docker can publish its loopback port, and can reach the fixed
+backend proxy route on the backplane. Nginx has no user-controlled proxy
+destination. The ingress bridge itself has ordinary bridge egress; this
+deployment does not claim that the static frontend container is network
+confined. This is an isolated Docker setup, not a host firewall or a claim
+about deployments that alter its Compose networks.
 
 SQLite, run artifacts, backups, and an alternate restore location use separate
 Docker named volumes. Application containers run with read-only root filesystems,
@@ -115,15 +120,15 @@ the canonical demo at `127.0.0.1:8080` is enrolled. Do not publish ports on
 
 ```powershell
 docker compose ps
-Invoke-RestMethod http://127.0.0.1:8000/api/v1/health
-Invoke-RestMethod http://127.0.0.1:8080/health
+Invoke-RestMethod http://127.0.0.1:5173/api/v1/health
+docker compose exec demo python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8080/health').status)"
 docker compose logs --since 10m backend demo frontend
 ```
 
 ```sh
 docker compose ps
-curl --fail http://127.0.0.1:8000/api/v1/health
-curl --fail http://127.0.0.1:8080/health
+curl --fail http://127.0.0.1:5173/api/v1/health
+docker compose exec demo python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8080/health').status)"
 docker compose logs --since 10m backend demo frontend
 ```
 

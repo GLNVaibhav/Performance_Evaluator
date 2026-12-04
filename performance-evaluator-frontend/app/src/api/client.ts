@@ -26,7 +26,7 @@ export class ApiError extends Error {
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const token = operatorToken();
-  if (token && !/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(BASE_URL)) {
+  if (token && BASE_URL !== "" && !/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(BASE_URL)) {
     throw new ApiError(503, "Operator access requires a local API origin");
   }
   const res = await fetch(`${BASE_URL}/api/v1${path}`, {

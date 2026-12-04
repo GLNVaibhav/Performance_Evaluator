@@ -8,16 +8,16 @@ paid infrastructure, and live AI credentials are not authorized.
 
 | Gate | Status | Evidence / limitation |
 |---|---|---|
-| Deployment preparation | **PASS — prepared, static review only** | Version/digest pinned images, checksum-pinned k6, lock-constrained runtime dependencies, Compose limits, non-root users, read-only root filesystems, internal network, persistent volumes, health checks and operations docs added. Docker engine unavailable locally, so the Compose model is not yet validated by Docker. |
+| Deployment preparation | **PASS — prepared and CI build/start verified** | Version/digest pinned images, checksum-pinned k6, lock-constrained runtime dependencies, Compose limits, non-root users, read-only root filesystems, persistent volumes, health checks and operations docs added. Initial CI Compose validation, image build and startup passed; a host ingress issue was then found before application runtime checks. |
 | Native backend regression suite | **PASS** | 616 passed, 0 failed, 0 skipped, 4 warnings; exit 0 with CPython 3.12.10, pinned Python dependencies, k6 0.57.0, and the controlled loopback demo. See exact command below. |
 | Native demo API regression suite | **PASS** | 23 passed, exit 0. |
 | Native browser suite | **PASS** | 30 passed, 0 failed, exit 0. Actual-service browser scenarios used FastAPI, demo API, and real k6 0.57.0; mocked UI tests remain labeled as mocks. |
 | TypeScript check and production build | **PASS** | `tsc -b --noEmit` and `npm run build` exit 0. Native build used Node 25.6.0/npm 11.8.0; Docker pins the already-tested Node 24.11.1/npm 11.6.2. |
 | Dependency consistency and frontend advisory check | **PASS** | Python `pip check` reported no broken requirements; `npm audit` reported zero vulnerabilities. A new Linux image audit remains pending. |
 | Configuration syntax and operator-token template | **PASS — static/local check** | Compose YAML structure and new Python scripts parsed; token-generation smoke confirmed the verifier is stored without plaintext. Docker Compose schema validation remains blocked locally. |
-| Docker configuration validation/build/start | **BLOCKED locally** | `docker`, Docker Compose, and Podman are unavailable on the current host. WSL reports unusable Linux support. |
+| Docker configuration validation/build/start | **PASS on GitHub Actions; BLOCKED locally** | Run 47353894570 on 8d38aef validated Compose, built all images, and started all health-checked containers. Local Docker, Compose and Podman are unavailable; WSL reports unusable Linux support. |
 | GitHub Actions Docker capability | **PASS — environment suitability** | Existing `windows-2025` image documentation lists Docker/Compose; a separate `ubuntu-24.04` workflow is prepared to execute Linux containers. |
-| Isolated runtime acceptance | **BLOCKED pending workflow execution** | Do not treat Compose configuration or workflow source review as container execution evidence. |
+| Isolated runtime acceptance | **FAIL on first CI attempt; remediation pending** | Run 47353894570 reached healthy containers but the verifier could not reach the backend's loopback port. The original internal-only bridge did not produce usable host-published ports. Revised ingress/backplane configuration must pass runtime verification before acceptance. |
 | Phase 5A overall | **INCOMPLETE** | Mandatory runtime checks have not passed. |
 | Public deployment | **NOT AUTHORIZED** | Remains blocked. |
 | Live AI provider | **BLOCKED** | No provider credentials are configured or authorized. |
@@ -31,8 +31,11 @@ paid infrastructure, and live AI credentials are not authorized.
 - The demo API runs separately as UID 10002. FastAPI and demo share a network
   namespace so k6 can keep using the existing enrolled target literal
   `127.0.0.1:8080`; target authorization code was not weakened.
-- The only host-published ports bind to `127.0.0.1`. Compose's bridge is
-  internal. FastAPI has no public route and no general internet egress.
+- Only the frontend ingress publishes `127.0.0.1:5173`; FastAPI and demo
+  ports are unpublished. FastAPI/demo share a private `internal` backplane
+  with no general egress. Nginx proxies the fixed `/api/` route over that
+  backplane. The ingress bridge is ordinary Docker bridge networking; the
+  static Nginx service is not claimed to be egress-confined.
 - Database, artifacts, backups, and restore staging use separate persistent
   named volumes. Application root filesystems are read-only; only state
   volumes and bounded tmpfs paths are writable.
@@ -53,7 +56,7 @@ The following implementation review has been performed:
 |---|---|
 | No Freebuff, Convex, tunnel, bridge, or second execution engine added | **PASS** |
 | Existing literal-loopback target enrollment preserved | **PASS — source review** |
-| Internal-only Docker bridge and loopback host port bindings declared | **PASS — source review; runtime unverified** |
+| Private execution backplane and loopback-only frontend ingress declared | **PASS — source review; revised runtime pending** |
 | Pinned Python/Node/npm/Nginx inputs and official k6 SHA-256 checks | **PASS — source review; builds unverified** |
 | Separate runtime dependency files use exact direct versions and repository transitive constraints | **PASS — source review; resolver unverified on Linux** |
 | Persistent data and backup paths are mounted separately | **PASS — Compose source review; volumes unverified** |
@@ -132,8 +135,12 @@ builds pinned images, starts health-checked services, then runs
 `deploy/verify_runtime.py`. The script exercises the local public API and
 creates `deploy/runtime-verification.json` only after its checks succeed.
 The CI job uploads that sanitized result and removes its disposable CI volumes.
-The workflow is not runtime evidence until the run completes successfully on
-the final commit.
+The first workflow run verified Docker availability, Compose parsing, all
+three image builds and service health, then failed at host access to the API
+because the original internal-only bridge did not publish usable loopback
+ports on that runner. A revised ingress/backplane design is committed
+separately; its workflow must exercise the complete verifier before runtime
+controls can pass.
 
 Manual equivalent:
 
