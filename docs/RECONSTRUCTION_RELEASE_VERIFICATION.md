@@ -39,11 +39,17 @@ added.
 
 ## Exact verification evidence
 
-Branch-head CI on `f28dc99b8c935a03f86fef22169e02a8323b03ce`:
+Initial Phase 5A branch-head CI on `f28dc99b8c935a03f86fef22169e02a8323b03ce`:
 
 - Container deployment gate run [47360489431](https://github.com/GLNVaibhav/Performance_Evaluator/actions/runs/47360489431): PASS, job `isolated-local-deployment` (145136359243), 2m28s. All steps passed, including Docker configuration, image build/start, runtime verifier, sanitized artifact upload, and disposable-volume cleanup. Uploaded artifact id `15854800886`, name `phase5a-container-verification`, size 2735 bytes, ZIP SHA-256 `2b6c86e27697711a94680c030cf53d5beb04e50eaa429783332147f27f613fa2`.
-- Windows local regression gate run [47360489445](https://github.com/GLNVaibhav/Performance_Evaluator/actions/runs/47360489445): PASS, job `windows` (145136359500), 5m18s. `npm audit` found zero vulnerabilities; `tsc -b` and Vite build passed; demo API had 23 passes; backend had 616 passes, 4 warnings, zero failures/skips. The step also ran actual k6 against the canonical loopback demo.
+- Windows local regression gate run [47360489445](https://github.com/GLNVaibhav/Performance_Evaluator/actions/runs/47360489445): PASS, job `windows` (145136359500), 7m36s. `npm audit` found zero vulnerabilities; `tsc -b` and Vite build passed; demo API had 23 passes; backend had 616 passes, 4 warnings, zero failures/skips. The step also ran actual k6 against the canonical loopback demo.
 - Native browser test suite: `npm test` on the local Windows environment, 30 passed. This focused suite is reported separately and is not added to backend/demo totals.
+
+The release documentation candidate at `32a42de83b1bbe3b9c4dd0f83697d03604580635`
+also passed both gates: container run [47362695650](https://github.com/GLNVaibhav/Performance_Evaluator/actions/runs/47362695650)
+and Windows run [47362695643](https://github.com/GLNVaibhav/Performance_Evaluator/actions/runs/47362695643).
+This status update triggers another run pair; the final handover records its exact
+conclusion and branch-head SHA.
 
 The downloaded sanitized container verifier is committed at
 `docs/evidence/phase5a-container-run-47360489431/runtime-verification.json`.
