@@ -1,10 +1,11 @@
-import { test, expect, type Page } from '@playwright/test';
+import { expect, type Page } from "@playwright/test";
+import { test } from "./operator-fixture";
 import fs from 'node:fs';
 import path from 'node:path';
 
 const api = 'http://127.0.0.1:8000/api/v1';
 const demo = 'http://127.0.0.1:8080';
-const evidence = path.resolve('../../docs/evidence/phase2');
+const evidence = path.resolve(process.env.PHASE4_BROWSER_EVIDENCE ?? 'test-results/scenarios');
 export const intent = (endpoint = '/products', latency = 1000) => ({
   objective: 'Controlled local fixed-load check', test_type: 'baseline',
   load_profile: { concurrent_users: 5 }, duration: '5s',

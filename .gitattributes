@@ -6,3 +6,5 @@ docs/evidence/phase3b/**/results.json -text
 docs/evidence/phase3b/**/script.js -text whitespace=cr-at-eol,blank-at-eof,blank-at-eol,space-before-tab
 docs/evidence/phase3c/**/results.json -text
 docs/evidence/phase3c/**/script.js -text whitespace=cr-at-eol,blank-at-eof,blank-at-eol,space-before-tab
+docs/evidence/phase4/**/results.json -text
+docs/evidence/phase4/**/script.js -text whitespace=cr-at-eol,blank-at-eof,blank-at-eol,space-before-tab

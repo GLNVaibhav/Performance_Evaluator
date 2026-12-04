@@ -1,0 +1,62 @@
+{
+  "id": "b19841b7ba9f47f1805948b25bd5503c",
+  "config": {
+    "target": "http://127.0.0.1:8080",
+    "plan": {
+      "test_type": "baseline",
+      "thresholds": {
+        "p95_latency_ms": 1000,
+        "error_rate": 0.01
+      },
+      "selected_endpoints": [
+        "/products"
+      ],
+      "endpoint_weights": null,
+      "payload_strategy": "normal",
+      "assumptions": [],
+      "target_vus": 1,
+      "objective_type": "fixed_load",
+      "duration": "8s"
+    },
+    "min_vus": 1,
+    "max_vus": 8,
+    "tolerance": 1,
+    "max_experiments": 6,
+    "time_budget_s": 45
+  },
+  "methods": {
+    "/products": "GET"
+  },
+  "digest": "52c1997c0365468e9f7fe418e88f133418bdbdce2c1f0aee662e6685d9fd63da",
+  "approved_digest": "52c1997c0365468e9f7fe418e88f133418bdbdce2c1f0aee662e6685d9fd63da",
+  "policy": "local-doubling-midpoint-v1",
+  "state": "CANCELLED",
+  "reason": "USER_CANCELLED",
+  "cancel_requested": true,
+  "created_at": 1796383479.8774564,
+  "approved_at": 1796383479.9000492,
+  "started_at": 1796383479.9909317,
+  "finished_at": 1796383489.1072,
+  "deadline_at": 1796383524.9909317,
+  "candidates": [
+    {
+      "run_id": "3a7962e15c894f56b4dbd257d4b3bd5e",
+      "vus": 1,
+      "sequence": 1,
+      "execution_status": "COMPLETED",
+      "execution_error": null,
+      "verdict": "PASS",
+      "evidence_error": null,
+      "p95_ms": 2.1364699999999983,
+      "rps": 4.996611984786066,
+      "error_rate": 0.0
+    }
+  ],
+  "highest_pass": 1,
+  "lowest_fail": null,
+  "bracket": null,
+  "inconsistent": false,
+  "remaining_experiments": 5,
+  "remaining_time_s": 35.884,
+  "limitation": "The boundary applies to these observed probes under their tested conditions. Untested workloads and production capacity remain unknown."
+}

@@ -7,6 +7,7 @@ It neither substitutes an engine nor generates synthetic performance data.
 import argparse
 import json
 import math
+import os
 import sqlite3
 import time
 import urllib.request
@@ -15,8 +16,12 @@ from pathlib import Path
 
 def request(url, body=None):
     data = None if body is None else json.dumps(body).encode()
-    req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=15) as response:
+    headers = {"Content-Type": "application/json"}
+    if url.startswith("http://127.0.0.1:8000/api/v1/"):
+        headers["Authorization"] = "Bearer " + os.environ["PERF_OPERATOR_TOKEN"]
+    req = urllib.request.Request(url, data=data, headers=headers)
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    with opener.open(req, timeout=15) as response:
         return json.load(response)
 
 
@@ -40,7 +45,8 @@ def main():
         },
         "target": {"base_url": target},
     }
-    created = request(api + "/runs", submission)
+    approval = request(api + "/runs/approvals", submission)
+    created = request(api + "/runs", {**submission, "approval_id": approval["approval_id"]})
     run_id = created["run_id"]
     print(f"Submitted local run {run_id}", flush=True)
     deadline = time.monotonic() + 90

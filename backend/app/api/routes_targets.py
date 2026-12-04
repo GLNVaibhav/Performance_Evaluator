@@ -27,7 +27,8 @@ from app.schemas.auth import SanitizedAuthMetadata, sanitize_auth
 from app.schemas.test_plan import TargetConfig
 from app.services.auth_headers import build_auth_headers
 from app.services.k6_engine.openapi_loader import OpenAPILoadError, load_normalized
-from app.services.target_url_safety import TargetURLSafetyError, validate_target_url_safety
+from app.services.target_url_safety import TargetURLSafetyError
+from app.services.target_enrollment import validate_enrolled_target
 
 router = APIRouter(prefix="/targets", tags=["targets"])
 
@@ -44,9 +45,7 @@ def discover_target(target: TargetConfig) -> TargetDiscoveryResponse:
     sanitized_auth = sanitize_auth(target.auth)
 
     try:
-        validate_target_url_safety(target.base_url)
-        if target.openapi_url:
-            validate_target_url_safety(target.openapi_url)
+        validate_enrolled_target(target)
     except TargetURLSafetyError as exc:
         return TargetDiscoveryResponse(reachable=False, auth=sanitized_auth, error=str(exc))
 
@@ -55,6 +54,7 @@ def discover_target(target: TargetConfig) -> TargetDiscoveryResponse:
             target.base_url,
             openapi_url=target.openapi_url,
             headers=build_auth_headers(target.auth),
+            local_only=True,
         )
     except OpenAPILoadError as exc:
         return TargetDiscoveryResponse(reachable=False, auth=sanitized_auth, error=str(exc))

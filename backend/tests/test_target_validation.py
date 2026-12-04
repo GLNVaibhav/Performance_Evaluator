@@ -10,6 +10,8 @@ Uses the real, live demo API (see the _require_demo_api fixture) so every
 resolution, never mocked. See backend/docs/target_validation_notes.md for
 the full architectural review this file proves.
 """
+from tests.approved_runs import submit_approved_run
+
 import os
 import shutil
 import time
@@ -170,7 +172,7 @@ def test_target_incompatible_run_creation_never_reaches_the_engine(client, monke
         "thresholds": {"p95_latency_ms": 2000, "error_rate": 0.5},
         "selected_endpoints": ["/products/1"],
     }
-    resp = client.post("/api/v1/runs", json={"plan": inline_plan, "target": {"base_url": DEMO_API_URL}})
+    resp = submit_approved_run(client, json={"plan": inline_plan, "target": {"base_url": DEMO_API_URL}})
     assert resp.status_code == 422
     assert "/products/1" in resp.json()["detail"]
 
@@ -191,7 +193,7 @@ def test_target_incompatible_run_creation_persists_no_run_or_plan(client, db_ses
         "thresholds": {"p95_latency_ms": 2000, "error_rate": 0.5},
         "selected_endpoints": ["/products/1"],
     }
-    resp = client.post("/api/v1/runs", json={"plan": inline_plan, "target": {"base_url": DEMO_API_URL}})
+    resp = submit_approved_run(client, json={"plan": inline_plan, "target": {"base_url": DEMO_API_URL}})
     assert resp.status_code == 422
 
     runs_after = db_session.query(repository.TestRunRecord).count()
@@ -216,7 +218,7 @@ def test_full_workflow_with_valid_target_still_works_end_to_end(client):
     assert compiled.status_code == 200
     plan = compiled.json()["test_plan"]
 
-    run = client.post("/api/v1/runs", json={"plan": plan, "target": {"base_url": DEMO_API_URL}})
+    run = submit_approved_run(client, json={"plan": plan, "target": {"base_url": DEMO_API_URL}})
     assert run.status_code == 201
     run_id = run.json()["run_id"]
 

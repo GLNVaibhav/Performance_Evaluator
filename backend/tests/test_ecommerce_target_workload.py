@@ -9,6 +9,8 @@ is checked against a real k6 execution's real per-endpoint metrics. See
 backend/docs/target_api_notes.md for the target-API architecture review
 this file demonstrates.
 """
+from tests.approved_runs import submit_approved_run
+
 import os
 import shutil
 import time
@@ -48,9 +50,7 @@ def _run_intent_to_result(client, intent: dict) -> dict:
     body = compiled.json()
     assert body["status"] == "READY", body
 
-    run = client.post(
-        "/api/v1/runs",
-        json={"plan": body["test_plan"], "target": {"base_url": DEMO_API_URL}},
+    run = submit_approved_run(client, json={"plan": body["test_plan"], "target": {"base_url": DEMO_API_URL}},
     )
     assert run.status_code == 201, run.text
     run_id = run.json()["run_id"]

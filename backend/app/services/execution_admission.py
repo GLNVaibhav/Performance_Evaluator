@@ -22,3 +22,6 @@ probe_bounds: ContextVar[ProbeBounds | None] = ContextVar("probe_bounds", defaul
 
 def quarantined() -> bool:
     return monotonic() < fenced_until
+
+# Applies only to HTTP-approved individual runs. Campaigns carry ProbeBounds.
+enrolled_run: ContextVar[bool] = ContextVar("enrolled_run", default=False)

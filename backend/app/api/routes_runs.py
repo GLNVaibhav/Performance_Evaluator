@@ -1,13 +1,26 @@
 from pathlib import Path
+from time import time
+
+from datetime import datetime, timezone
+
+from sqlalchemy import delete, func, select, text, update
+from app.services.run_approval import plan_binding
+from app.services.target_enrollment import validate_enrolled_target
+from app.storage.models import RunApprovalRecord, TestRunRecord
 from typing import List, Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from fastapi.responses import Response
 from pydantic import BaseModel, ValidationError
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db
+from app.core.config import ARTIFACTS_DIR
+from app.schemas.comparison import RunId
 from app.schemas.enums import RunState
-from app.schemas.run import RunCreateRequest, RunCreateResponse, RunStatusResponse
+from app.schemas.run import (
+    ApprovedRunRequest, RunApprovalResponse, RunCreateRequest, RunCreateResponse, RunStatusResponse,
+)
 from app.schemas.test_result import (
     AIAnalysis,
     ArtifactRefs,
@@ -43,14 +56,73 @@ class AIAnalysisResponse(BaseModel):
     intelligence: AnalysisSnapshot | None = None
 
 
+def _authorized_plan(request: RunCreateRequest):
+    try:
+        plan = run_service.resolve_plan(request)
+        validate_enrolled_target(request.target)
+        binding = plan_binding(plan, request.target)
+        return plan, binding
+    except run_service.PlanNotFoundError:
+        raise HTTPException(404, "Named plan not found") from None
+    except (TargetURLSafetyError, WorkloadLimitExceededError) as exc:
+        raise HTTPException(422, str(exc)) from None
+    except ValueError:
+        raise HTTPException(422, "Invalid approval configuration") from None
+
+
+@router.post("/approvals", response_model=RunApprovalResponse, status_code=201)
+def approve_run(request: RunCreateRequest, db: Session = Depends(get_db)):
+    _, binding = _authorized_plan(request)
+    now = int(time())
+    db.execute(text("BEGIN IMMEDIATE"))
+    db.execute(delete(RunApprovalRecord).where(
+        RunApprovalRecord.expires_at <= now, RunApprovalRecord.run_id.is_(None),
+    ))
+    count = db.scalar(select(func.count()).select_from(RunApprovalRecord).where(
+        RunApprovalRecord.run_id.is_(None),
+    ))
+    if count >= 16:
+        raise HTTPException(429, "Too many outstanding approvals")
+    recent = db.scalar(select(func.count()).select_from(RunApprovalRecord).where(
+        RunApprovalRecord.expires_at > now + 240,
+    ))
+    if recent >= 24:
+        raise HTTPException(429, "Local run approval rate exceeded")
+    record = RunApprovalRecord(id=repository.new_id(), binding=binding,
+                               approved_by="local-operator", expires_at=now + 300)
+    db.add(record)
+    db.commit()
+    return RunApprovalResponse(approval_id=record.id, expires_at=record.expires_at)
+
+
 @router.post("", response_model=RunCreateResponse, status_code=201)
 def create_run(
-    request: RunCreateRequest,
+    request: ApprovedRunRequest,
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
 ) -> RunCreateResponse:
+    if request.approval_id is None:
+        raise HTTPException(409, "Server-side run approval is required")
+    plan, binding = _authorized_plan(request)
+    db.execute(text("BEGIN IMMEDIATE"))
+    approval = db.get(RunApprovalRecord, request.approval_id)
+    if approval is None:
+        raise HTTPException(404, "Run approval not found")
+    if approval.binding != binding:
+        raise HTTPException(409, "Submitted workload differs from the approved configuration")
+    if approval.run_id is not None:
+        existing = db.get(TestRunRecord, approval.run_id)
+        return RunCreateResponse(run_id=existing.id, status=RunState(existing.state))
+    if approval.expires_at <= int(time()):
+        raise HTTPException(409, "Run approval has expired")
+    pending = db.scalar(select(func.count()).select_from(TestRunRecord).where(
+        TestRunRecord.id.in_(select(RunApprovalRecord.run_id)),
+        TestRunRecord.state.in_((RunState.QUEUED.value, RunState.RUNNING.value)),
+    ))
+    if pending >= 4:
+        raise HTTPException(429, "Execution queue is full")
     try:
-        run_record = run_service.create_run(db, request)
+        run_record = run_service.create_run(db, request, commit=False, approved_plan=plan)
     except run_service.PlanNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
     except WorkloadLimitExceededError as exc:
@@ -60,8 +132,27 @@ def create_run(
     except TargetValidationError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
 
+    approval.run_id = run_record.id
+    db.commit()
     background_tasks.add_task(run_service.execute_run, run_record.id, get_performance_engine())
     return RunCreateResponse(run_id=run_record.id, status=RunState(run_record.state))
+
+
+@router.post("/{run_id}/cancel", response_model=RunStatusResponse)
+def cancel_queued_run(run_id: RunId, db: Session = Depends(get_db)) -> RunStatusResponse:
+    """Cancel individual queued work before the worker claims it."""
+    db.execute(text("BEGIN IMMEDIATE"))
+    approval = db.scalar(select(RunApprovalRecord).where(RunApprovalRecord.run_id == run_id))
+    if approval is None:
+        raise HTTPException(404, "Approved individual run not found")
+    run = db.get(TestRunRecord, run_id)
+    if run.state == RunState.RUNNING.value:
+        raise HTTPException(409, "Active individual runs are bounded by their execution timeout")
+    db.execute(update(TestRunRecord).where(
+        TestRunRecord.id == run_id, TestRunRecord.state == RunState.QUEUED.value,
+    ).values(state=RunState.CANCELLED.value, finished_at=datetime.now(timezone.utc)))
+    db.commit()
+    return get_run_status(run_id, db)
 
 
 @router.get("", response_model=List[RunStatusResponse])
@@ -162,6 +253,31 @@ def get_run_result(run_id: str, db: Session = Depends(get_db)) -> TestResult:
             ),
         }
     )
+
+
+@router.get("/{run_id}/artifacts/{filename}")
+def read_artifact(run_id: RunId, filename: str, db: Session = Depends(get_db)):
+    media_types = {"results.json": "application/json", "script.js": "text/plain",
+                   "comparison-evidence.json": "application/json"}
+    run = repository.get_run(db, run_id)
+    if run is None or filename not in media_types:
+        raise HTTPException(404, "Artifact not found")
+    directory = ARTIFACTS_DIR / run_id
+    path = directory / filename
+    try:
+        if directory.resolve(strict=True) != directory or path.resolve(strict=True) != path or not path.is_file():
+            raise HTTPException(404, "Artifact not found")
+        with path.open("rb") as stream:
+            body = stream.read(8 * 1024 * 1024 + 1)
+    except (OSError, RuntimeError):
+        raise HTTPException(404, "Artifact not found") from None
+    if len(body) > 8 * 1024 * 1024:
+        raise HTTPException(413, "Artifact exceeds download size limit")
+    return Response(body, media_type=media_types[filename], headers={
+        "Content-Disposition": f'attachment; filename="{filename}"',
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+    })
 
 
 @router.post("/{run_id}/analyze", response_model=AIAnalysisResponse)

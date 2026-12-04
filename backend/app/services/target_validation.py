@@ -67,7 +67,7 @@ class TargetValidationError(Exception):
     alone and never depends on any target."""
 
 
-def validate_target_compatibility(plan: TestPlan, target: TargetConfig, *, campaign: bool = False) -> None:
+def validate_target_compatibility(plan: TestPlan, target: TargetConfig, *, campaign: bool = False, enrolled: bool = False) -> None:
     """Raises TargetValidationError only when target.base_url's OpenAPI
     document was successfully fetched AND at least one
     plan.selected_endpoints entry does not resolve against it. Never
@@ -81,6 +81,7 @@ def validate_target_compatibility(plan: TestPlan, target: TargetConfig, *, campa
             target.base_url,
             openapi_url=target.openapi_url,
             headers=build_auth_headers(target.auth),
+            **({"local_only": True} if enrolled else {}),
         )
     except OpenAPILoadError:
         return  # cannot verify right now -- defer to execute_run, unchanged

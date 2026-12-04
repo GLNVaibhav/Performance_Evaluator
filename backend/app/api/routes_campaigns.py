@@ -1,7 +1,7 @@
 from time import time
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
-from sqlalchemy import select, update
+from sqlalchemy import func, select, text, update
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db
@@ -108,6 +108,7 @@ def approve(campaign_id: RunId, request: ApprovalRequest, db: Session = Depends(
 @router.post("/{campaign_id}/start", status_code=202)
 def start(campaign_id: RunId, tasks: BackgroundTasks, db: Session = Depends(get_db)):
     with service.transition:
+        db.execute(text("BEGIN IMMEDIATE"))
         item = record(db, campaign_id)
         if item.state == "AWAITING_APPROVAL":
             error(409, "CAMPAIGN_UNAPPROVED")
@@ -117,6 +118,11 @@ def start(campaign_id: RunId, tasks: BackgroundTasks, db: Session = Depends(get_
             config = service.approved_config(item)
         except ValueError:
             error(409, "APPROVAL_INVALIDATED")
+        active = db.scalar(select(func.count()).select_from(CampaignRecord).where(
+            CampaignRecord.state == "RUNNING",
+        ))
+        if active:
+            error(429, "CAMPAIGN_QUEUE_FULL")
         now, owner = time(), repository.new_id()
         result = db.execute(update(CampaignRecord).where(
             CampaignRecord.id == campaign_id, CampaignRecord.state == "APPROVED",

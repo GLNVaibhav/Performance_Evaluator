@@ -4,6 +4,7 @@ metrics itself -- that is the performance engine's job.
 """
 
 import logging
+from datetime import datetime, timezone
 from pathlib import Path
 
 from sqlalchemy.orm import Session
@@ -21,7 +22,10 @@ from app.services.target_validation import validate_target_compatibility
 from app.services.workload_limits import validate_workload_limits
 from app.storage import repository
 from app.storage.db import SessionLocal
-from app.storage.models import TestRunRecord
+from app.storage.models import RunApprovalRecord, TestRunRecord
+from sqlalchemy import select, update
+from app.services.run_approval import plan_binding
+from app.services.target_enrollment import validate_enrolled_target
 
 logger = logging.getLogger("run_service")
 
@@ -41,12 +45,19 @@ def _load_hardcoded_plan(plan_id: str) -> TestPlan:
     return TypeAdapter(TestPlan).validate_python(json.loads(path.read_text()))
 
 
-def create_run(db: Session, request: RunCreateRequest, *, commit: bool = True) -> TestRunRecord:
+def resolve_plan(request: RunCreateRequest) -> TestPlan:
+    plan = request.plan if request.plan is not None else _load_hardcoded_plan(request.plan_id)
+    validate_workload_limits(plan)
+    return plan
+
+
+def create_run(db: Session, request: RunCreateRequest, *, commit: bool = True,
+               approved_plan: TestPlan | None = None) -> TestRunRecord:
     """Validates the plan (via Pydantic parsing, already done by this point
     for inline plans; explicit lookup+parse for plan_id), persists it, and
     creates a QUEUED TestRun. Does not execute anything."""
 
-    plan: TestPlan = request.plan if request.plan is not None else _load_hardcoded_plan(request.plan_id)
+    plan = approved_plan if approved_plan is not None else resolve_plan(request)
 
     # Authoritative workload safety gate. Runs for every plan source
     # (inline or hardcoded) before anything is persisted or reaches k6.
@@ -68,7 +79,9 @@ def create_run(db: Session, request: RunCreateRequest, *, commit: bool = True) -
     # demonstrably lacks a selected endpoint. An unreachable target is not
     # rejected here -- deferred to execute_run, unchanged from before this
     # gate existed.
-    if commit:
+    if approved_plan is not None:
+        validate_target_compatibility(plan, request.target, enrolled=True)
+    elif commit:
         validate_target_compatibility(plan, request.target)
     else:
         validate_target_compatibility(plan, request.target, campaign=True)
@@ -109,7 +122,11 @@ def execute_run(run_id: str, engine: PerformanceEngine) -> None:
     with execution_admission.gate:
         if execution_admission.quarantined():
             with SessionLocal() as db:
-                repository.mark_run_execution_error(db, run_id, "Execution quarantined after interruption")
+                db.execute(update(TestRunRecord).where(
+                    TestRunRecord.id == run_id, TestRunRecord.state == "QUEUED",
+                ).values(state="EXECUTION_ERROR", error_message="Execution quarantined after interruption",
+                         finished_at=datetime.now(timezone.utc)))
+                db.commit()
             target_context_store.discard(run_id)
             return
         _execute_run(run_id, engine)
@@ -144,12 +161,28 @@ def _execute_run(run_id: str, engine: PerformanceEngine) -> None:
         )
         artifact_directory = Path(run_record.artifact_dir)
 
-        repository.mark_run_running(db, run_id)
+        approval = db.scalar(select(RunApprovalRecord).where(RunApprovalRecord.run_id == run_id))
+        claimed = db.execute(update(TestRunRecord).where(
+            TestRunRecord.id == run_id, TestRunRecord.state == "QUEUED",
+        ).values(state="RUNNING", started_at=datetime.now(timezone.utc)))
+        db.commit()
+        if claimed.rowcount != 1:
+            return
 
         try:
-            outcome = engine.execute(plan, target, artifact_directory)
+            if approval is not None:
+                validate_enrolled_target(target)
+                validate_workload_limits(plan)
+                if context is None or approval.binding != plan_binding(plan, target):
+                    repository.mark_run_execution_error(db, run_id, "Approved workload binding is no longer valid")
+                    return
+            token = execution_admission.enrolled_run.set(approval is not None)
+            try:
+                outcome = engine.execute(plan, target, artifact_directory)
+            finally:
+                execution_admission.enrolled_run.reset(token)
         except Exception as exc:  # engine raised -> definite execution failure
-            logger.exception("execute_run: engine raised for run_id=%s", run_id)
+            logger.error("execute_run: engine raised for run_id=%s", run_id)
             message = redact_secrets(f"engine raised: {exc}", auth_secret_values(target))
             repository.mark_run_execution_error(db, run_id, message)
             return
@@ -175,12 +208,15 @@ def _execute_run(run_id: str, engine: PerformanceEngine) -> None:
             # a real "run never completes" bug).
             try:
                 repository.save_result(
-                    db, run_id, outcome.metrics, outcome.threshold_status, outcome.threshold_violations
+                    db, run_id, outcome.metrics, outcome.threshold_status,
+                    outcome.threshold_violations, commit=False,
                 )
-                repository.mark_run_completed(db, run_id)
-            except Exception as exc:
-                logger.exception("execute_run: failed to persist result for run_id=%s", run_id)
-                repository.mark_run_execution_error(db, run_id, f"failed to persist run result: {exc}")
+                repository.mark_run_completed(db, run_id, commit=False)
+                db.commit()
+            except Exception:
+                db.rollback()
+                logger.error("execute_run: failed to persist result for run_id=%s", run_id)
+                repository.mark_run_execution_error(db, run_id, "Failed to persist run result")
         else:
             message = outcome.error_message or (
                 f"k6 exited {outcome.exit_code} with no summary artifact"

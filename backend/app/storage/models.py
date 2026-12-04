@@ -119,3 +119,13 @@ class CandidateRecord(Base):
     sequence: Mapped[int] = mapped_column(Integer)
     verdict: Mapped[Optional[str]] = mapped_column(String)
     evidence_error: Mapped[Optional[str]] = mapped_column(String)
+
+
+class RunApprovalRecord(Base):
+    __tablename__ = "run_approvals"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    binding: Mapped[str] = mapped_column(String(64), nullable=False)
+    approved_by: Mapped[str] = mapped_column(String, nullable=False)
+    expires_at: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    run_id: Mapped[Optional[str]] = mapped_column(ForeignKey("test_runs.id"), unique=True)

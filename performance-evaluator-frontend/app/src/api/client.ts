@@ -3,6 +3,17 @@
 // never hardcoded, per the project's own configuration convention.
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000";
 
+const TOKEN_KEY = "perf-evaluator.operator-token";
+
+export function operatorToken() {
+  return sessionStorage.getItem(TOKEN_KEY);
+}
+
+export function setOperatorToken(token: string | null) {
+  if (token) sessionStorage.setItem(TOKEN_KEY, token);
+  else sessionStorage.removeItem(TOKEN_KEY);
+}
+
 export class ApiError extends Error {
   status: number;
   detail: unknown;
@@ -14,10 +25,23 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = operatorToken();
+  if (token && !/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(BASE_URL)) {
+    throw new ApiError(503, "Operator access requires a local API origin");
+  }
   const res = await fetch(`${BASE_URL}/api/v1${path}`, {
     ...init,
-    headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
+    redirect: "error",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: "Bearer " + token } : {}),
+      ...(init?.headers ?? {}),
+    },
   });
+  if (res.status === 401 && token && token === operatorToken()) {
+    setOperatorToken(null);
+    window.dispatchEvent(new Event("operator-session-ended"));
+  }
   if (!res.ok) {
     let detail: unknown;
     try {
@@ -45,7 +69,10 @@ function validateResponse(path: string, data: unknown) {
   if (path.startsWith("/runs?") && (!Array.isArray(data) || !data.every(run))) fail();
   if (!path.startsWith("/runs?") && !object(data)) fail();
   if (!object(data)) return;
-  if ((path === "/runs" || /^\/runs\/[^/]+$/.test(path)) && !run(data)) fail();
+  if (path === "/runs/approvals") {
+    if (typeof data.approval_id !== "string" || !/^[a-f0-9]{32}$/.test(data.approval_id) ||
+        typeof data.expires_at !== "number" || !Number.isFinite(data.expires_at)) fail();
+  } else if ((path === "/runs" || /^\/runs\/[^/]+$/.test(path)) && !run(data)) fail();
   if (path.endsWith("/interpret") && !["COMPLETE", "INCOMPLETE", "AMBIGUOUS", "INVALID", "INTERPRETATION_FAILURE"].includes(String(data.status))) fail();
   if (path.endsWith("/compile")) {
     if (!["READY", "NEEDS_CLARIFICATION", "INVALID"].includes(String(data.status)) || !Array.isArray(data.clarifications_needed)) fail();

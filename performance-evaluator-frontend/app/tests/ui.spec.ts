@@ -1,6 +1,7 @@
 // Isolated browser behavior tests. All execution responses here are mocks;
 // real.spec.ts is the independent actual k6 proof.
-import { test, expect, type Page } from '@playwright/test';
+import { expect, type Page } from "@playwright/test";
+import { test } from "./operator-fixture";
 import fs from 'node:fs';
 const fixture = JSON.parse(fs.readFileSync('../../docs/evidence/phase1-run/result.json', 'utf8'));
 const input = { objective: 'baseline', test_type: 'baseline', load_profile: {concurrent_users:5}, duration:'5s', target_scope:{endpoints:['/products']}, success_criteria:{p95_latency_ms:1000,error_rate:0.01}, clarifications_needed:[] };
@@ -13,6 +14,7 @@ async function mocks(page: Page) {
     if (url.endsWith('/interpret')) body = {status:'COMPLETE',intent:input};
     if (url.endsWith('/compile')) body = {status:'READY',intent:input,test_plan:plan,clarifications_needed:[]};
     if (url.endsWith('/discover')) body = {reachable:true,endpoints:['/products']};
+    if (url.endsWith('/runs/approvals')) body = {approval_id:'a'.repeat(32),expires_at:9999999999};
     if (url.endsWith('/runs')) body = {run_id:'ui-test',status:'QUEUED'};
     if (url.endsWith('/runs/ui-test')) body = {run_id:'ui-test',status:'RUNNING',created_at:'2026-12-03T00:00:00Z'};
     if (url.endsWith('/result')) body = fixture;

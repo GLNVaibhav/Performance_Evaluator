@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, Field, model_validator
 
 from app.schemas.enums import RunState
 from app.schemas.test_plan import TargetConfig, TestPlan
@@ -13,7 +13,7 @@ class RunCreateRequest(BaseModel):
     a dependency for either path."""
 
     plan: Optional[TestPlan] = None
-    plan_id: Optional[str] = None
+    plan_id: Optional[str] = Field(default=None, pattern=r"^[A-Za-z0-9_-]{1,64}$")
     target: TargetConfig
 
     @model_validator(mode="after")
@@ -35,3 +35,12 @@ class RunStatusResponse(BaseModel):
     started_at: Optional[datetime] = None
     finished_at: Optional[datetime] = None
     error_message: Optional[str] = None
+
+
+class ApprovedRunRequest(RunCreateRequest):
+    approval_id: Optional[str] = Field(default=None, pattern=r"^[a-f0-9]{32}$")
+
+
+class RunApprovalResponse(BaseModel):
+    approval_id: str
+    expires_at: int

@@ -20,12 +20,16 @@ rather than backfilling a guess.
 from __future__ import annotations
 
 import os
+import signal
 import subprocess
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from time import monotonic
+from time import monotonic, sleep
 from typing import Dict, Optional
+
+_LOG_LIMIT = 1024 * 1024
+_SUMMARY_LIMIT = 8 * 1024 * 1024
 
 _SUMMARY_TREND_STATS = "min,med,avg,max,p(50),p(75),p(90),p(95),p(99)"
 
@@ -40,6 +44,62 @@ class K6RunOutcome:
     started_at: datetime
     finished_at: datetime
     error_message: str | None  # set only on a genuine execution failure
+
+
+def _stop_process(process: subprocess.Popen) -> None:
+    if os.name == "posix":
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    elif process.poll() is None:
+        process.kill()
+    process.wait()
+
+
+def _run_isolated(cmd, directory, env, timeout, stdout_path, stderr_path, results_path):
+    deadline = monotonic() + timeout
+    error = None
+    with stdout_path.open("wb") as out, stderr_path.open("wb") as err:
+        with subprocess.Popen(
+            cmd, cwd=directory, env=env, shell=False,
+            stdin=subprocess.DEVNULL, stdout=out, stderr=err,
+            start_new_session=os.name == "posix",
+            creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+        ) as process:
+            try:
+                while process.poll() is None:
+                    if monotonic() >= deadline:
+                        error = f"k6 execution timed out after {timeout}s"
+                        break
+                    if _over_artifact_budget(stdout_path, stderr_path, results_path):
+                        error = "k6 exceeded its artifact size budget"
+                        break
+                    sleep(0.05)
+            finally:
+                if process.poll() is None:
+                    _stop_process(process)
+            code = process.returncode
+    if _over_artifact_budget(stdout_path, stderr_path, results_path):
+        error = "k6 exceeded its artifact size budget"
+    secret = (env or {}).get("PERF_EVAL_AUTH_HEADER_VALUE")
+    logs = []
+    for path in (stdout_path, stderr_path):
+        with path.open("rb") as log:
+            captured = log.read(_LOG_LIMIT).decode("utf-8", errors="replace")
+        logs.append(captured.replace(secret, "[REDACTED]") if secret else captured)
+    return code, logs[0], logs[1], error
+
+
+def _over_artifact_budget(stdout_path: Path, stderr_path: Path, results_path: Path) -> bool:
+    for path, limit in ((stdout_path, _LOG_LIMIT), (stderr_path, _LOG_LIMIT),
+                        (results_path, _SUMMARY_LIMIT)):
+        try:
+            if path.stat().st_size > limit:
+                return True
+        except FileNotFoundError:
+            continue
+    return False
 
 
 def run_k6(
@@ -82,9 +142,10 @@ def run_k6(
         config = artifact_directory / "campaign-k6-config.json"
         config.write_text("{}", encoding="utf-8")
         cmd[2:2] = ["--config", str(config), "--no-usage-report"]
+        platform_keys = {"SYSTEMROOT", "WINDIR", "TEMP", "TMP", "TMPDIR", "PATH"}
         subprocess_env = {key: value for key, value in os.environ.items()
-                          if not key.upper().startswith(("K6_", "PERF_EVAL_AUTH_"))
-                          and key.upper() not in {"HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"}}
+                          if key.upper() in platform_keys}
+        subprocess_env.update(env or {})
 
     started_at = datetime.now(timezone.utc)
     error_message: str | None = None
@@ -97,17 +158,22 @@ def run_k6(
             if remaining < minimum_remaining_s:
                 raise OSError("Campaign budget exhausted before subprocess launch")
             timeout_s = min(timeout_s, remaining)
-        proc = subprocess.run(
-            cmd,
-            cwd=str(artifact_directory),
-            capture_output=True,
-            text=True,
-            timeout=timeout_s,
-            shell=False,
-            env=subprocess_env,
-        )
-        exit_code = proc.returncode
-        stdout, stderr = proc.stdout, proc.stderr
+        if isolated_campaign:
+            exit_code, stdout, stderr, error_message = _run_isolated(
+                cmd, artifact_directory, subprocess_env, timeout_s, stdout_path, stderr_path, results_path,
+            )
+        else:
+            proc = subprocess.run(
+                cmd,
+                cwd=str(artifact_directory),
+                capture_output=True,
+                text=True,
+                timeout=timeout_s,
+                shell=False,
+                env=subprocess_env,
+            )
+            exit_code = proc.returncode
+            stdout, stderr = proc.stdout, proc.stderr
     except subprocess.TimeoutExpired as exc:
         # TimeoutExpired may carry bytes even with text=True.
         stdout = exc.stdout.decode("utf-8", errors="replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
@@ -122,8 +188,8 @@ def run_k6(
     finished_at = datetime.now(timezone.utc)
 
     artifact_directory.mkdir(parents=True, exist_ok=True)
-    stdout_path.write_text(stdout)
-    stderr_path.write_text(stderr)
+    stdout_path.write_text(stdout, encoding="utf-8")
+    stderr_path.write_text(stderr, encoding="utf-8")
 
     results_exists = results_path.exists()
 

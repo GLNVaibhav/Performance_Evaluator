@@ -13,6 +13,7 @@ results.json. See performance_engine_interface.md.
 from __future__ import annotations
 
 import logging
+import shutil
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -20,7 +21,7 @@ from pathlib import Path
 from app.core.config import K6_BINARY, K6_EXECUTION_TIMEOUT_S
 from app.schemas.test_plan import TargetConfig, TestPlan
 from app.schemas.test_result import EngineExecutionOutcome
-from app.services.execution_admission import probe_bounds
+from app.services.execution_admission import enrolled_run, probe_bounds
 from app.services.auth_headers import build_auth_env, build_auth_headers
 from app.services.k6_engine.comparison_evidence import record_evidence
 from app.services.k6_engine.endpoint_resolver import ResolutionError
@@ -51,18 +52,24 @@ class RealK6PerformanceEngine:
         artifact_directory.mkdir(parents=True, exist_ok=True)
 
         bounds = probe_bounds.get()
+        enrolled = enrolled_run.get()
+        if (bounds or enrolled) and shutil.disk_usage(artifact_directory).free < 64 * 1024 * 1024:
+            return EngineExecutionOutcome(
+                exit_code=-1, summary_exists=False, started_at=started_at,
+                finished_at=datetime.now(timezone.utc), error_message="Insufficient artifact disk space",
+            )
         try:
             spec = load_campaign_openapi(target.base_url) if bounds else load_normalized(
                 target.base_url,
                 openapi_url=target.openapi_url,
                 headers=build_auth_headers(target.auth),
+                **({"local_only": True} if enrolled else {}),
             )
-            script = render_script(plan, target, spec)
             endpoint_tags = build_endpoint_tags(plan, spec)
             if bounds:
                 if {tag.endpoint: tag.method for tag in endpoint_tags} != bounds.methods:
                     raise ResolutionError("Resolved methods differ from approved campaign")
-                script = render_script(plan, target, spec, follow_redirects=False)
+            script = render_script(plan, target, spec, follow_redirects=False) if bounds or enrolled else render_script(plan, target, spec)
         except _PRE_EXECUTION_ERRORS as exc:
             finished_at = datetime.now(timezone.utc)
             # Defense in depth: `exc` originates from an OpenAPI fetch that
@@ -86,7 +93,7 @@ class RealK6PerformanceEngine:
 
         wall_start = time.monotonic()
         timeout = K6_EXECUTION_TIMEOUT_S
-        runner_options = {}
+        runner_options = {"isolated_campaign": True} if enrolled else {}
         if bounds:
             pending_cancel = bounds.cancelled()
             remaining = bounds.deadline - time.monotonic()
@@ -134,6 +141,8 @@ class RealK6PerformanceEngine:
             )
 
         try:
+            if (bounds or enrolled) and outcome.results_path.stat().st_size > 8 * 1024 * 1024:
+                raise MetricsParseError("k6 summary exceeds the 8 MiB measurement limit")
             metrics = parse_results(outcome.results_path, duration_s, endpoint_tags)
         except MetricsParseError as exc:
             return EngineExecutionOutcome(

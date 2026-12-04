@@ -2,9 +2,8 @@
 
 This is a single-user, loopback-only engineering environment. Do not expose
 the backend or demo through a public listener, tunnel, or port forwarding.
-There is no application-user authentication/authorization in this baseline.
-Individual runs use frontend approval. Boundary search campaigns separately
-require server-side approval of a frozen configuration and budget.
+One local operator can sign in to the API and read its records. Individual runs
+and boundary-search campaigns require server-side workload approval.
 
 ## Software and dependencies
 
@@ -18,6 +17,7 @@ From the repository root, using PowerShell:
 ```powershell
 python --version  # verify Python 3.12
 python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install pip==26.3
 .\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt -r demo-api/requirements.txt -c requirements-local.lock.txt
 .\.venv\Scripts\python.exe -m pip check
 node --version
@@ -51,8 +51,13 @@ $env:K6_BINARY = (Get-Command k6).Source
 $env:MAX_VUS = '50'
 $env:MAX_DURATION_S = '30'
 $env:K6_EXECUTION_TIMEOUT_S = '60'
-$env:TARGET_SSRF_POLICY = 'allow_private'  # needed for the controlled loopback target
-..\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+$env:TARGET_SSRF_POLICY = 'allow_private'  # required by the controlled loopback campaign
+$env:PERF_LOCAL_TARGET_PORTS = '8080'
+$operatorToken = ..\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(32))"
+$env:PERF_OPERATOR_TOKEN_SHA256 = $operatorToken | ..\.venv\Scripts\python.exe -c "import hashlib,sys; print(hashlib.sha256(sys.stdin.read().strip().encode()).hexdigest())"
+$env:PERF_OPERATOR_TOKEN_EXPIRES_AT = [string][DateTimeOffset]::UtcNow.AddHours(8).ToUnixTimeSeconds()
+Set-Clipboard -Value $operatorToken
+..\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers
 ```
 
 If k6 is not on PATH, set `K6_BINARY` to the installed executable's absolute
@@ -74,7 +79,14 @@ $env:VITE_API_BASE_URL = 'http://127.0.0.1:8000'
 npm.cmd run dev -- --host 127.0.0.1 --port 5173 --strictPort
 ```
 
-Open `http://127.0.0.1:5173`. API requests go directly to FastAPI.
+Open http://127.0.0.1:5173 and paste the local operator token into the sign-in
+form. Clear the clipboard after use. The clipboard is only a local handoff
+between the trusted terminal and browser. API requests go directly to FastAPI.
+For the CLI verification scripts, set PERF_OPERATOR_TOKEN in the client
+terminal only. For the actual-service browser suite, set PERF_BROWSER_TEST_TOKEN
+in the test client terminal to the token corresponding to the test backend.
+Do not configure these plaintext values in the frontend build, the server
+environment, shared files or logs.
 No Convex URL, execution bridge, Freebuff service or tunnel is required.
 The default backend CORS configuration supports the local Vite frontend.
 

@@ -1,4 +1,5 @@
-import { test, expect, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, type APIRequestContext, type Page } from "@playwright/test";
+import { test } from "./operator-fixture";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -10,7 +11,11 @@ async function measure(request: APIRequestContext, mode: string, endpoint: strin
   expect((await request.post(demo + "/demo/mode", {data:{mode}})).ok()).toBeTruthy();
   const plan = {objective_type:"fixed_load",test_type:"baseline",target_vus:5,duration:"5s",
     selected_endpoints:[endpoint],thresholds:{p95_latency_ms:p95,error_rate:0.01}};
-  const create = await request.post(api + "/runs", {data:{plan,target:{base_url:demo}}});
+  const workload = {plan,target:{base_url:demo}};
+  const approval = await request.post(api + "/runs/approvals", {data:workload});
+  expect(approval.status()).toBe(201);
+  const {approval_id} = await approval.json();
+  const create = await request.post(api + "/runs", {data:{...workload,approval_id}});
   expect(create.status()).toBe(201);
   const {run_id:id} = await create.json();
   await expect.poll(async () => (await (await request.get(api + "/runs/" + id)).json()).status,

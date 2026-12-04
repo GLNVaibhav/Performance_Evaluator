@@ -75,13 +75,14 @@ def mark_run_running(db: Session, run_id: str) -> None:
     db.commit()
 
 
-def mark_run_completed(db: Session, run_id: str) -> None:
+def mark_run_completed(db: Session, run_id: str, *, commit: bool = True) -> None:
     run = db.get(TestRunRecord, run_id)
     if run is None:
         return
     run.state = RunState.COMPLETED.value
     run.finished_at = datetime.now(timezone.utc)
-    db.commit()
+    if commit:
+        db.commit()
 
 
 def mark_run_execution_error(db: Session, run_id: str, error_message: str) -> None:
@@ -100,6 +101,7 @@ def save_result(
     metrics: MetricsSummary,
     threshold_status,
     threshold_violations: Optional[List[ThresholdViolation]] = None,
+    *, commit: bool = True,
 ) -> TestResultRecord:
     record = TestResultRecord(
         id=new_id(),
@@ -126,8 +128,9 @@ def save_result(
         status_codes_json=(json.dumps(metrics.status_codes) if metrics.status_codes else None),
     )
     db.add(record)
-    db.commit()
-    db.refresh(record)
+    if commit:
+        db.commit()
+        db.refresh(record)
     return record
 
 
