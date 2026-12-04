@@ -65,7 +65,7 @@ These checks used Windows, CPython 3.12.10, Node 24.11.1, npm 11.6.2 and k6 0.57
 | TypeScript and production build | `npx.cmd tsc -b --noEmit` and `npm.cmd run build` | Both exit 0 |
 | Python dependencies | `python -m pip check` and `python -m pip_audit --path ../work/phase4-venv/Lib/site-packages --format json` | Both exit 0, no known advisories after remediation |
 | Frontend dependencies | `npm.cmd audit --json` | Exit 0, zero advisories |
-| CI | Pinned Windows job parses as YAML and uses the verified archive checksum | Remote execution pending |
+| CI | Pinned Windows job parses as YAML and uses the verified archive checksum | PASS: GitHub Actions run `47325923194` (workflow `Local regression gate`) tested commit `d83784e6c53c253c97a2cf1faa0a43430b2fb7eb`; conclusion `success`; Windows job and all listed steps completed successfully; no failed or skipped steps |
 
 Focused tests overlap the backend suite except the two streaming cases and one snapshot case added after full-suite collection. The final focused run exercised the streaming change that checks each received chunk immediately. The first pre-upgrade full suite exposed two older route tests still submitting directly to POST /runs. Both were converted to request approval while preserving the original assertions. The follow-up pre-upgrade full suite passed 612 tests. An isolated frontend test also caught an approval-response routing mismatch, which was fixed before the successful browser suite.
 
@@ -116,6 +116,26 @@ The production-like packaging decision applies to isolated local verification on
 | Live AI-provider verification | BLOCKED, permitted |
 | Production-grade OS containment | BLOCKED pending deployment-specific verification |
 | Public deployment readiness | BLOCKED |
+
+## Final handover verification
+
+On 2026-12-04, the authoritative branch was fetched from GitHub at
+`d83784e6c53c253c97a2cf1faa0a43430b2fb7eb`. The local checkout was clean and
+matched `origin/rebuild/codex-native`. GitHub Actions run `47325923194` for
+that commit completed successfully. Its only job (`windows`) and all setup,
+dependency, frontend, demo, pinned-k6, and backend/real-k6 steps passed; no
+step was failed or skipped. Remote `main`, `dev`, `archive/freebuff-v1.0.0`,
+the existing feature/QA branches, and tag `v1.0.0` were inspected and left
+untouched.
+
+Phase 4 is closed for local engineering operation. The separate production-like
+packaging gate remains blocked in this environment: Docker and Podman are not
+installed, and WSL reports that its Linux support is not usable on this
+machine. The repository has no container packaging to run instead. Therefore
+Phase 5A has not started, no deployment acceptance evidence is claimed, and
+public deployment remains blocked. Resume Phase 5A on a host with a supported
+container runtime (or an equivalently isolated runtime) available and verify
+the runtime itself before packaging or claiming acceptance.
 
 ## Exact changed files
 
