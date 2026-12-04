@@ -14,12 +14,12 @@ paid infrastructure, and live AI credentials are not authorized.
 | Native browser suite | **PASS** | 30 passed, 0 failed, exit 0. Actual-service browser scenarios used FastAPI, demo API, and real k6 0.57.0; mocked UI tests remain labeled as mocks. |
 | TypeScript check and production build | **PASS** | `tsc -b --noEmit` and `npm run build` exit 0. Native build used Node 25.6.0/npm 11.8.0; Docker pins the already-tested Node 24.11.1/npm 11.6.2. |
 | Dependency consistency and frontend advisory check | **PASS; image CVE scan UNVERIFIED** | Native `pip check` and Linux image `pip check` passed; `npm audit` reported zero vulnerabilities. Container image vulnerability scanning was not run. |
-| Configuration syntax and operator-token template | **PASS** | Local YAML/token smoke passed; `docker compose config --quiet` passed in workflow 47358461023. The verifier value was hashed and the plaintext token was not written to the env file or evidence. |
-| Docker configuration validation/build/start | **PASS on GitHub Actions; BLOCKED locally** | Run 47358461023 on 78758cf validated Compose, built all images, and started all health-checked containers. Local Docker, Compose and Podman are unavailable; WSL reports unusable Linux support. |
-| Windows regression workflow | **PASS on GitHub Actions** | Run 47358461305 passed on the same code revision, 78758cf; frontend, demo API, backend and actual-k6 steps all succeeded. |
+| Configuration syntax and operator-token template | **PASS** | Local YAML/token smoke passed; `docker compose config --quiet` passed in workflow 47360489431. The verifier value was hashed and the plaintext token was not written to the env file or evidence. |
+| Docker configuration validation/build/start | **PASS on GitHub Actions; BLOCKED locally** | Run 47360489431 on f28dc99 validated Compose, built all images, and started all health-checked containers. Local Docker, Compose and Podman are unavailable; WSL reports unusable Linux support. |
+| Windows regression workflow | **PASS on GitHub Actions** | Run 47360489445 passed on the same branch-head revision, f28dc99; frontend, demo API, backend and actual-k6 steps all succeeded. |
 | GitHub Actions Docker capability | **PASS — environment suitability** | Existing `windows-2025` image documentation lists Docker/Compose; a separate `ubuntu-24.04` workflow is prepared to execute Linux containers. |
-| Isolated runtime acceptance | **PASS** | Workflow run 47358461023 passed on commit 78758cf, including authentication, approval, actual k6 runs, regression and deterministic analysis, active campaign cancellation, admission, network/process controls, restart retrieval, backup and restoration. Sanitized evidence is committed at `docs/evidence/phase5a-container-run-47358461023.json`. Earlier failures were corrected without changing acceptance thresholds. |
-| Phase 5A overall | **PASS for implementation revision 78758cf; branch-head confirmation required after this docs/evidence commit** | Windows regression run 47358461305 and container run 47358461023 both passed on the same code revision. Both workflows rerun on the final report/evidence commit before handover. |
+| Isolated runtime acceptance | **PASS** | Workflow 47360489431 passed on branch-head `f28dc99b8c935a03f86fef22169e02a8323b03ce`, including authentication, approval, real k6, regression and deterministic analysis, active campaign cancellation, admission, network/process controls, restart retrieval, backup and restoration. Sanitized evidence is committed at `docs/evidence/phase5a-container-run-47360489431/runtime-verification.json`. |
+| Phase 5A overall | **PASS** | Windows regression run 47360489445 and container run 47360489431 both passed on branch-head `f28dc99b8c935a03f86fef22169e02a8323b03ce`. |
 | Public deployment | **NOT AUTHORIZED** | Remains blocked. |
 | Live AI provider | **BLOCKED** | No provider credentials are configured or authorized. |
 
@@ -63,7 +63,7 @@ The following implementation review has been performed:
 | Persistent data and backup paths are mounted separately | **PASS ? runtime restart, backup and restore verified** |
 | Non-root/read-only/cap-drop/no-new-privileges/CPU/memory/PID controls | **PASS ? effective values inspected in CI** |
 | Health checks, startup and container shutdown | **PASS ? all services became healthy and CI stack stopped cleanly** |
-| Authentication, compile, approval, real k6, regression, deterministic analysis, adaptive campaign, active cancellation, duplicate protection, admission, target rejection, process cleanup, network egress, restart recovery, backup and restore | **PASS ? runtime workflow 47358461023** |
+| Authentication, compile, approval, real k6, regression, deterministic analysis, adaptive campaign, active cancellation, duplicate protection, admission, target rejection, process cleanup, network egress, restart recovery, backup and restore | **PASS ? runtime workflow 47360489431** |
 | Secret template excludes plaintext credentials | **PASS — source review** |
 | Global artifact-volume quota/retention | **UNVERIFIED / not implemented** |
 | Actual container memory/CPU consumption, disk and artifact growth, k6 overhead, and supported local concurrency | **UNVERIFIED ? limits were inspected; utilization and growth were not measured** |
@@ -135,9 +135,9 @@ builds pinned images, starts health-checked services, then runs
 `deploy/verify_runtime.py`. The script exercises the local public API and
 creates `deploy/runtime-verification.json` only after its checks succeed.
 The CI job uploads that sanitized result and removes its disposable CI volumes.
-CI workflow run 47358461023 passed on commit
-`78758cf51f73b14add0073fa378723794d968837`; its sanitized JSON evidence is in
-`docs/evidence/phase5a-container-run-47358461023.json` and the uploaded artifact
+CI workflow run 47360489431 passed on commit
+`f28dc99b8c935a03f86fef22169e02a8323b03ce`; its sanitized JSON evidence is in
+`docs/evidence/phase5a-container-run-47360489431/runtime-verification.json` and the uploaded artifact
 has SHA-256 `73ba14c3c3863525850b2e619ea3916a77011715fd359f9fd0dbb5a67e161404`.
 The verifier confirms all required checks, including active campaign
 cancellation, backend egress denial, Compose resource inspection,
@@ -146,13 +146,13 @@ backend restart, and SQLite/artifact restoration. Earlier runs found and
 fixed the internal-bridge host ingress limitation, an insufficient 3-second
 sample, and a Python module-path issue; criteria were not weakened.
 
-The successful healthy k6 run used 2 configured VUs for 10 seconds and
-recorded 100 HTTP requests, 9.999 average requests/second, 1.798 ms p95, zero
+The final healthy k6 run used 2 configured VUs for 10 seconds and recorded
+100 HTTP requests, 9.9997438 average requests/second, 1.368 ms p95, zero
 failed requests, and PASS. The `db_latency` run used the same configured
-workload and recorded 56 HTTP requests, 5.600 average requests/second,
-153.033 ms p95, zero failed requests, and FAIL against the 100 ms threshold.
-The raw summary SHA-256 values are `0a7f08f9262f79e8f4e97044ea61bc50cfeaa24872b9d33646fb316b443b6c28`
-and `8155c07c05b40b72f88fc65f33002c01e88addc0c877988e5b8eeb4d8cab0dbe`; the
+workload and recorded 56 HTTP requests, 5.5995119 average requests/second,
+168.813 ms p95, zero failed requests, and FAIL against the 100 ms threshold.
+The raw summary SHA-256 values are `e2bc34f8a3c86d8a42f603de007c3cd7d1935fcf2407cccb76e8d2119a81f67c`
+and `275bbc297c80568621a2bb8b758dac9c5a7499107e5c9ec13c3f1c8c687cb112`; the
 comparison check accepted only `LATENCY_REGRESSION` or `MULTIPLE_REGRESSIONS`.
 These controlled fixture measurements are not application capacity claims.
 
@@ -198,9 +198,9 @@ local demo.
 
 ## Remaining verification and limitations
 
-1. Re-run both CI workflows after this report/evidence commit and require a
-   passing Windows regression job and a passing container deployment gate on
-   the same final commit before marking Phase 5A formally closed.
+1. **Closed:** both required workflows passed on the same final branch-head
+   commit `f28dc99b8c935a03f86fef22169e02a8323b03ce` (container 47360489431;
+   Windows 47360489445).
 2. Runtime resource ceilings are verified, but measured CPU/memory utilization,
    startup footprint, disk/artifact growth, k6 overhead and supported local
    concurrency remain unmeasured. The guide identifies these as limits of the
@@ -210,8 +210,8 @@ local demo.
 4. The persistent artifact volume has no global quota or automatic retention;
    operators must monitor disk and preserve evidence before manual retention.
 
-Both required workflows passed on code revision `78758cf`. This report/evidence
-commit is documentation-only and triggers both workflows again. Record formal
-Phase 5A closure only after the Windows and container jobs pass on that branch
-head. Phase 5B final release verification remains pending. Public deployment
-remains unauthorized.
+Phase 5A is formally closed for the isolated local engineering deployment
+boundary. Both required workflows passed on branch head `f28dc99`. Phase 5B
+release-candidate documentation is tracked separately; final candidate
+verification must run on its completed commit. Public deployment remains
+unauthorized.

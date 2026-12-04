@@ -208,10 +208,13 @@ artifact snapshot into a separate restore directory. Do not point an older
 image at a database schema introduced by a newer image without first verifying
 compatibility.
 
-## Current verification boundary
+## Verified runtime boundary
 
-Container configuration and source files are prepared, but the deployment is
-not accepted until the runtime workflow passes on `ubuntu-24.04` or another
-supported Linux-container host. See [Phase 5A report](RECONSTRUCTION_PHASE5A_REPORT.md)
-and [operations runbook](OPERATIONS_RUNBOOK.md) for commands, expected
-evidence, and the unmeasured resource/disk limits.
+The Compose deployment passed the checked-in runtime workflow on GitHub?s
+`ubuntu-24.04` Linux-container runner. The workflow built and started services,
+executed real k6 against the canonical fixture, checked network and resource
+controls, restarted the backend, and verified backup restoration. This confirms
+the isolated local single-operator package only. Actual utilization and disk
+growth remain unmeasured, the artifact volume has no global quota, and no image
+CVE scan was run. See [Phase 5A report](RECONSTRUCTION_PHASE5A_REPORT.md) and
+[operations runbook](OPERATIONS_RUNBOOK.md) for branch-head evidence.

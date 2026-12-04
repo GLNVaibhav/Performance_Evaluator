@@ -3,6 +3,11 @@
 This runbook covers the isolated Compose deployment. It is not authorization
 for public access or production customer workloads.
 
+The runtime package passed the checked-in Ubuntu container workflow, including
+real k6, restart retrieval, process cleanup, backup, and restoration. Refer to
+the [Phase 5A report](RECONSTRUCTION_PHASE5A_REPORT.md) for branch-head run IDs
+and sanitized evidence. Storage and utilization limits remain unmeasured.
+
 ## Daily checks
 
 - Check `docker compose ps` and all three health states.
