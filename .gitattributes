@@ -1,0 +1,2 @@
+# Preserve raw k6 evidence byte-for-byte, including on Windows checkouts.
+docs/evidence/phase2/**/results.json -text

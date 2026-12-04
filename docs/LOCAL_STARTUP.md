@@ -85,10 +85,18 @@ and optionally `LLM_TIMEOUT_S` / `LLM_KNOWN_ENDPOINTS` in the backend process.
 The server does not automatically load `.env.example`. Never put secrets in
 `VITE_*` variables, tracked files, scripts or generated workloads.
 
-Without provider credentials, natural-language interpretation is unavailable;
-the deterministic structured-intent compiler and direct TestPlan execution
-remain usable. This reconstruction does not add a fallback interpreter or
-give AI execution authority. Optional AI analysis does not alter measured results.
+Without provider credentials, natural-language interpretation is unavailable.
+In Mission Control, open **Manual structured intent (no AI)**, review/edit
+the JSON and select **Compile structured intent**. The existing Python
+compiler returns the plan; review it, set the local target, and select
+**Approve & execute**. Discovery validates the selected target before run
+submission. This is not natural-language interpretation or a silent fallback.
+Optional AI analysis does not alter measured results.
+
+After submission, the browser navigates to `#/history/<run_id>` and resumes
+status polling after refresh. History retrieves the persisted backend result.
+If a submission response is lost, check history before retrying: click guards
+are per-page and the backend does not provide idempotency keys.
 
 ## Explicitly approved local execution check
 
@@ -125,6 +133,26 @@ Backend tests create their own database/artifact directory when DATABASE_URL
 and ARTIFACTS_DIR are unset. They exercise controlled local HTTP servers and
 the canonical demo. Do not substitute a public URL for DEMO_API_URL.
 No frontend component/unit test suite was present in the restoration snapshot.
+Phase 2 adds Playwright browser integration and isolated UI coverage:
+
+```powershell
+cd performance-evaluator-frontend/app
+npx.cmd playwright install chromium
+npm.cmd test
+# Only actual-service scenarios:
+npm.cmd run test:browser
+```
+
+Start all three services first on the documented ports. Tests use only the
+hardcoded loopback demo target. Run with MAX_VUS=50, MAX_DURATION_S=30 and
+without LLM credentials for the explicit missing-provider test. The suite
+changes the demo modes and restores normal after each test. Do not run the
+backend suite concurrently with these tests: both control the same demo.
+Use a dedicated local SQLite file (`DATABASE_URL=sqlite:///phase2.db`) and
+artifact directory (`ARTIFACTS_DIR=artifacts/phase2`) to isolate test history.
+The actual-service tests write fresh screenshots/raw summaries to
+`docs/evidence/phase2`; review resulting evidence changes before committing.
+`tests/ui.spec.ts` mocks API responses and is not real-execution evidence.
 
 ## Shutdown and persistence
 

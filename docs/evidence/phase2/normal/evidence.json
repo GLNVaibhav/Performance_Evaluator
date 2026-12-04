@@ -1,0 +1,188 @@
+{
+  "run_id": "9942ead7c9ea4420982604d0c841b4e8",
+  "input": {
+    "objective": "Controlled local fixed-load check",
+    "test_type": "baseline",
+    "load_profile": {
+      "concurrent_users": 5
+    },
+    "duration": "5s",
+    "target_scope": {
+      "endpoints": [
+        "/products"
+      ]
+    },
+    "success_criteria": {
+      "p95_latency_ms": 1000,
+      "error_rate": 0.01
+    }
+  },
+  "plan": {
+    "test_type": "baseline",
+    "thresholds": {
+      "p95_latency_ms": 1000,
+      "error_rate": 0.01
+    },
+    "selected_endpoints": [
+      "/products"
+    ],
+    "endpoint_weights": null,
+    "payload_strategy": "normal",
+    "assumptions": [],
+    "target_vus": 5,
+    "objective_type": "fixed_load",
+    "duration": "5s"
+  },
+  "result": {
+    "run_id": "9942ead7c9ea4420982604d0c841b4e8",
+    "metrics": {
+      "p50_ms": 1.0648,
+      "p75_ms": 1.5103,
+      "p90_ms": 1.801,
+      "p95_ms": 1.95132,
+      "p99_ms": 2.7647560000000024,
+      "average_ms": 1.1075119999999996,
+      "max_ms": 2.8909,
+      "rps": 24.791002428943084,
+      "total_requests": 125,
+      "failed_requests": 0,
+      "error_rate": 0,
+      "duration_s": 5.5939999998081475,
+      "per_endpoint": [
+        {
+          "endpoint": "/products",
+          "method": "GET",
+          "total_requests": 125,
+          "p50_ms": 1.0648,
+          "p95_ms": 1.95132,
+          "p99_ms": 2.7647560000000024,
+          "average_ms": 1.1075119999999996,
+          "max_ms": 2.8909,
+          "rps": 24.791002428943084,
+          "failed_requests": 0,
+          "error_rate": 0
+        }
+      ],
+      "status_codes": {
+        "200": 125
+      }
+    },
+    "threshold_status": "PASS",
+    "evaluated_at": "2026-12-04T02:24:52.392784",
+    "target_base_url": "http://127.0.0.1:8080",
+    "plan": {
+      "test_type": "baseline",
+      "thresholds": {
+        "p95_latency_ms": 1000,
+        "error_rate": 0.01
+      },
+      "selected_endpoints": [
+        "/products"
+      ],
+      "endpoint_weights": null,
+      "payload_strategy": "normal",
+      "assumptions": [],
+      "target_vus": 5,
+      "objective_type": "fixed_load",
+      "duration": "5s"
+    },
+    "threshold_violations": [],
+    "artifacts": {
+      "script_path": "C:\\Users\\DELL\\Documents\\Codex\\2026-09-05\\you-are-continuing-work-as-dev\\rebuild-codex-native\\backend\\artifacts\\phase2\\9942ead7c9ea4420982604d0c841b4e8\\script.js",
+      "results_json_path": "C:\\Users\\DELL\\Documents\\Codex\\2026-09-05\\you-are-continuing-work-as-dev\\rebuild-codex-native\\backend\\artifacts\\phase2\\9942ead7c9ea4420982604d0c841b4e8\\results.json",
+      "stdout_log_path": "C:\\Users\\DELL\\Documents\\Codex\\2026-09-05\\you-are-continuing-work-as-dev\\rebuild-codex-native\\backend\\artifacts\\phase2\\9942ead7c9ea4420982604d0c841b4e8\\stdout.log",
+      "stderr_log_path": "C:\\Users\\DELL\\Documents\\Codex\\2026-09-05\\you-are-continuing-work-as-dev\\rebuild-codex-native\\backend\\artifacts\\phase2\\9942ead7c9ea4420982604d0c841b4e8\\stderr.log"
+    },
+    "statistics": {
+      "latency": {
+        "p50_ms": 1.0648,
+        "p75_ms": 1.5103,
+        "p90_ms": 1.801,
+        "p95_ms": 1.95132,
+        "p99_ms": 2.7647560000000024,
+        "average_ms": 1.1075119999999996,
+        "max_ms": 2.8909,
+        "tail_latency_ratio": 2.5965026296018054
+      },
+      "throughput": {
+        "total_requests": 125,
+        "requests_per_second": 24.791002428943084,
+        "requests_per_minute": 1487.460145736585
+      },
+      "errors": {
+        "failed_requests": 0,
+        "error_rate": 0,
+        "success_rate": 1
+      },
+      "status_codes": {
+        "counts": {
+          "200": 125
+        },
+        "percentages": {
+          "200": 100
+        }
+      },
+      "endpoint_rankings": {
+        "highest_p95_latency": [
+          {
+            "endpoint": "/products",
+            "method": "GET",
+            "value": 1.95132
+          }
+        ],
+        "highest_error_rate": [
+          {
+            "endpoint": "/products",
+            "method": "GET",
+            "value": 0
+          }
+        ],
+        "highest_request_volume": [
+          {
+            "endpoint": "/products",
+            "method": "GET",
+            "value": 125
+          }
+        ],
+        "highest_failed_requests": [
+          {
+            "endpoint": "/products",
+            "method": "GET",
+            "value": 0
+          }
+        ]
+      },
+      "endpoint_shares": [
+        {
+          "endpoint": "/products",
+          "method": "GET",
+          "traffic_share": 1,
+          "failure_share": null
+        }
+      ]
+    },
+    "failure_localization": {
+      "overall_status": "PASS",
+      "primary_failure": null,
+      "violations": [],
+      "evidence": null,
+      "load_context": {
+        "objective_type": "fixed_load",
+        "test_type": "baseline",
+        "target_vus": 5,
+        "duration": "5s",
+        "selected_endpoints": [
+          "/products"
+        ]
+      }
+    }
+  },
+  "status": {
+    "run_id": "9942ead7c9ea4420982604d0c841b4e8",
+    "status": "COMPLETED",
+    "created_at": "2026-12-04T02:24:46.626853",
+    "started_at": "2026-12-04T02:24:46.640859",
+    "finished_at": "2026-12-04T02:24:52.396783",
+    "error_message": null
+  }
+}
