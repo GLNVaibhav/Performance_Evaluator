@@ -12,6 +12,7 @@ results.json. See performance_engine_interface.md.
 """
 from __future__ import annotations
 
+import logging
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -20,6 +21,7 @@ from app.core.config import K6_BINARY, K6_EXECUTION_TIMEOUT_S
 from app.schemas.test_plan import TargetConfig, TestPlan
 from app.schemas.test_result import EngineExecutionOutcome
 from app.services.auth_headers import build_auth_env, build_auth_headers
+from app.services.k6_engine.comparison_evidence import record_evidence
 from app.services.k6_engine.endpoint_resolver import ResolutionError
 from app.services.k6_engine.k6_runner import run_k6
 from app.services.k6_engine.metrics_parser import MetricsParseError, parse_results
@@ -124,6 +126,11 @@ class RealK6PerformanceEngine:
 
         threshold_status = evaluate_threshold(metrics, plan)
         threshold_violations = localize_failures(metrics, plan)
+        try:
+            record_evidence(artifact_directory, K6_BINARY, target, endpoint_tags)
+        except OSError:
+            # Measurement is still valid. Comparisons will report the missing evidence.
+            logging.getLogger(__name__).warning("Could not record comparison evidence")
 
         return EngineExecutionOutcome(
             exit_code=outcome.exit_code,

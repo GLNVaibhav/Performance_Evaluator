@@ -71,3 +71,12 @@ class TestResultRecord(Base):
     # {"200": 950, ...} -- only statuses actually observed. Nullable/empty
     # for a row written before this column existed.
     status_codes_json: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+
+
+class ComparisonRecord(Base):
+    __tablename__ = "performance_comparisons"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    baseline_run_id: Mapped[str] = mapped_column(ForeignKey("test_runs.id"), nullable=False)
+    candidate_run_id: Mapped[str] = mapped_column(ForeignKey("test_runs.id"), nullable=False)
+    snapshot_json: Mapped[str] = mapped_column(String, nullable=False)

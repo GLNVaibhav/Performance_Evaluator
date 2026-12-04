@@ -7,6 +7,7 @@ import { checkHealth } from "../../api/client";
 const NAV = [
   { to: "/", label: "Mission Control", icon: Radar },
   { to: "/history", label: "Run History", icon: History },
+  { to: "/comparisons", label: "Compare Runs", icon: Activity },
   { to: "/architecture", label: "Architecture", icon: LayoutGrid },
 ];
 
