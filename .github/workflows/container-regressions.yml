@@ -1,0 +1,46 @@
+name: Container deployment gate
+
+on:
+  push:
+    branches: [rebuild/codex-native]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-local-deployment:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Check the supported Docker runtime
+        run: |
+          docker version
+          docker compose version
+      - name: Create an ephemeral operator verifier
+        shell: bash
+        run: |
+          token="$(python deploy/configure_operator.py --output .env)"
+          echo "::add-mask::$token"
+          echo "PERF_OPERATOR_TOKEN=$token" >> "$GITHUB_ENV"
+      - name: Validate and build the deployment
+        run: |
+          docker compose config --quiet
+          docker compose build --pull
+      - name: Start the isolated deployment
+        run: docker compose up --detach --wait --wait-timeout 180
+      - name: Verify real execution, security controls, persistence and recovery
+        run: python deploy/verify_runtime.py
+      - name: Preserve sanitized runtime verification output
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: phase5a-container-verification
+          path: deploy/runtime-verification.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Stop the local stack and delete CI-only volumes
+        if: always()
+        continue-on-error: true
+        run: docker compose down --volumes --remove-orphans

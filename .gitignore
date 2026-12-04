@@ -20,6 +20,11 @@ venv/
 artifacts/
 *.log
 demo-api/tools/k6/
+.data/
+deploy/runtime-verification.json
+.k6-test-path
+/.phase5a-pytest-tmp/
+/backend/.phase5a-pytest-tmp/
 
 # pytest
 .pytest_cache/
