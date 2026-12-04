@@ -20,12 +20,13 @@ from pathlib import Path
 from app.core.config import K6_BINARY, K6_EXECUTION_TIMEOUT_S
 from app.schemas.test_plan import TargetConfig, TestPlan
 from app.schemas.test_result import EngineExecutionOutcome
+from app.services.execution_admission import probe_bounds
 from app.services.auth_headers import build_auth_env, build_auth_headers
 from app.services.k6_engine.comparison_evidence import record_evidence
 from app.services.k6_engine.endpoint_resolver import ResolutionError
 from app.services.k6_engine.k6_runner import run_k6
 from app.services.k6_engine.metrics_parser import MetricsParseError, parse_results
-from app.services.k6_engine.openapi_loader import OpenAPILoadError, load_normalized
+from app.services.k6_engine.openapi_loader import OpenAPILoadError, load_campaign_openapi, load_normalized
 from app.services.k6_engine.payload_generator import UnsupportedSchemaError
 from app.services.k6_engine.script_renderer import build_endpoint_tags, render_script
 from app.services.k6_engine.threshold_evaluator import evaluate_threshold, localize_failures
@@ -49,14 +50,19 @@ class RealK6PerformanceEngine:
         started_at = datetime.now(timezone.utc)
         artifact_directory.mkdir(parents=True, exist_ok=True)
 
+        bounds = probe_bounds.get()
         try:
-            spec = load_normalized(
+            spec = load_campaign_openapi(target.base_url) if bounds else load_normalized(
                 target.base_url,
                 openapi_url=target.openapi_url,
                 headers=build_auth_headers(target.auth),
             )
             script = render_script(plan, target, spec)
             endpoint_tags = build_endpoint_tags(plan, spec)
+            if bounds:
+                if {tag.endpoint: tag.method for tag in endpoint_tags} != bounds.methods:
+                    raise ResolutionError("Resolved methods differ from approved campaign")
+                script = render_script(plan, target, spec, follow_redirects=False)
         except _PRE_EXECUTION_ERRORS as exc:
             finished_at = datetime.now(timezone.utc)
             # Defense in depth: `exc` originates from an OpenAPI fetch that
@@ -79,17 +85,33 @@ class RealK6PerformanceEngine:
         script_path.write_text(script)
 
         wall_start = time.monotonic()
+        timeout = K6_EXECUTION_TIMEOUT_S
+        runner_options = {}
+        if bounds:
+            pending_cancel = bounds.cancelled()
+            remaining = bounds.deadline - time.monotonic()
+            if pending_cancel or remaining < bounds.duration + 1:
+                return EngineExecutionOutcome(
+                    exit_code=-1, summary_exists=False, started_at=started_at,
+                    finished_at=datetime.now(timezone.utc),
+                    error_message="Campaign cancelled or budget exhausted before subprocess launch",
+                )
+            timeout = min(timeout, bounds.duration + 4, remaining)
+            runner_options["isolated_campaign"] = True
+            runner_options["campaign_deadline"] = bounds.deadline
+            runner_options["minimum_remaining_s"] = bounds.duration + 1
         outcome = run_k6(
             script_path=script_path,
             artifact_directory=artifact_directory,
             k6_binary=K6_BINARY,
-            timeout_s=K6_EXECUTION_TIMEOUT_S,
+            timeout_s=timeout,
             # The ONLY place target.auth's real secret reaches the k6
             # process -- as a subprocess environment variable, never
             # written into script.js itself. See
             # app/services/auth_headers.py::build_auth_env() and
             # docs/target_auth_contract.md.
             env=build_auth_env(target.auth),
+            **runner_options,
         )
         duration_s = time.monotonic() - wall_start
 

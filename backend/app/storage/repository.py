@@ -15,7 +15,7 @@ def new_id() -> str:
     return uuid.uuid4().hex
 
 
-def save_plan(db: Session, plan: TestPlan) -> TestPlanRecord:
+def save_plan(db: Session, plan: TestPlan, *, commit: bool = True) -> TestPlanRecord:
     record = TestPlanRecord(
         id=new_id(),
         objective_type=plan.objective_type.value,
@@ -23,8 +23,10 @@ def save_plan(db: Session, plan: TestPlan) -> TestPlanRecord:
         plan_json=plan.model_dump_json(),
     )
     db.add(record)
-    db.commit()
-    db.refresh(record)
+    db.flush()
+    if commit:
+        db.commit()
+        db.refresh(record)
     return record
 
 
@@ -32,7 +34,7 @@ def get_plan(db: Session, plan_id: str) -> Optional[TestPlanRecord]:
     return db.get(TestPlanRecord, plan_id)
 
 
-def create_run(db: Session, plan_id: str, target_base_url: str, artifact_dir: str) -> TestRunRecord:
+def create_run(db: Session, plan_id: str, target_base_url: str, artifact_dir: str, *, commit: bool = True) -> TestRunRecord:
     record = TestRunRecord(
         id=new_id(),
         plan_id=plan_id,
@@ -41,8 +43,10 @@ def create_run(db: Session, plan_id: str, target_base_url: str, artifact_dir: st
         artifact_dir=artifact_dir,
     )
     db.add(record)
-    db.commit()
-    db.refresh(record)
+    db.flush()
+    if commit:
+        db.commit()
+        db.refresh(record)
     return record
 
 

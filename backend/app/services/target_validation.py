@@ -55,7 +55,7 @@ from __future__ import annotations
 from app.schemas.test_plan import TargetConfig, TestPlan
 from app.services.auth_headers import build_auth_headers
 from app.services.k6_engine.endpoint_resolver import ResolutionError, resolve_selected_endpoints
-from app.services.k6_engine.openapi_loader import OpenAPILoadError, load_normalized
+from app.services.k6_engine.openapi_loader import OpenAPILoadError, load_campaign_openapi, load_normalized
 
 
 class TargetValidationError(Exception):
@@ -67,7 +67,7 @@ class TargetValidationError(Exception):
     alone and never depends on any target."""
 
 
-def validate_target_compatibility(plan: TestPlan, target: TargetConfig) -> None:
+def validate_target_compatibility(plan: TestPlan, target: TargetConfig, *, campaign: bool = False) -> None:
     """Raises TargetValidationError only when target.base_url's OpenAPI
     document was successfully fetched AND at least one
     plan.selected_endpoints entry does not resolve against it. Never
@@ -77,7 +77,7 @@ def validate_target_compatibility(plan: TestPlan, target: TargetConfig) -> None:
     and is allowed to propagate.
     """
     try:
-        spec = load_normalized(
+        spec = load_campaign_openapi(target.base_url) if campaign else load_normalized(
             target.base_url,
             openapi_url=target.openapi_url,
             headers=build_auth_headers(target.auth),

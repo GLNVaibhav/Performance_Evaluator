@@ -54,7 +54,7 @@ class NormalizedOpenAPI:
         return [e for e in self.endpoints if e.path == path]
 
 
-def _fetch_json(url: str, timeout_s: float = 10.0, headers: Optional[dict] = None) -> dict:
+def _fetch_json(url: str, timeout_s: float = 10.0, headers: Optional[dict] = None, *, local_only: bool = False) -> dict:
     """Low-level fetch, shared by `fetch_openapi()` (derives the URL from a
     base_url) and `load_normalized()`'s explicit `openapi_url` override
     (uses the given URL as-is). `headers` is passed to `httpx.get()` only
@@ -63,9 +63,12 @@ def _fetch_json(url: str, timeout_s: float = 10.0, headers: Optional[dict] = Non
     with a two-positional-arg fake) -- see
     tests/k6_engine/test_openapi_loader.py."""
     try:
-        response = httpx.get(url, timeout=timeout_s, headers=headers) if headers else httpx.get(
-            url, timeout=timeout_s
-        )
+        if local_only:
+            response = httpx.get(url, timeout=timeout_s, trust_env=False, follow_redirects=False)
+        elif headers:
+            response = httpx.get(url, timeout=timeout_s, headers=headers)
+        else:
+            response = httpx.get(url, timeout=timeout_s)
     except httpx.HTTPError as exc:
         raise OpenAPILoadError(f"could not reach {url}: {exc}") from exc
 
@@ -221,3 +224,10 @@ def load_normalized(
     else:
         raw = fetch_openapi(base_url, headers=headers)
     return normalize(raw)
+
+
+def load_campaign_openapi(base_url: str) -> NormalizedOpenAPI:
+    # Campaign requests never use configured HTTP proxies or spec redirects.
+    if base_url not in {"http://127.0.0.1:8080", "http://127.0.0.1:8082"}:
+        raise OpenAPILoadError("Campaign target must be a controlled loopback service")
+    return normalize(_fetch_json(base_url + "/openapi.json", timeout_s=2.0, local_only=True))

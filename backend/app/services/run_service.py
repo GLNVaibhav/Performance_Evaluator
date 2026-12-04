@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.core.config import ARTIFACTS_DIR, DEMO_PLANS_DIR
 from app.schemas.run import RunCreateRequest
 from app.schemas.test_plan import TargetConfig, TestPlan
-from app.services import target_context_store
+from app.services import execution_admission, target_context_store
 from app.services.performance_engine import PerformanceEngine
 from app.services.secret_redaction import redact_secrets
 from app.services.target_auth_secrets import auth_secret_values
@@ -41,7 +41,7 @@ def _load_hardcoded_plan(plan_id: str) -> TestPlan:
     return TypeAdapter(TestPlan).validate_python(json.loads(path.read_text()))
 
 
-def create_run(db: Session, request: RunCreateRequest) -> TestRunRecord:
+def create_run(db: Session, request: RunCreateRequest, *, commit: bool = True) -> TestRunRecord:
     """Validates the plan (via Pydantic parsing, already done by this point
     for inline plans; explicit lookup+parse for plan_id), persists it, and
     creates a QUEUED TestRun. Does not execute anything."""
@@ -68,23 +68,28 @@ def create_run(db: Session, request: RunCreateRequest) -> TestRunRecord:
     # demonstrably lacks a selected endpoint. An unreachable target is not
     # rejected here -- deferred to execute_run, unchanged from before this
     # gate existed.
-    validate_target_compatibility(plan, request.target)
+    if commit:
+        validate_target_compatibility(plan, request.target)
+    else:
+        validate_target_compatibility(plan, request.target, campaign=True)
 
-    plan_record = repository.save_plan(db, plan)
+    plan_record = repository.save_plan(db, plan, commit=False)
     artifact_dir = ARTIFACTS_DIR / "pending"  # replaced below once run id exists
     run_record = repository.create_run(
         db,
         plan_id=plan_record.id,
         target_base_url=request.target.base_url,
         artifact_dir=str(artifact_dir),
+        commit=False,
     )
 
     # Artifact dir is keyed by run_id, which only exists after creation.
     real_artifact_dir = ARTIFACTS_DIR / run_record.id
     real_artifact_dir.mkdir(parents=True, exist_ok=True)
     run_record.artifact_dir = str(real_artifact_dir)
-    db.commit()
-    db.refresh(run_record)
+    if commit:
+        db.commit()
+        db.refresh(run_record)
 
     # request.target.openapi_url / .auth are NEVER persisted to the DB
     # (TestRunRecord only ever stored target_base_url -- unchanged by this
@@ -101,6 +106,16 @@ def create_run(db: Session, request: RunCreateRequest) -> TestRunRecord:
 
 
 def execute_run(run_id: str, engine: PerformanceEngine) -> None:
+    with execution_admission.gate:
+        if execution_admission.quarantined():
+            with SessionLocal() as db:
+                repository.mark_run_execution_error(db, run_id, "Execution quarantined after interruption")
+            target_context_store.discard(run_id)
+            return
+        _execute_run(run_id, engine)
+
+
+def _execute_run(run_id: str, engine: PerformanceEngine) -> None:
     """Background task body. Opens its own DB session because it runs
     outside the request's session lifecycle (FastAPI BackgroundTasks run
     after the response, in a threadpool)."""
@@ -112,6 +127,8 @@ def execute_run(run_id: str, engine: PerformanceEngine) -> None:
             logger.error("execute_run: unknown run_id=%s", run_id)
             return
 
+        if run_record.state != "QUEUED":
+            return
         plan_record = repository.get_plan(db, run_record.plan_id)
         plan = repository.load_plan_model(plan_record)
         # request.target.openapi_url / .auth never reached the DB (see

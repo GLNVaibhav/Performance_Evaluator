@@ -3,7 +3,8 @@
 This is a single-user, loopback-only engineering environment. Do not expose
 the backend or demo through a public listener, tunnel, or port forwarding.
 There is no application-user authentication/authorization in this baseline.
-Frontend approval is an explicit user action, not server-side authorization.
+Individual runs use frontend approval. Boundary search campaigns separately
+require server-side approval of a frozen configuration and budget.
 
 ## Software and dependencies
 
@@ -153,6 +154,31 @@ artifact directory (`ARTIFACTS_DIR=artifacts/phase2`) to isolate test history.
 The actual-service tests write fresh screenshots/raw summaries to
 `docs/evidence/phase2`; review resulting evidence changes before committing.
 `tests/ui.spec.ts` mocks API responses and is not real-execution evidence.
+
+## Local boundary search and test fixture
+
+Open **Boundary Search** with the normal three services running. The server
+accepts fixed-load, unauthenticated GET workloads against the canonical local
+demo. Review and approve the frozen configuration before selecting **Start
+approved campaign**. Keep one backend worker. A campaign reserves the local
+execution slot. Cancellation stops admission of subsequent probes, and an
+active bounded probe can finish.
+
+The complete browser suite also exercises a controlled contention fixture.
+Start it on loopback from `backend/`, using the same isolated Python as the
+backend:
+
+```powershell
+..\.venv\Scripts\python.exe -m uvicorn scripts.campaign_fixture:app --host 127.0.0.1 --port 8082
+```
+
+Set `ENABLE_LOCAL_CAMPAIGN_FIXTURE=1` in the backend terminal before startup
+only when using this fixture. The fixture is separate from the canonical demo.
+Its control endpoint is for local tests. Leave it disabled in ordinary use.
+Keep `npm.cmd test` pointed at the documented loopback services.
+Browser tests write campaign evidence to the local runner output directory or
+the path specified by `PHASE3C_EVIDENCE`. Restarted campaigns are interrupted
+and never resume execution automatically.
 
 ## Shutdown and persistence
 

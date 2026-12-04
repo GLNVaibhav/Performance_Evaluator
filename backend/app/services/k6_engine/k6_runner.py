@@ -24,6 +24,7 @@ import subprocess
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
+from time import monotonic
 from typing import Dict, Optional
 
 _SUMMARY_TREND_STATS = "min,med,avg,max,p(50),p(75),p(90),p(95),p(99)"
@@ -47,6 +48,10 @@ def run_k6(
     k6_binary: str,
     timeout_s: float,
     env: Optional[Dict[str, str]] = None,
+    *,
+    isolated_campaign: bool = False,
+    campaign_deadline: float | None = None,
+    minimum_remaining_s: float = 0,
 ) -> K6RunOutcome:
     """`env`, if given, is merged ON TOP OF the current process environment
     for the k6 subprocess only (never written to disk, never part of
@@ -73,6 +78,13 @@ def run_k6(
     ]
 
     subprocess_env = {**os.environ, **env} if env else None
+    if isolated_campaign:
+        config = artifact_directory / "campaign-k6-config.json"
+        config.write_text("{}", encoding="utf-8")
+        cmd[2:2] = ["--config", str(config), "--no-usage-report"]
+        subprocess_env = {key: value for key, value in os.environ.items()
+                          if not key.upper().startswith(("K6_", "PERF_EVAL_AUTH_"))
+                          and key.upper() not in {"HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"}}
 
     started_at = datetime.now(timezone.utc)
     error_message: str | None = None
@@ -80,6 +92,11 @@ def run_k6(
     exit_code = -1
 
     try:
+        if campaign_deadline is not None:
+            remaining = campaign_deadline - monotonic()
+            if remaining < minimum_remaining_s:
+                raise OSError("Campaign budget exhausted before subprocess launch")
+            timeout_s = min(timeout_s, remaining)
         proc = subprocess.run(
             cmd,
             cwd=str(artifact_directory),

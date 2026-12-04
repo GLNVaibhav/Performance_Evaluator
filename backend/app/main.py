@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.api.routes_analyses import router as analyses_router
+from app.api.routes_campaigns import router as campaigns_router
 from app.api.routes_comparisons import router as comparisons_router
 
 from app.api.routes_health import router as health_router
@@ -11,11 +12,13 @@ from app.api.routes_runs import router as runs_router
 from app.api.routes_targets import router as targets_router
 from app.core.config import CORS_ALLOWED_ORIGINS
 from app.storage.db import init_db
+from app.services.campaign_service import interrupt_on_startup
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
+    interrupt_on_startup()
     yield
 
 
@@ -43,3 +46,4 @@ app.include_router(targets_router, prefix="/api/v1")
 app.include_router(comparisons_router, prefix="/api/v1")
 
 app.include_router(analyses_router, prefix="/api/v1")
+app.include_router(campaigns_router, prefix="/api/v1")
