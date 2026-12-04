@@ -399,10 +399,35 @@ def main() -> int:
     records["campaign_id"] = campaign["id"]
     records["checks"]["adaptive_campaign"] = "PASS"
 
-    status, cancellation, _ = request("POST", f"{API}/campaigns", campaign_config)
+    cancellation_config = {**campaign_config, "plan": {**campaign_config["plan"], "duration": "10s"}}
+    status, cancellation, _ = request("POST", f"{API}/campaigns", cancellation_config)
     require(status == 201, "cancellation campaign could not be prepared")
+    status, _, _ = request("POST", f"{API}/campaigns/{cancellation['id']}/approve",
+                           {"digest": cancellation["digest"]})
+    require(status == 200, "cancellation campaign approval failed")
+    status, _, _ = request("POST", f"{API}/campaigns/{cancellation['id']}/start")
+    require(status == 202, "cancellation campaign did not start")
+    deadline = time.monotonic() + 15
+    active_run = False
+    while time.monotonic() < deadline:
+        status, cancellation, _ = request("GET", f"{API}/campaigns/{cancellation['id']}")
+        require(status == 200, "cancellation campaign retrieval failed")
+        active_run = any(candidate["execution_status"] == "RUNNING"
+                         for candidate in cancellation["candidates"])
+        if active_run:
+            break
+        time.sleep(0.1)
+    require(active_run, "cancellation campaign did not reach an active k6 candidate")
     status, cancellation, _ = request("POST", f"{API}/campaigns/{cancellation['id']}/cancel")
-    require(status == 200 and cancellation["state"] == "CANCELLED", "campaign cancellation failed")
+    require(status == 200 and cancellation["cancel_requested"], "active campaign cancellation was not recorded")
+    deadline = time.monotonic() + 20
+    while time.monotonic() < deadline:
+        status, cancellation, _ = request("GET", f"{API}/campaigns/{cancellation['id']}")
+        require(status == 200, "cancelled campaign retrieval failed")
+        if cancellation["state"] in {"CANCELLED", "EXECUTION_ERROR", "INTERRUPTED"}:
+            break
+        time.sleep(0.25)
+    require(cancellation["state"] == "CANCELLED", "active campaign did not finish as cancelled")
     records["cancelled_campaign_id"] = cancellation["id"]
     records["checks"]["cancellation"] = "PASS"
 
