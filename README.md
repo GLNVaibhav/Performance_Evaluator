@@ -73,6 +73,7 @@ From the repository root, PowerShell:
 
 ```powershell
 $operatorToken = python deploy/configure_operator.py --output .env
+Set-Clipboard -Value $operatorToken
 docker compose config --quiet
 docker compose build --pull
 docker compose up --detach --wait --wait-timeout 180
