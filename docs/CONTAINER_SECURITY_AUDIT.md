@@ -41,6 +41,11 @@ The next rebuild uses a pinned Trixie base at the same Python minor and
 removes unused install bootstrap wheels. It retains the repaired k6 and
 frontend layers.
 
+The high setuptools 70.3.0 record was traced to the pip installation
+layer. The pinned pip distribution lists that version in its vendored
+inventory. The runtime images now check dependencies during the build
+and remove pip afterward. They need no runtime package installer.
+
 [Debian SQLite disposition](https://security-tracker.debian.org/tracker/CVE-2025-7458) · [Debian zlib disposition](https://security-tracker.debian.org/tracker/CVE-2023-45853)
 
 [First scan evidence](evidence/phase6/workflow-47609890307-security.json) · [Ubuntu run](https://github.com/GLNVaibhav/Performance_Evaluator/actions/runs/47609890307) · [k6 option reference](https://grafana.com/docs/k6/latest/using-k6/k6-options/reference/)

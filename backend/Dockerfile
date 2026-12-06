@@ -27,7 +27,8 @@ RUN python -m pip install --no-cache-dir \
       --requirement /tmp/requirements-runtime.txt \
     && python -m pip uninstall --yes setuptools \
     && rm -f /usr/local/lib/python3.12/ensurepip/_bundled/*.whl \
-    && python -m pip check
+    && python -m pip check \
+    && python -m pip uninstall --yes pip
 COPY --from=k6-fetch /usr/local/bin/k6 /usr/local/bin/k6
 COPY backend/app ./app
 COPY backend/demo_plans ./demo_plans

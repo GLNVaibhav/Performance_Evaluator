@@ -9,7 +9,8 @@ RUN python -m pip install --no-cache-dir \
       --requirement /tmp/requirements-runtime.txt \
     && python -m pip uninstall --yes setuptools \
     && rm -f /usr/local/lib/python3.12/ensurepip/_bundled/*.whl \
-    && python -m pip check
+    && python -m pip check \
+    && python -m pip uninstall --yes pip
 COPY demo-api/app ./app
 RUN groupadd --gid 10002 demo \
     && useradd --uid 10002 --gid 10002 --home-dir /home/demo --create-home --shell /usr/sbin/nologin demo \
