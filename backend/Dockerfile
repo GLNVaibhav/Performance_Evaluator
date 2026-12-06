@@ -19,6 +19,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PIP_NO_CACHE_DIR=1
 WORKDIR /app
+RUN apt-get update \
+    && apt-get install -y --only-upgrade --no-install-recommends libssl3t64 openssl openssl-provider-legacy libzstd1 \
+    && rm -rf /var/lib/apt/lists/*
 RUN python -m pip install --no-cache-dir pip==26.3
 COPY requirements-local.lock.txt /tmp/requirements-local.lock.txt
 COPY backend/requirements-runtime.txt /tmp/requirements-runtime.txt
