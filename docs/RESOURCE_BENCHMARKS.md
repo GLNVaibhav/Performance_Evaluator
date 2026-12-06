@@ -31,3 +31,11 @@ tested resource caps as the initial allocation until repeated measurements
 establish useful headroom at the intended workload.
 
 [First resource sample series](evidence/phase6/workflow-47609890307-resources.json) · [Ubuntu run](https://github.com/GLNVaibhav/Performance_Evaluator/actions/runs/47609890307)
+
+The refreshed k6 2.4.0 container run recorded 28 container samples and
+22 k6 process observations. The largest observed k6 RSS was 42,596 KiB,
+and the largest observed process-lifetime CPU average was 5.556% of a core.
+Startup to healthy was 17.231 s and stop took 0.585 s. Logical database and
+artifact volume growth were 45,056 and 253,633 bytes, respectively.
+
+[Refreshed Ubuntu run](https://github.com/GLNVaibhav/Performance_Evaluator/actions/runs/47610492285)

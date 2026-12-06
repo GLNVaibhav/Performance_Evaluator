@@ -1,0 +1,1610 @@
+{
+  "commit": "c97bd90de261ed5352d26337004bf53ae630fb5c",
+  "archive_sha256": "3be6ebc6a327ff5d9032b7f40c334b0f1d9fd9bec134c8c310b47b83cc08d3b6",
+  "scanner": "Version: 0.77.0",
+  "database": {
+    "Version": 2,
+    "NextUpdate": "2026-12-07T01:12:45.3591651Z",
+    "UpdatedAt": "2026-12-06T01:12:45.359165251Z",
+    "DownloadedAt": "2026-12-06T04:57:55.659152077Z"
+  },
+  "images": {
+    "backend": {
+      "image_id": "sha256:35bc213c565bc6175580b35b2d6158924ec4890594f354a2ef4dfe101e866aaa",
+      "counts": {
+        "LOW": 129,
+        "HIGH": 85,
+        "MEDIUM": 158,
+        "UNKNOWN": 13,
+        "CRITICAL": 2
+      },
+      "high_critical_findings": [
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-53613",
+          "PkgName": "bsdutils",
+          "InstalledVersion": "1:2.38.1-5+deb12u3",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-41992",
+          "PkgName": "gzip",
+          "InstalledVersion": "1.12-1",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "fix_deferred"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-54369",
+          "PkgName": "libacl1",
+          "InstalledVersion": "2.3.1-3",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "fix_deferred"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-53613",
+          "PkgName": "libblkid1",
+          "InstalledVersion": "2.38.1-5+deb12u3",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-107364",
+          "PkgName": "libgssapi-krb5-2",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112315",
+          "PkgName": "libgssapi-krb5-2",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112316",
+          "PkgName": "libgssapi-krb5-2",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112317",
+          "PkgName": "libgssapi-krb5-2",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112318",
+          "PkgName": "libgssapi-krb5-2",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112319",
+          "PkgName": "libgssapi-krb5-2",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112320",
+          "PkgName": "libgssapi-krb5-2",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112321",
+          "PkgName": "libgssapi-krb5-2",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112322",
+          "PkgName": "libgssapi-krb5-2",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112323",
+          "PkgName": "libgssapi-krb5-2",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-118380",
+          "PkgName": "libgssapi-krb5-2",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-119079",
+          "PkgName": "libgssapi-krb5-2",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-71199",
+          "PkgName": "libgssapi-krb5-2",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-71200",
+          "PkgName": "libgssapi-krb5-2",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-107364",
+          "PkgName": "libk5crypto3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112315",
+          "PkgName": "libk5crypto3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112316",
+          "PkgName": "libk5crypto3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112317",
+          "PkgName": "libk5crypto3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112318",
+          "PkgName": "libk5crypto3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112319",
+          "PkgName": "libk5crypto3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112320",
+          "PkgName": "libk5crypto3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112321",
+          "PkgName": "libk5crypto3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112322",
+          "PkgName": "libk5crypto3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112323",
+          "PkgName": "libk5crypto3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-118380",
+          "PkgName": "libk5crypto3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-119079",
+          "PkgName": "libk5crypto3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-71199",
+          "PkgName": "libk5crypto3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-71200",
+          "PkgName": "libk5crypto3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-107364",
+          "PkgName": "libkrb5-3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112315",
+          "PkgName": "libkrb5-3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112316",
+          "PkgName": "libkrb5-3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112317",
+          "PkgName": "libkrb5-3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112318",
+          "PkgName": "libkrb5-3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112319",
+          "PkgName": "libkrb5-3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112320",
+          "PkgName": "libkrb5-3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112321",
+          "PkgName": "libkrb5-3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112322",
+          "PkgName": "libkrb5-3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112323",
+          "PkgName": "libkrb5-3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-118380",
+          "PkgName": "libkrb5-3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-119079",
+          "PkgName": "libkrb5-3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-71199",
+          "PkgName": "libkrb5-3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-71200",
+          "PkgName": "libkrb5-3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-107364",
+          "PkgName": "libkrb5support0",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112315",
+          "PkgName": "libkrb5support0",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112316",
+          "PkgName": "libkrb5support0",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112317",
+          "PkgName": "libkrb5support0",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112318",
+          "PkgName": "libkrb5support0",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112319",
+          "PkgName": "libkrb5support0",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112320",
+          "PkgName": "libkrb5support0",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112321",
+          "PkgName": "libkrb5support0",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112322",
+          "PkgName": "libkrb5support0",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112323",
+          "PkgName": "libkrb5support0",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-118380",
+          "PkgName": "libkrb5support0",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-119079",
+          "PkgName": "libkrb5support0",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-71199",
+          "PkgName": "libkrb5support0",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-71200",
+          "PkgName": "libkrb5support0",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-53613",
+          "PkgName": "libmount1",
+          "InstalledVersion": "2.38.1-5+deb12u3",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2025-69720",
+          "PkgName": "libncursesw6",
+          "InstalledVersion": "6.4-4",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2025-6020",
+          "PkgName": "libpam-modules",
+          "InstalledVersion": "1.5.2-6+deb12u2",
+          "FixedVersion": "1.5.2-6+deb12u3",
+          "Severity": "HIGH",
+          "Status": "fixed"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2025-6020",
+          "PkgName": "libpam-modules-bin",
+          "InstalledVersion": "1.5.2-6+deb12u2",
+          "FixedVersion": "1.5.2-6+deb12u3",
+          "Severity": "HIGH",
+          "Status": "fixed"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2025-6020",
+          "PkgName": "libpam-runtime",
+          "InstalledVersion": "1.5.2-6+deb12u2",
+          "FixedVersion": "1.5.2-6+deb12u3",
+          "Severity": "HIGH",
+          "Status": "fixed"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2025-6020",
+          "PkgName": "libpam0g",
+          "InstalledVersion": "1.5.2-6+deb12u2",
+          "FixedVersion": "1.5.2-6+deb12u3",
+          "Severity": "HIGH",
+          "Status": "fixed"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-53613",
+          "PkgName": "libsmartcols1",
+          "InstalledVersion": "2.38.1-5+deb12u3",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2025-7458",
+          "PkgName": "libsqlite3-0",
+          "InstalledVersion": "3.40.1-2+deb12u2",
+          "FixedVersion": null,
+          "Severity": "CRITICAL",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-11822",
+          "PkgName": "libsqlite3-0",
+          "InstalledVersion": "3.40.1-2+deb12u2",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "fix_deferred"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-11824",
+          "PkgName": "libsqlite3-0",
+          "InstalledVersion": "3.40.1-2+deb12u2",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "fix_deferred"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-119373",
+          "PkgName": "libsqlite3-0",
+          "InstalledVersion": "3.40.1-2+deb12u2",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-119374",
+          "PkgName": "libsqlite3-0",
+          "InstalledVersion": "3.40.1-2+deb12u2",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-119379",
+          "PkgName": "libsqlite3-0",
+          "InstalledVersion": "3.40.1-2+deb12u2",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-16742",
+          "PkgName": "libsystemd0",
+          "InstalledVersion": "252.39-1~deb12u2",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "fix_deferred"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2025-69720",
+          "PkgName": "libtinfo6",
+          "InstalledVersion": "6.4-4",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-16742",
+          "PkgName": "libudev1",
+          "InstalledVersion": "252.39-1~deb12u2",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "fix_deferred"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-53613",
+          "PkgName": "libuuid1",
+          "InstalledVersion": "2.38.1-5+deb12u3",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-124851",
+          "PkgName": "libzstd1",
+          "InstalledVersion": "1.5.4+dfsg2-5",
+          "FixedVersion": "1.5.4+dfsg2-5+deb12u1",
+          "Severity": "HIGH",
+          "Status": "fixed"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-53613",
+          "PkgName": "mount",
+          "InstalledVersion": "2.38.1-5+deb12u3",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2025-69720",
+          "PkgName": "ncurses-base",
+          "InstalledVersion": "6.4-4",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2025-69720",
+          "PkgName": "ncurses-bin",
+          "InstalledVersion": "6.4-4",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-9538",
+          "PkgName": "perl-base",
+          "InstalledVersion": "5.36.0-7+deb12u4",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "fix_deferred"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-53613",
+          "PkgName": "util-linux",
+          "InstalledVersion": "2.38.1-5+deb12u3",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-53613",
+          "PkgName": "util-linux-extra",
+          "InstalledVersion": "2.38.1-5+deb12u3",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2023-45853",
+          "PkgName": "zlib1g",
+          "InstalledVersion": "1:1.2.13.dfsg-1",
+          "FixedVersion": null,
+          "Severity": "CRITICAL",
+          "Status": "will_not_fix"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-85091",
+          "PkgName": "zlib1g",
+          "InstalledVersion": "1:1.2.13.dfsg-1",
+          "FixedVersion": "1:1.2.13.dfsg-1+deb12u1",
+          "Severity": "HIGH",
+          "Status": "fixed"
+        },
+        {
+          "type": "python-pkg",
+          "VulnerabilityID": "CVE-2025-47273",
+          "PkgName": "setuptools",
+          "InstalledVersion": "70.3.0",
+          "FixedVersion": "78.1.1",
+          "Severity": "HIGH",
+          "Status": "fixed"
+        }
+      ]
+    },
+    "frontend": {
+      "image_id": "sha256:68a563d339af227c82dcd8f6b4b06b2f37244cd27777080a46d4a9d0eb227bbe",
+      "counts": {
+        "MEDIUM": 1
+      },
+      "high_critical_findings": []
+    },
+    "demo": {
+      "image_id": "sha256:64064b7c2aea27bfc9b6fe6118156f334a6b75bb41c4922de240e94738522a90",
+      "counts": {
+        "LOW": 129,
+        "HIGH": 85,
+        "MEDIUM": 156,
+        "UNKNOWN": 12,
+        "CRITICAL": 2
+      },
+      "high_critical_findings": [
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-53613",
+          "PkgName": "bsdutils",
+          "InstalledVersion": "1:2.38.1-5+deb12u3",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-41992",
+          "PkgName": "gzip",
+          "InstalledVersion": "1.12-1",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "fix_deferred"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-54369",
+          "PkgName": "libacl1",
+          "InstalledVersion": "2.3.1-3",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "fix_deferred"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-53613",
+          "PkgName": "libblkid1",
+          "InstalledVersion": "2.38.1-5+deb12u3",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-107364",
+          "PkgName": "libgssapi-krb5-2",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112315",
+          "PkgName": "libgssapi-krb5-2",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112316",
+          "PkgName": "libgssapi-krb5-2",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112317",
+          "PkgName": "libgssapi-krb5-2",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112318",
+          "PkgName": "libgssapi-krb5-2",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112319",
+          "PkgName": "libgssapi-krb5-2",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112320",
+          "PkgName": "libgssapi-krb5-2",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112321",
+          "PkgName": "libgssapi-krb5-2",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112322",
+          "PkgName": "libgssapi-krb5-2",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112323",
+          "PkgName": "libgssapi-krb5-2",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-118380",
+          "PkgName": "libgssapi-krb5-2",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-119079",
+          "PkgName": "libgssapi-krb5-2",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-71199",
+          "PkgName": "libgssapi-krb5-2",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-71200",
+          "PkgName": "libgssapi-krb5-2",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-107364",
+          "PkgName": "libk5crypto3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112315",
+          "PkgName": "libk5crypto3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112316",
+          "PkgName": "libk5crypto3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112317",
+          "PkgName": "libk5crypto3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112318",
+          "PkgName": "libk5crypto3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112319",
+          "PkgName": "libk5crypto3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112320",
+          "PkgName": "libk5crypto3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112321",
+          "PkgName": "libk5crypto3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112322",
+          "PkgName": "libk5crypto3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112323",
+          "PkgName": "libk5crypto3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-118380",
+          "PkgName": "libk5crypto3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-119079",
+          "PkgName": "libk5crypto3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-71199",
+          "PkgName": "libk5crypto3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-71200",
+          "PkgName": "libk5crypto3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-107364",
+          "PkgName": "libkrb5-3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112315",
+          "PkgName": "libkrb5-3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112316",
+          "PkgName": "libkrb5-3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112317",
+          "PkgName": "libkrb5-3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112318",
+          "PkgName": "libkrb5-3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112319",
+          "PkgName": "libkrb5-3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112320",
+          "PkgName": "libkrb5-3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112321",
+          "PkgName": "libkrb5-3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112322",
+          "PkgName": "libkrb5-3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112323",
+          "PkgName": "libkrb5-3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-118380",
+          "PkgName": "libkrb5-3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-119079",
+          "PkgName": "libkrb5-3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-71199",
+          "PkgName": "libkrb5-3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-71200",
+          "PkgName": "libkrb5-3",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-107364",
+          "PkgName": "libkrb5support0",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112315",
+          "PkgName": "libkrb5support0",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112316",
+          "PkgName": "libkrb5support0",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112317",
+          "PkgName": "libkrb5support0",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112318",
+          "PkgName": "libkrb5support0",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112319",
+          "PkgName": "libkrb5support0",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112320",
+          "PkgName": "libkrb5support0",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112321",
+          "PkgName": "libkrb5support0",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112322",
+          "PkgName": "libkrb5support0",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-112323",
+          "PkgName": "libkrb5support0",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-118380",
+          "PkgName": "libkrb5support0",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-119079",
+          "PkgName": "libkrb5support0",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-71199",
+          "PkgName": "libkrb5support0",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-71200",
+          "PkgName": "libkrb5support0",
+          "InstalledVersion": "1.20.1-2+deb12u5",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-53613",
+          "PkgName": "libmount1",
+          "InstalledVersion": "2.38.1-5+deb12u3",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2025-69720",
+          "PkgName": "libncursesw6",
+          "InstalledVersion": "6.4-4",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2025-6020",
+          "PkgName": "libpam-modules",
+          "InstalledVersion": "1.5.2-6+deb12u2",
+          "FixedVersion": "1.5.2-6+deb12u3",
+          "Severity": "HIGH",
+          "Status": "fixed"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2025-6020",
+          "PkgName": "libpam-modules-bin",
+          "InstalledVersion": "1.5.2-6+deb12u2",
+          "FixedVersion": "1.5.2-6+deb12u3",
+          "Severity": "HIGH",
+          "Status": "fixed"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2025-6020",
+          "PkgName": "libpam-runtime",
+          "InstalledVersion": "1.5.2-6+deb12u2",
+          "FixedVersion": "1.5.2-6+deb12u3",
+          "Severity": "HIGH",
+          "Status": "fixed"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2025-6020",
+          "PkgName": "libpam0g",
+          "InstalledVersion": "1.5.2-6+deb12u2",
+          "FixedVersion": "1.5.2-6+deb12u3",
+          "Severity": "HIGH",
+          "Status": "fixed"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-53613",
+          "PkgName": "libsmartcols1",
+          "InstalledVersion": "2.38.1-5+deb12u3",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2025-7458",
+          "PkgName": "libsqlite3-0",
+          "InstalledVersion": "3.40.1-2+deb12u2",
+          "FixedVersion": null,
+          "Severity": "CRITICAL",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-11822",
+          "PkgName": "libsqlite3-0",
+          "InstalledVersion": "3.40.1-2+deb12u2",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "fix_deferred"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-11824",
+          "PkgName": "libsqlite3-0",
+          "InstalledVersion": "3.40.1-2+deb12u2",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "fix_deferred"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-119373",
+          "PkgName": "libsqlite3-0",
+          "InstalledVersion": "3.40.1-2+deb12u2",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-119374",
+          "PkgName": "libsqlite3-0",
+          "InstalledVersion": "3.40.1-2+deb12u2",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-119379",
+          "PkgName": "libsqlite3-0",
+          "InstalledVersion": "3.40.1-2+deb12u2",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-16742",
+          "PkgName": "libsystemd0",
+          "InstalledVersion": "252.39-1~deb12u2",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "fix_deferred"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2025-69720",
+          "PkgName": "libtinfo6",
+          "InstalledVersion": "6.4-4",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-16742",
+          "PkgName": "libudev1",
+          "InstalledVersion": "252.39-1~deb12u2",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "fix_deferred"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-53613",
+          "PkgName": "libuuid1",
+          "InstalledVersion": "2.38.1-5+deb12u3",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-124851",
+          "PkgName": "libzstd1",
+          "InstalledVersion": "1.5.4+dfsg2-5",
+          "FixedVersion": "1.5.4+dfsg2-5+deb12u1",
+          "Severity": "HIGH",
+          "Status": "fixed"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-53613",
+          "PkgName": "mount",
+          "InstalledVersion": "2.38.1-5+deb12u3",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2025-69720",
+          "PkgName": "ncurses-base",
+          "InstalledVersion": "6.4-4",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2025-69720",
+          "PkgName": "ncurses-bin",
+          "InstalledVersion": "6.4-4",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-9538",
+          "PkgName": "perl-base",
+          "InstalledVersion": "5.36.0-7+deb12u4",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "fix_deferred"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-53613",
+          "PkgName": "util-linux",
+          "InstalledVersion": "2.38.1-5+deb12u3",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-53613",
+          "PkgName": "util-linux-extra",
+          "InstalledVersion": "2.38.1-5+deb12u3",
+          "FixedVersion": null,
+          "Severity": "HIGH",
+          "Status": "affected"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2023-45853",
+          "PkgName": "zlib1g",
+          "InstalledVersion": "1:1.2.13.dfsg-1",
+          "FixedVersion": null,
+          "Severity": "CRITICAL",
+          "Status": "will_not_fix"
+        },
+        {
+          "type": "debian",
+          "VulnerabilityID": "CVE-2026-85091",
+          "PkgName": "zlib1g",
+          "InstalledVersion": "1:1.2.13.dfsg-1",
+          "FixedVersion": "1:1.2.13.dfsg-1+deb12u1",
+          "Severity": "HIGH",
+          "Status": "fixed"
+        },
+        {
+          "type": "python-pkg",
+          "VulnerabilityID": "CVE-2025-47273",
+          "PkgName": "setuptools",
+          "InstalledVersion": "70.3.0",
+          "FixedVersion": "78.1.1",
+          "Severity": "HIGH",
+          "Status": "fixed"
+        }
+      ]
+    }
+  }
+}

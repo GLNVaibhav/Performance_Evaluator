@@ -29,6 +29,20 @@ select newer compatible patches. Retain the exact scanned image IDs.
 Functional container CI passed on the initial images. Release clearance
 depends on the rescan and disposition of remaining severe findings.
 
+The Bookworm refresh in workflow 47610492285 brought both Python images
+down to 2 critical and 85 high findings each. The frontend retained one
+medium finding and zero high or critical findings. The k6 2.4.0 binary
+retained two medium and one unknown finding, with zero high or critical
+findings. The database was the same December 6 snapshot.
+
+Two critical rows in both Python images were mapped to SQLite and zlib.
+Debian lists both issues as fixed in Trixie and unresolved in Bookworm.
+The next rebuild uses a pinned Trixie base at the same Python minor and
+removes unused install bootstrap wheels. It retains the repaired k6 and
+frontend layers.
+
+[Debian SQLite disposition](https://security-tracker.debian.org/tracker/CVE-2025-7458) · [Debian zlib disposition](https://security-tracker.debian.org/tracker/CVE-2023-45853)
+
 [First scan evidence](evidence/phase6/workflow-47609890307-security.json) · [Ubuntu run](https://github.com/GLNVaibhav/Performance_Evaluator/actions/runs/47609890307) · [k6 option reference](https://grafana.com/docs/k6/latest/using-k6/k6-options/reference/)
 
 [Trivy database documentation](https://trivy.dev/docs/v0.72/guide/configuration/db/)

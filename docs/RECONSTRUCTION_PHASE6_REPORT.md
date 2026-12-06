@@ -17,7 +17,34 @@ The intended deployment remains an isolated single-operator system. The storage 
 
 ## Verification and readiness
 
-The initial focused Windows gate passed 56 tests and skipped a symlink test requiring workstation privileges. The Phase 6 full suites, runtime benchmark and container scan evidence are recorded separately after completion. Docker is absent from the local environment. The authorized GitHub runner performs the container checks on a disposable isolated stack.
+Docker is absent from the local environment. The authorized GitHub runner performs the container checks on a disposable isolated stack.
+
+| Command | Executed outcome |
+|---|---|
+| `python -m pytest -q -ra --junitxml=../../work/phase6-backend-final.xml` in backend, with k6 0.57.0 and the local demo | 624 passed, 0 failed, 1 skipped, exit 0, four dependency deprecation warnings. The symlink test was skipped on Windows because creating filesystem links depends on workstation privileges. |
+| `python -m pytest -q -ra` in demo-api | 23 passed, 0 failed, 0 skipped, exit 0. |
+| `npx.cmd tsc -b --noEmit` and `npm.cmd run build` | Both exited 0. |
+| `node node_modules/@playwright/test/cli.js test` against the isolated local services, k6 0.57.0 | 30 passed, 0 failed, 0 skipped, exit 0. |
+| `npm.cmd audit --json` | Exit 0, zero reported vulnerabilities. |
+| `python deploy/measure_runtime.py` and `bash deploy/scan_images.sh` in Ubuntu workflow 47609890307 on `7975e32` | Both exited 0. The image scan reported severe advisories, which triggered a runtime-image refresh and a rescan. |
+
+The first Ubuntu runtime run verified HTTP 507 quota exhaustion, retry-safe
+approval, duplicate submissions, mixed admission, activated campaign
+cancellation, interrupted recovery, and offline restoration. It completed
+two ordinary campaigns and a cancelled campaign, plus discrete fixed-load
+experiments including a 15-second case under the existing ceiling. Its
+15-second run `f6b9d7eccd1e4e49a759b7c3c319aa84` measured 149 requests
+and 1.72 ms p95 with PASS. This was a bounded stability sequence.
+
+An independent Windows check used the checksum-verified k6 2.4.0 binary
+and the same approved 2-VU, 15-second plan. Normal run
+`b341af6dc2bf493d8d5493240fa27097` measured 150 requests and 2.37 ms p95
+with PASS. Database-latency run `001fe3588f784280a5b2be17eba718be`
+measured 84 requests and 162.49 ms p95 with FAIL. Both completed, retained
+raw hash evidence, and remained retrievable after reopening the backend
+and offline restoration. Comparison
+`1816a71e0e1c4608a2505d57a6aafedb` classified MULTIPLE_REGRESSIONS.
+[Windows k6 2.4.0 evidence](evidence/phase6/k6-2.4.0-windows-extended.json)
 
 - [Resource benchmarks](RESOURCE_BENCHMARKS.md)
 - [Container security audit](CONTAINER_SECURITY_AUDIT.md)

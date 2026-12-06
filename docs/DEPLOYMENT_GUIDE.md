@@ -43,7 +43,7 @@ limits the complete workload cgroup. No Docker socket is mounted.
 
 | Component | Pin |
 |---|---|
-| Python | 3.12 slim Bookworm image, pinned manifest digest |
+| Python | 3.12 slim Trixie image, pinned manifest digest |
 | Node.js | 24.11.1 Bookworm slim image, pinned manifest digest |
 | npm | 11.6.2 |
 | k6 | 2.4.0 official Linux AMD64/ARM64 archive, SHA-256 verified during build |

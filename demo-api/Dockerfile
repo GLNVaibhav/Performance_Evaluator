@@ -1,4 +1,4 @@
-FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+FROM python:3.12-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_NO_CACHE_DIR=1
 WORKDIR /app
 RUN python -m pip install --no-cache-dir pip==26.3
@@ -8,6 +8,7 @@ RUN python -m pip install --no-cache-dir \
       --constraint /tmp/requirements-local.lock.txt \
       --requirement /tmp/requirements-runtime.txt \
     && python -m pip uninstall --yes setuptools \
+    && rm -f /usr/local/lib/python3.12/ensurepip/_bundled/*.whl \
     && python -m pip check
 COPY demo-api/app ./app
 RUN groupadd --gid 10002 demo \
