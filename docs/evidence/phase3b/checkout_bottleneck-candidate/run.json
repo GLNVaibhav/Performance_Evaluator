@@ -1,0 +1,191 @@
+{
+  "mode": "checkout_bottleneck",
+  "plan": {
+    "objective_type": "fixed_load",
+    "test_type": "baseline",
+    "target_vus": 5,
+    "duration": "5s",
+    "selected_endpoints": [
+      "/checkout"
+    ],
+    "thresholds": {
+      "p95_latency_ms": 300,
+      "error_rate": 0.01
+    }
+  },
+  "result": {
+    "run_id": "db240612081f4df8abf5c19b5205a27d",
+    "metrics": {
+      "p50_ms": 399.84565,
+      "p75_ms": 809.43985,
+      "p90_ms": 815.58777,
+      "p95_ms": 819.7109,
+      "p99_ms": 821.020478,
+      "average_ms": 405.81908000000016,
+      "max_ms": 822.2787,
+      "rps": 9.869158642382747,
+      "total_requests": 50,
+      "failed_requests": 0,
+      "error_rate": 0,
+      "duration_s": 5.577999999979511,
+      "per_endpoint": [
+        {
+          "endpoint": "/checkout",
+          "method": "POST",
+          "total_requests": 25,
+          "p50_ms": 809.6928,
+          "p95_ms": 819.7109,
+          "p99_ms": 821.662428,
+          "average_ms": 809.5021840000003,
+          "max_ms": 822.2787,
+          "rps": 4.934579321191373,
+          "failed_requests": 0,
+          "error_rate": 0
+        }
+      ],
+      "status_codes": {
+        "200": 50
+      }
+    },
+    "threshold_status": "FAIL",
+    "evaluated_at": "2026-12-04T09:44:46.890533",
+    "target_base_url": "http://127.0.0.1:8080",
+    "plan": {
+      "test_type": "baseline",
+      "thresholds": {
+        "p95_latency_ms": 300,
+        "error_rate": 0.01
+      },
+      "selected_endpoints": [
+        "/checkout"
+      ],
+      "endpoint_weights": null,
+      "payload_strategy": "normal",
+      "assumptions": [],
+      "target_vus": 5,
+      "objective_type": "fixed_load",
+      "duration": "5s"
+    },
+    "threshold_violations": [
+      {
+        "scope": "overall",
+        "metric": "p95_latency_ms",
+        "observed": 819.7109,
+        "threshold": 300
+      },
+      {
+        "scope": "/checkout",
+        "metric": "p95_latency_ms",
+        "observed": 819.7109,
+        "threshold": 300
+      }
+    ],
+    "statistics": {
+      "latency": {
+        "p50_ms": 399.84565,
+        "p75_ms": 809.43985,
+        "p90_ms": 815.58777,
+        "p95_ms": 819.7109,
+        "p99_ms": 821.020478,
+        "average_ms": 405.81908000000016,
+        "max_ms": 822.2787,
+        "tail_latency_ratio": 2.053343528934228
+      },
+      "throughput": {
+        "total_requests": 50,
+        "requests_per_second": 9.869158642382747,
+        "requests_per_minute": 592.1495185429648
+      },
+      "errors": {
+        "failed_requests": 0,
+        "error_rate": 0,
+        "success_rate": 1
+      },
+      "status_codes": {
+        "counts": {
+          "200": 50
+        },
+        "percentages": {
+          "200": 100
+        }
+      },
+      "endpoint_rankings": {
+        "highest_p95_latency": [
+          {
+            "endpoint": "/checkout",
+            "method": "POST",
+            "value": 819.7109
+          }
+        ],
+        "highest_error_rate": [
+          {
+            "endpoint": "/checkout",
+            "method": "POST",
+            "value": 0
+          }
+        ],
+        "highest_request_volume": [
+          {
+            "endpoint": "/checkout",
+            "method": "POST",
+            "value": 25
+          }
+        ],
+        "highest_failed_requests": [
+          {
+            "endpoint": "/checkout",
+            "method": "POST",
+            "value": 0
+          }
+        ]
+      },
+      "endpoint_shares": [
+        {
+          "endpoint": "/checkout",
+          "method": "POST",
+          "traffic_share": 0.5,
+          "failure_share": null
+        }
+      ]
+    },
+    "failure_localization": {
+      "overall_status": "FAIL",
+      "primary_failure": {
+        "scope": "/checkout",
+        "metric": "p95_latency_ms",
+        "observed": 819.7109,
+        "threshold": 300
+      },
+      "violations": [
+        {
+          "scope": "overall",
+          "metric": "p95_latency_ms",
+          "observed": 819.7109,
+          "threshold": 300
+        },
+        {
+          "scope": "/checkout",
+          "metric": "p95_latency_ms",
+          "observed": 819.7109,
+          "threshold": 300
+        }
+      ],
+      "evidence": {
+        "scope": "/checkout",
+        "total_requests": 25,
+        "error_rate": 0,
+        "p95_ms": 819.7109,
+        "status_codes": {}
+      },
+      "load_context": {
+        "objective_type": "fixed_load",
+        "test_type": "baseline",
+        "target_vus": 5,
+        "duration": "5s",
+        "selected_endpoints": [
+          "/checkout"
+        ]
+      }
+    }
+  }
+}

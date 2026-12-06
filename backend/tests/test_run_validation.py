@@ -1,5 +1,7 @@
+from tests.approved_runs import submit_approved_run
+
 def test_rejects_neither_plan_nor_plan_id(client):
-    resp = client.post("/api/v1/runs", json={"target": {"base_url": "http://127.0.0.1:1"}})
+    resp = submit_approved_run(client, json={"target": {"base_url": "http://127.0.0.1:1"}})
     assert resp.status_code == 422
 
 
@@ -12,17 +14,13 @@ def test_rejects_both_plan_and_plan_id(client):
         "thresholds": {"p95_latency_ms": 2000, "error_rate": 0.01},
         "selected_endpoints": ["/products"],
     }
-    resp = client.post(
-        "/api/v1/runs",
-        json={"plan": inline_plan, "plan_id": "baseline_checkout", "target": {"base_url": "http://127.0.0.1:1"}},
+    resp = submit_approved_run(client, json={"plan": inline_plan, "plan_id": "baseline_checkout", "target": {"base_url": "http://127.0.0.1:1"}},
     )
     assert resp.status_code == 422
 
 
 def test_unknown_plan_id_returns_404(client):
-    resp = client.post(
-        "/api/v1/runs",
-        json={"plan_id": "does_not_exist", "target": {"base_url": "http://127.0.0.1:1"}},
+    resp = submit_approved_run(client, json={"plan_id": "does_not_exist", "target": {"base_url": "http://127.0.0.1:1"}},
     )
     assert resp.status_code == 404
 

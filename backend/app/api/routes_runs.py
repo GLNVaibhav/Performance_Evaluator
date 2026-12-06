@@ -1,14 +1,26 @@
 from pathlib import Path
+from time import time
+
+from datetime import datetime, timezone
+
+from sqlalchemy import delete, func, select, text, update
+from app.services.run_approval import plan_binding
+from app.services.target_enrollment import validate_enrolled_target
+from app.storage.models import RunApprovalRecord, TestRunRecord
 from typing import List, Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
-from pydantic import BaseModel
+from fastapi.responses import Response
+from pydantic import BaseModel, ValidationError
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db
-from app.api.bridge_auth import require_bridge_auth
+from app.core.config import ARTIFACTS_DIR
+from app.schemas.comparison import RunId
 from app.schemas.enums import RunState
-from app.schemas.run import RunCreateRequest, RunCreateResponse, RunStatusResponse
+from app.schemas.run import (
+    ApprovedRunRequest, RunApprovalResponse, RunCreateRequest, RunCreateResponse, RunStatusResponse,
+)
 from app.schemas.test_result import (
     AIAnalysis,
     ArtifactRefs,
@@ -16,25 +28,18 @@ from app.schemas.test_result import (
     build_failure_localization,
     build_statistics,
 )
-from app.services import run_service
-from app.services.ai_analyzer import AIAnalysisInput
+from app.services import artifact_storage, run_service
+from app.api.routes_analyses import persist_analysis
+from app.schemas.intelligence import AnalysisRequest, AnalysisSnapshot
+from app.services.intelligence import run_registry, snapshot
 from app.services.ai_analyzer_provider import get_ai_analyzer
 from app.services.engine_provider import get_performance_engine
 from app.services.target_url_safety import TargetURLSafetyError
 from app.services.target_validation import TargetValidationError
 from app.services.workload_limits import WorkloadLimitExceededError
 from app.storage import repository
-from app.experiment_manifest import build_experiment_manifest
 
-router = APIRouter(
-    prefix="/runs",
-    tags=["runs"],
-    # Execution-bridge auth (see app/api/bridge_auth.py): enforced on every
-    # /runs* route when EXECUTION_BRIDGE_TOKEN is configured; a no-op when it
-    # is not (local/dev MVP posture). Runs are the only routes that cost real
-    # k6 subprocess executions or reveal results.
-    dependencies=[Depends(require_bridge_auth)],
-)
+router = APIRouter(prefix="/runs", tags=["runs"])
 
 
 class AIAnalysisResponse(BaseModel):
@@ -48,16 +53,79 @@ class AIAnalysisResponse(BaseModel):
     available: bool
     analysis: Optional[AIAnalysis] = None
     reason: Optional[str] = None
+    intelligence: AnalysisSnapshot | None = None
+
+
+def _authorized_plan(request: RunCreateRequest):
+    try:
+        plan = run_service.resolve_plan(request)
+        validate_enrolled_target(request.target)
+        binding = plan_binding(plan, request.target)
+        return plan, binding
+    except run_service.PlanNotFoundError:
+        raise HTTPException(404, "Named plan not found") from None
+    except (TargetURLSafetyError, WorkloadLimitExceededError) as exc:
+        raise HTTPException(422, str(exc)) from None
+    except ValueError:
+        raise HTTPException(422, "Invalid approval configuration") from None
+
+
+@router.post("/approvals", response_model=RunApprovalResponse, status_code=201)
+def approve_run(request: RunCreateRequest, db: Session = Depends(get_db)):
+    _, binding = _authorized_plan(request)
+    now = int(time())
+    db.execute(text("BEGIN IMMEDIATE"))
+    db.execute(delete(RunApprovalRecord).where(
+        RunApprovalRecord.expires_at <= now, RunApprovalRecord.run_id.is_(None),
+    ))
+    count = db.scalar(select(func.count()).select_from(RunApprovalRecord).where(
+        RunApprovalRecord.run_id.is_(None),
+    ))
+    if count >= 16:
+        raise HTTPException(429, "Too many outstanding approvals")
+    recent = db.scalar(select(func.count()).select_from(RunApprovalRecord).where(
+        RunApprovalRecord.expires_at > now + 240,
+    ))
+    if recent >= 24:
+        raise HTTPException(429, "Local run approval rate exceeded")
+    record = RunApprovalRecord(id=repository.new_id(), binding=binding,
+                               approved_by="local-operator", expires_at=now + 300)
+    db.add(record)
+    db.commit()
+    return RunApprovalResponse(approval_id=record.id, expires_at=record.expires_at)
 
 
 @router.post("", response_model=RunCreateResponse, status_code=201)
 def create_run(
-    request: RunCreateRequest,
+    request: ApprovedRunRequest,
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
 ) -> RunCreateResponse:
+    if request.approval_id is None:
+        raise HTTPException(409, "Server-side run approval is required")
+    plan, binding = _authorized_plan(request)
+    db.execute(text("BEGIN IMMEDIATE"))
+    approval = db.get(RunApprovalRecord, request.approval_id)
+    if approval is None:
+        raise HTTPException(404, "Run approval not found")
+    if approval.binding != binding:
+        raise HTTPException(409, "Submitted workload differs from the approved configuration")
+    if approval.run_id is not None:
+        existing = db.get(TestRunRecord, approval.run_id)
+        return RunCreateResponse(run_id=existing.id, status=RunState(existing.state))
+    if approval.expires_at <= int(time()):
+        raise HTTPException(409, "Run approval has expired")
+    pending = db.scalar(select(func.count()).select_from(TestRunRecord).where(
+        TestRunRecord.id.in_(select(RunApprovalRecord.run_id)),
+        TestRunRecord.state.in_((RunState.QUEUED.value, RunState.RUNNING.value)),
+    ))
+    if pending >= 4:
+        raise HTTPException(429, "Execution queue is full")
     try:
-        run_record = run_service.create_run(db, request)
+        artifact_storage.require_capacity(pending_runs=pending)
+        run_record = run_service.create_run(db, request, commit=False, approved_plan=plan)
+    except artifact_storage.ArtifactStorageError as exc:
+        raise HTTPException(507, detail={"code": "ARTIFACT_STORAGE_UNAVAILABLE", "message": str(exc)}) from None
     except run_service.PlanNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
     except WorkloadLimitExceededError as exc:
@@ -67,8 +135,27 @@ def create_run(
     except TargetValidationError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
 
+    approval.run_id = run_record.id
+    db.commit()
     background_tasks.add_task(run_service.execute_run, run_record.id, get_performance_engine())
     return RunCreateResponse(run_id=run_record.id, status=RunState(run_record.state))
+
+
+@router.post("/{run_id}/cancel", response_model=RunStatusResponse)
+def cancel_queued_run(run_id: RunId, db: Session = Depends(get_db)) -> RunStatusResponse:
+    """Cancel individual queued work before the worker claims it."""
+    db.execute(text("BEGIN IMMEDIATE"))
+    approval = db.scalar(select(RunApprovalRecord).where(RunApprovalRecord.run_id == run_id))
+    if approval is None:
+        raise HTTPException(404, "Approved individual run not found")
+    run = db.get(TestRunRecord, run_id)
+    if run.state == RunState.RUNNING.value:
+        raise HTTPException(409, "Active individual runs are bounded by their execution timeout")
+    db.execute(update(TestRunRecord).where(
+        TestRunRecord.id == run_id, TestRunRecord.state == RunState.QUEUED.value,
+    ).values(state=RunState.CANCELLED.value, finished_at=datetime.now(timezone.utc)))
+    db.commit()
+    return get_run_status(run_id, db)
 
 
 @router.get("", response_model=List[RunStatusResponse])
@@ -90,6 +177,14 @@ def list_runs(limit: int = 20, db: Session = Depends(get_db)) -> List[RunStatusR
         )
         for r in records
     ]
+
+
+@router.get("/artifact-storage")
+def artifact_storage_usage() -> dict[str, int]:
+    try:
+        return artifact_storage.storage_usage()
+    except artifact_storage.ArtifactStorageError as exc:
+        raise HTTPException(507, detail={"code": "ARTIFACT_STORAGE_UNAVAILABLE", "message": str(exc)}) from None
 
 
 @router.get("/{run_id}", response_model=RunStatusResponse)
@@ -171,80 +266,61 @@ def get_run_result(run_id: str, db: Session = Depends(get_db)) -> TestResult:
     )
 
 
-@router.get("/{run_id}/manifest", response_model=None)
-def get_run_manifest(run_id: str, db: Session = Depends(get_db)) -> dict:
-    """Machine-readable experiment manifest (Phase 11): what EXACTLY was
-    executed — plan verbatim, target, thresholds, weights, build/commit
-    metadata, bridge identifiers, and an immutable reference to the stored
-    result (never a duplicate). Read-only; assembled from already-persisted
-    records."""
-    run_record = repository.get_run(db, run_id)
-    if run_record is None:
-        raise HTTPException(status_code=404, detail="run not found")
-    plan_record = repository.get_plan(db, run_record.plan_id)
-    if plan_record is None:
-        raise HTTPException(status_code=500, detail="run has no persisted plan")
-    result_record = repository.get_result(db, run_id)
-    result = repository.result_record_to_schema(result_record) if result_record is not None else None
-    # correlation_id / submitted_by are not persisted as columns; the
-    # correlation id is recovered from the plan's assumptions marker by the
-    # manifest builder (see app/experiment_manifest.py).
-    return build_experiment_manifest(
-        run_record,
-        plan_record,
-        result,
-        correlation_id=None,
-        submitted_by=None,
-    ).model_dump(mode="json")
+@router.get("/{run_id}/artifacts/{filename}")
+def read_artifact(run_id: RunId, filename: str, db: Session = Depends(get_db)):
+    media_types = {"results.json": "application/json", "script.js": "text/plain",
+                   "comparison-evidence.json": "application/json"}
+    run = repository.get_run(db, run_id)
+    if run is None or filename not in media_types:
+        raise HTTPException(404, "Artifact not found")
+    directory = ARTIFACTS_DIR / run_id
+    path = directory / filename
+    try:
+        if directory.resolve(strict=True) != directory or path.resolve(strict=True) != path or not path.is_file():
+            raise HTTPException(404, "Artifact not found")
+        with path.open("rb") as stream:
+            body = stream.read(8 * 1024 * 1024 + 1)
+    except (OSError, RuntimeError):
+        raise HTTPException(404, "Artifact not found") from None
+    if len(body) > 8 * 1024 * 1024:
+        raise HTTPException(413, "Artifact exceeds download size limit")
+    return Response(body, media_type=media_types[filename], headers={
+        "Content-Disposition": f'attachment; filename="{filename}"',
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+    })
 
 
 @router.post("/{run_id}/analyze", response_model=AIAnalysisResponse)
-def analyze_run(run_id: str, db: Session = Depends(get_db)) -> AIAnalysisResponse:
-    """Separate, EXPLICIT AI-analysis step -- mirrors the existing
-    POST /intents/interpret boundary: never auto-triggered by GET
-    .../result, never required for the deterministic result to be
-    complete. This is the ONLY place `AIAnalysis` is ever returned --
-    GET /runs/{id}/result carries no ai_analysis field at all, precisely
-    so there is no half-persisted field that could misleadingly suggest
-    analysis might "show up later" on a plain result fetch (see
-    app/schemas/test_result.py::TestResult's docstring). Performs no new
-    k6 execution and no new measurement --
-    reads only already-persisted data, builds the same
-    Statistics/FailureLocalization a GET .../result call would, and hands
-    them to the analyzer. If the analyzer is unavailable or its response
-    is malformed, this returns `available=False` -- a 200, never a 500 --
-    since "no AI analysis" is an ordinary, fully-supported outcome, not an
-    error."""
-    run_record = repository.get_run(db, run_id)
-    if run_record is None:
-        raise HTTPException(status_code=404, detail="run not found")
-
-    state = RunState(run_record.state)
-    if state != RunState.COMPLETED:
-        raise HTTPException(status_code=409, detail=f"run is {state.value}, no result to analyze yet")
-
-    result_record = repository.get_result(db, run_id)
-    if result_record is None:
-        raise HTTPException(status_code=500, detail="run completed but no result was recorded")
-
-    result = repository.result_record_to_schema(result_record)
-    plan_record = repository.get_plan(db, run_record.plan_id)
-    plan = repository.load_plan_model(plan_record) if plan_record is not None else None
-
-    evidence = AIAnalysisInput(
-        run_id=run_id,
-        target_base_url=run_record.target_base_url,
-        plan=plan,
-        threshold_status=result.threshold_status,
-        statistics=build_statistics(result.metrics),
-        failure_localization=build_failure_localization(
-            result.metrics, result.threshold_status, result.threshold_violations, plan
-        ),
-    )
-
-    analysis = get_ai_analyzer().analyze(evidence)
-    if analysis is None:
-        return AIAnalysisResponse(
-            available=False, reason="AI analysis unavailable (provider unreachable or response invalid)"
-        )
-    return AIAnalysisResponse(available=True, analysis=analysis)
+def analyze_run(
+    run_id: str, request: AnalysisRequest | None = None, db: Session = Depends(get_db),
+) -> AIAnalysisResponse:
+    run = repository.get_run(db, run_id)
+    if run is None:
+        raise HTTPException(404, detail="run not found")
+    if run.state != RunState.COMPLETED.value:
+        raise HTTPException(409, detail={"code": "INVALID_RUN_STATE", "state": run.state})
+    record = repository.get_result(db, run_id)
+    if record is None:
+        raise HTTPException(409, detail={"code": "MEASUREMENTS_MISSING"})
+    try:
+        result = repository.result_record_to_schema(record)
+    except (ValidationError, ValueError, TypeError):
+        raise HTTPException(409, detail={"code": "MEASUREMENTS_INVALID"}) from None
+    plan_record = repository.get_plan(db, run.plan_id)
+    try:
+        plan = repository.load_plan_model(plan_record) if plan_record else None
+    except (ValidationError, ValueError, TypeError):
+        plan = None
+    registry = run_registry(run_id, result, plan, Path(run.artifact_dir))
+    analysis = persist_analysis(db, snapshot(registry, (request or AnalysisRequest()).mode, get_ai_analyzer()))
+    # Retain the legacy response shape as a projection of validated observations.
+    available = analysis.mode == "validated_provider"
+    legacy = AIAnalysis(
+        summary=analysis.summary, severity="none" if result.threshold_status.value == "PASS" else "high",
+        confidence="low", limitations=registry.limitations,
+        findings=[{"statement": f.text, "evidence_ref": f.evidence_ids[0]}
+                  for f in analysis.findings if f.category == "OBSERVED"],
+    ) if available else None
+    return AIAnalysisResponse(available=available, analysis=legacy,
+                              reason=analysis.fallback_reason, intelligence=analysis)

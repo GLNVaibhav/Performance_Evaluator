@@ -14,6 +14,7 @@ const TONE: Record<string, "success" | "signal" | "danger" | "muted"> = {
 
 export function RunHistoryPage() {
   const [runs, setRuns] = useState<RunStatusResponse[]>([]);
+  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
@@ -21,6 +22,7 @@ export function RunHistoryPage() {
     runsApi
       .list(50)
       .then(setRuns)
+      .catch((e) => setError(e instanceof Error ? e.message : "History unavailable"))
       .finally(() => setLoading(false));
   }, []);
 
@@ -29,6 +31,7 @@ export function RunHistoryPage() {
       <h1 className="text-[22px] font-semibold tracking-tight">Run history</h1>
       <p className="mt-1 text-[14px] text-[var(--color-ink-dim)]">Every evaluation this backend has executed, most recent first.</p>
 
+      {error && <p role="alert">{error}</p>}
       <div className="mt-8 overflow-hidden rounded-lg border border-[var(--color-hairline)]">
         <table className="w-full text-left text-[13px]">
           <thead className="bg-[var(--color-panel)]">

@@ -80,6 +80,9 @@ _PRIVATE_NETWORKS = [
 
 
 def _blocked_reason(ip: IPAddress) -> Optional[str]:
+    # IPv4-mapped IPv6 must obey the embedded IPv4 policy too.
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
+        ip = ip.ipv4_mapped
     for network in _ALWAYS_BLOCKED_NETWORKS:
         if ip in network:
             return "link-local/cloud-metadata address"

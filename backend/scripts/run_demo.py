@@ -13,13 +13,14 @@ then handed to terminal_report.py exactly as a real client would.
 
 Usage (from the backend/ directory, backend already running):
 
-    python scripts/run_demo.py
-    python scripts/run_demo.py --plan-id boundary_search_checkout --target http://127.0.0.1:8080
+    python scripts/run_demo.py --approve
+    python scripts/run_demo.py --approve --plan-id boundary_search_checkout --target http://127.0.0.1:8080
 """
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -51,7 +52,7 @@ def _load_plan_for_display(plan_id: str) -> TestPlan | None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Submit a run and print its terminal report.")
-    parser.add_argument("--backend", default="http://127.0.0.1:8000", help="Backend base URL")
+    parser.add_argument("--approve", action="store_true", required=True)
     parser.add_argument("--plan-id", default="baseline_checkout", help="Hardcoded demo_plans/<id>.json to run")
     parser.add_argument("--target", default="http://127.0.0.1:8080", help="Target base_url (the demo API)")
     parser.add_argument("--poll-interval", type=float, default=1.0)
@@ -60,9 +61,19 @@ def main() -> int:
 
     plan = _load_plan_for_display(args.plan_id)
 
-    client = httpx.Client(timeout=10.0)
+    token = os.getenv("PERF_OPERATOR_TOKEN")
+    if not token:
+        parser.error("Set PERF_OPERATOR_TOKEN for this local client")
+    backend = "http://127.0.0.1:8000"
+    client = httpx.Client(timeout=10.0, trust_env=False, headers={"Authorization": "Bearer " + token})
+    workload = {"plan_id": args.plan_id, "target": {"base_url": args.target}}
+    approval = client.post(f"{backend}/api/v1/runs/approvals", json=workload)
+    if approval.status_code != 201:
+        print(f"Approval rejected: HTTP {approval.status_code}")
+        client.close()
+        return 1
     create_resp = client.post(
-        f"{args.backend}/api/v1/runs", json={"plan_id": args.plan_id, "target": {"base_url": args.target}}
+        f"{backend}/api/v1/runs", json={**workload, "approval_id": approval.json()["approval_id"]}
     )
     if create_resp.status_code != 201:
         print(f"Failed to create run: HTTP {create_resp.status_code} {create_resp.text}")
@@ -76,7 +87,7 @@ def main() -> int:
     state = RunState.QUEUED
     error_message = None
     while time.monotonic() < deadline:
-        status_resp = client.get(f"{args.backend}/api/v1/runs/{run_id}")
+        status_resp = client.get(f"{backend}/api/v1/runs/{run_id}")
         status_body = status_resp.json()
         state = RunState(status_body["status"])
         error_message = status_body.get("error_message")
@@ -85,7 +96,7 @@ def main() -> int:
         time.sleep(args.poll_interval)
 
     if state == RunState.COMPLETED:
-        result_resp = client.get(f"{args.backend}/api/v1/runs/{run_id}/result")
+        result_resp = client.get(f"{backend}/api/v1/runs/{run_id}/result")
         result = TestResult.model_validate(result_resp.json())
         print(render_completed_report(result))
     else:

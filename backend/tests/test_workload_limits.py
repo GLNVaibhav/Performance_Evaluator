@@ -4,6 +4,8 @@ API-level check that oversized/malformed requests are rejected before
 ever reaching run_service/k6.
 """
 
+from tests.approved_runs import submit_approved_run
+
 import pytest
 
 from app.schemas.test_plan import BoundarySearchPlan, FixedLoadPlan, Thresholds
@@ -122,9 +124,7 @@ def test_api_rejects_plan_exceeding_max_vus(client):
         "thresholds": {"p95_latency_ms": 2000, "error_rate": 0.01},
         "selected_endpoints": ["/products"],
     }
-    resp = client.post(
-        "/api/v1/runs",
-        json={"plan": inline_plan, "target": {"base_url": "http://127.0.0.1:1"}},
+    resp = submit_approved_run(client, json={"plan": inline_plan, "target": {"base_url": "http://127.0.0.1:1"}},
     )
     assert resp.status_code == 422
 
@@ -138,9 +138,7 @@ def test_api_rejects_plan_exceeding_max_duration(client):
         "thresholds": {"p95_latency_ms": 2000, "error_rate": 0.01},
         "selected_endpoints": ["/products"],
     }
-    resp = client.post(
-        "/api/v1/runs",
-        json={"plan": inline_plan, "target": {"base_url": "http://127.0.0.1:1"}},
+    resp = submit_approved_run(client, json={"plan": inline_plan, "target": {"base_url": "http://127.0.0.1:1"}},
     )
     assert resp.status_code == 422
 
@@ -157,8 +155,6 @@ def test_api_rejects_malformed_duration_syntax(client):
         "thresholds": {"p95_latency_ms": 2000, "error_rate": 0.01},
         "selected_endpoints": ["/products"],
     }
-    resp = client.post(
-        "/api/v1/runs",
-        json={"plan": inline_plan, "target": {"base_url": "http://127.0.0.1:1"}},
+    resp = submit_approved_run(client, json={"plan": inline_plan, "target": {"base_url": "http://127.0.0.1:1"}},
     )
     assert resp.status_code == 422

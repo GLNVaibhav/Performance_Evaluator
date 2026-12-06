@@ -1,0 +1,23 @@
+{
+  "configured_vus": 5,
+  "duration": "5s",
+  "evidence_scope": "native Windows execution against the authorized local demo fixture; not container runtime evidence",
+  "fixture_mode": "db_latency",
+  "metrics": {
+    "average_ms": 159.01950142857137,
+    "average_requests_per_second": 13.998969955790654,
+    "error_rate_fraction": 0.0,
+    "failed_requests": 0,
+    "http_requests": 70,
+    "p95_ms": 176.4229
+  },
+  "provenance_policy": "k6-summary-ms-requests-per-second-fraction-v1",
+  "run_id": "e149a34252184d9583b2f0525162fab3",
+  "sha256": {
+    "k6_binary": "1d538ab446cc607214759e9a4507f47e72f6763cd759c1cb22013b26340810f6",
+    "raw_k6_summary": "da5613c2e5eddf33628f84f3cc5f256bdd9315e0f01de78c9bd603d0bf470fe6",
+    "script": "8e4ae0fcf4f2bd7f12462e18836fdb615cfe9414e700a265999e26d3efff3bdd"
+  },
+  "target": "http://127.0.0.1:8080/products",
+  "verdict": "FAIL"
+}

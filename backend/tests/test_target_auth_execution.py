@@ -9,6 +9,8 @@ protected target exists in this repo to test against), it's "does a
 secret supplied alongside a normal run ever leak anywhere it structurally
 must not", proven against the one real target this project has.
 """
+from tests.approved_runs import submit_approved_run
+
 import os
 import time
 
@@ -37,9 +39,7 @@ def _run_to_completion(client, target_extra: dict):
         "thresholds": {"p95_latency_ms": 5000, "error_rate": 1.0},
         "selected_endpoints": ["/products"],
     }
-    run = client.post(
-        "/api/v1/runs",
-        json={"plan": inline_plan, "target": {"base_url": DEMO_API_URL, **target_extra}},
+    run = submit_approved_run(client, json={"plan": inline_plan, "target": {"base_url": DEMO_API_URL, **target_extra}},
     )
     assert run.status_code == 201, run.text
     run_id = run.json()["run_id"]

@@ -8,10 +8,11 @@ import { CompilationPanel } from "../components/compiler/CompilationPanel";
 import { ApprovalGate } from "../components/approval/ApprovalGate";
 import { ExecutionPanel } from "../components/execution/ExecutionPanel";
 import { ResultsPanel } from "../components/results/ResultsPanel";
+import { StructuredIntent } from "../components/mission/StructuredIntent";
 import { RotateCcw } from "lucide-react";
 
 export function MissionControlPage() {
-  const { state, reset, submitMission, approveAndExecute } = useMission();
+  const { state, reset, submitMission, approveAndExecute, compileStructured } = useMission();
   const [knownEndpoints, setKnownEndpoints] = useState<string[]>([]);
 
   useEffect(() => {
@@ -45,7 +46,7 @@ export function MissionControlPage() {
       </header>
 
       {isIdle && (
-        <MissionComposer disabled={false} onSubmit={submitMission} knownEndpoints={knownEndpoints} />
+        <><MissionComposer disabled={false} onSubmit={submitMission} knownEndpoints={knownEndpoints} /><StructuredIntent onCompile={compileStructured} /></>
       )}
 
       {!isIdle && (

@@ -1,0 +1,91 @@
+{
+  "snapshot_tables": {
+    "test_runs": 24,
+    "test_results": 23,
+    "performance_comparisons": 5,
+    "performance_analyses": 10,
+    "performance_campaigns": 7,
+    "run_approvals": 10
+  },
+  "runs": [
+    {
+      "run_id": "14a26fdfc6b84242bec3ddd282e00ba9",
+      "mode": "checkout_bottleneck",
+      "requests": 50,
+      "p95_ms": 832.7198,
+      "error_rate": 0.0,
+      "verdict": "FAIL"
+    },
+    {
+      "run_id": "bb19145b041b40a7a7e30a356f518a91",
+      "mode": "db_latency",
+      "requests": 70,
+      "p95_ms": 176.7697,
+      "error_rate": 0.0,
+      "verdict": "FAIL"
+    },
+    {
+      "run_id": "280e128b582d45b298476bccfc5d0b87",
+      "mode": "error_injection",
+      "requests": 125,
+      "p95_ms": 3.04796,
+      "error_rate": 0.304,
+      "verdict": "FAIL"
+    },
+    {
+      "run_id": "9b54a5c6d60a4fe19c31a1401fd706d0",
+      "mode": "normal",
+      "requests": 125,
+      "p95_ms": 2.497439999999999,
+      "error_rate": 0.0,
+      "verdict": "PASS"
+    }
+  ],
+  "campaigns": [
+    {
+      "id": "4f58eb0daa73462f97c80d4ef07429fe",
+      "state": "EXECUTION_ERROR",
+      "reason": "EXECUTION_FAILURE",
+      "bracket": null
+    },
+    {
+      "id": "b19841b7ba9f47f1805948b25bd5503c",
+      "state": "CANCELLED",
+      "reason": "USER_CANCELLED",
+      "bracket": null
+    },
+    {
+      "id": "ffe910e72ae14366a14ef67f98d3701a",
+      "state": "COMPLETED",
+      "reason": "TIME_BUDGET",
+      "bracket": null
+    },
+    {
+      "id": "0eb6cc5baa9f458c9e631f0423f93dbe",
+      "state": "COMPLETED",
+      "reason": "EXPERIMENT_BUDGET",
+      "bracket": null
+    },
+    {
+      "id": "0d667a1e421a441aaebd1be112f46741",
+      "state": "COMPLETED",
+      "reason": "ALL_FAIL_FLOOR",
+      "bracket": null
+    },
+    {
+      "id": "e2f3def77b734ccab2198331d9b932f6",
+      "state": "COMPLETED",
+      "reason": "ALL_PASS_CEILING",
+      "bracket": null
+    },
+    {
+      "id": "d2c60ffd39034edbb91fa8d1e67a7b91",
+      "state": "COMPLETED",
+      "reason": "CONVERGED",
+      "bracket": [
+        2,
+        3
+      ]
+    }
+  ]
+}

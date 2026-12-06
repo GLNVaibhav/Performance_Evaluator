@@ -493,6 +493,11 @@ function redirectHostBlockReason(host) {
     return null;
   }
   if (h.indexOf(":") !== -1) {
+    // Do not approximate IPv6 normalization with prefix regexes: mapped
+    // and expanded spellings can disguise private/metadata destinations.
+    // Local MVP permits only canonical loopback here; other IPv6 redirect
+    // destinations are unavailable until validated by a proper IP parser.
+    if (h !== "::1") return "redirect_blocked_unvalidated_ipv6";
     if (/^fe[89ab]/.test(h)) return "redirect_blocked_metadata_host"; // fe80::/10
     if (!ALLOW_PRIVATE && (/^f[cd]/.test(h) || h === "::1" || h === "::")) {
       return "redirect_blocked_private_host";
@@ -550,6 +555,13 @@ function requestWithRedirectPolicy(method, url, body, params) {
       check(res, { [verdict.check]: () => true });
       return res;
     }
+    // Credentials are scoped to the approved origin (including port and
+    // scheme). A policy-valid IP is not permission to forward credentials.
+    if (Object.keys(AUTH_HEADERS).length > 0 &&
+        redirectOrigin(currentUrl) !== redirectOrigin(verdict.url)) {
+      check(res, { redirect_blocked_auth_origin: () => true });
+      return res;
+    }
     // This hop is about to be followed: record its status exactly once here;
     // the chain's FINAL response is recorded by the caller (recordHttpStatus
     // after the wrapper returns), so every observed status counts once.
@@ -580,10 +592,13 @@ def _redirect_policy_block(target: TargetConfig) -> str:
     )
 
 
-def render_script(plan: TestPlan, target: TargetConfig, spec: NormalizedOpenAPI) -> str:
+def render_script(plan: TestPlan, target: TargetConfig, spec: NormalizedOpenAPI, *, follow_redirects: bool = True) -> str:
     resolved_endpoints = resolve_selected_endpoints(spec, plan.selected_endpoints)
     endpoint_tags = build_endpoint_tags(plan, spec)
+    campaign_grace = "\n      gracefulStop: '0s'," if not follow_redirects else ""
     redirect_js = _redirect_policy_block(target)
+    if not follow_redirects:
+        redirect_js = redirect_js.replace("const MAX_REDIRECTS = 3;", "const MAX_REDIRECTS = 0;")
 
     request_blocks: list[str] = []
     for i, resolved in enumerate(resolved_endpoints):
@@ -618,11 +633,11 @@ export const options = {{
   scenarios: {{
     performance_evaluator: {{
       executor: 'ramping-vus',
-      startVUs: 0,
+      startVUs: {0 if plan.objective_type == ObjectiveType.boundary_search else plan.target_vus},
       stages: [
         {_stages_js(plan)}
       ],
-      gracefulRampDown: '0s',
+      gracefulRampDown: '0s',{campaign_grace}
     }},
   }}{thresholds_option}
 }};

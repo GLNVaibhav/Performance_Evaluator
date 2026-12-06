@@ -1,0 +1,108 @@
+name: performance-evaluator
+
+services:
+  demo:
+    build:
+      context: .
+      dockerfile: demo-api/Dockerfile
+    image: performance-evaluator-demo:local
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    networks: [isolated]
+    mem_limit: 512m
+    cpus: 0.50
+    pids_limit: 96
+    stop_grace_period: 10s
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=1).read()"]
+      interval: 5s
+      timeout: 2s
+      retries: 10
+      start_period: 10s
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: performance-evaluator-backend:local
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+      - /home/evaluator/.cache:rw,noexec,nosuid,size=16m,uid=10001,gid=10001
+    user: "10001:10001"
+    network_mode: service:demo
+    depends_on:
+      demo:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-sqlite:////data/performance-evaluator.sqlite3}
+      ARTIFACTS_DIR: ${ARTIFACTS_DIR:-/artifacts}
+      K6_BINARY: /usr/local/bin/k6
+      MAX_VUS: ${MAX_VUS:-10}
+      MAX_DURATION_S: ${MAX_DURATION_S:-15}
+      K6_EXECUTION_TIMEOUT_S: ${K6_EXECUTION_TIMEOUT_S:-30}
+      PERF_LOCAL_TARGET_PORTS: ${PERF_LOCAL_TARGET_PORTS:-8080}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://127.0.0.1:5173}
+      TARGET_SSRF_POLICY: ${TARGET_SSRF_POLICY:-allow_private}
+      LLM_API_KEY: ""
+    volumes:
+      - evaluator-db:/data
+      - evaluator-artifacts:/artifacts
+      - evaluator-backups:/backups
+      - evaluator-restore:/restore
+    mem_limit: 1536m
+    cpus: 1.50
+    pids_limit: 128
+    stop_grace_period: 40s
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=2).read()"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 20s
+
+  frontend:
+    build:
+      context: .
+      dockerfile: performance-evaluator-frontend/app/Dockerfile
+      args:
+        VITE_API_BASE_URL: ""
+    image: performance-evaluator-frontend:local
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    user: "101:101"
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m,uid=101,gid=101
+      - /var/cache/nginx:rw,noexec,nosuid,size=16m,uid=101,gid=101
+      - /var/run:rw,noexec,nosuid,size=1m,uid=101,gid=101
+    networks: [ingress, isolated]
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:5173:8080"
+    mem_limit: 128m
+    cpus: 0.25
+    pids_limit: 64
+    stop_grace_period: 10s
+
+networks:
+  isolated:
+    internal: true
+  ingress: {}
+
+volumes:
+  evaluator-db:
+  evaluator-artifacts:
+  evaluator-backups:
+  evaluator-restore:

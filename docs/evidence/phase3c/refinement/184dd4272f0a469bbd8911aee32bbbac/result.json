@@ -1,0 +1,177 @@
+{
+  "run_id": "184dd4272f0a469bbd8911aee32bbbac",
+  "metrics": {
+    "p50_ms": 174.9721,
+    "p75_ms": 177.0034,
+    "p90_ms": 186.43361000000002,
+    "p95_ms": 223.17898499999995,
+    "p99_ms": 330.78178300000013,
+    "average_ms": 181.09761875000004,
+    "max_ms": 360.263,
+    "rps": 10.643918838123124,
+    "total_requests": 32,
+    "failed_requests": 0,
+    "error_rate": 0,
+    "duration_s": 3.093000000109896,
+    "per_endpoint": [
+      {
+        "endpoint": "/products",
+        "method": "GET",
+        "total_requests": 32,
+        "p50_ms": 174.9721,
+        "p95_ms": 223.17898499999995,
+        "p99_ms": 330.78178300000013,
+        "average_ms": 181.09761875000004,
+        "max_ms": 360.263,
+        "rps": 10.643918838123124,
+        "failed_requests": 0,
+        "error_rate": 0
+      }
+    ],
+    "status_codes": {
+      "200": 32
+    }
+  },
+  "threshold_status": "FAIL",
+  "evaluated_at": "2026-12-04T10:12:59.933780",
+  "target_base_url": "http://127.0.0.1:8082",
+  "plan": {
+    "test_type": "baseline",
+    "thresholds": {
+      "p95_latency_ms": 150,
+      "error_rate": 0.01
+    },
+    "selected_endpoints": [
+      "/products"
+    ],
+    "endpoint_weights": {
+      "/products": 1
+    },
+    "payload_strategy": "normal",
+    "assumptions": [],
+    "target_vus": 4,
+    "objective_type": "fixed_load",
+    "duration": "3s"
+  },
+  "threshold_violations": [
+    {
+      "scope": "overall",
+      "metric": "p95_latency_ms",
+      "observed": 223.17898499999995,
+      "threshold": 150
+    },
+    {
+      "scope": "/products",
+      "metric": "p95_latency_ms",
+      "observed": 223.17898499999995,
+      "threshold": 150
+    }
+  ],
+  "statistics": {
+    "latency": {
+      "p50_ms": 174.9721,
+      "p75_ms": 177.0034,
+      "p90_ms": 186.43361000000002,
+      "p95_ms": 223.17898499999995,
+      "p99_ms": 330.78178300000013,
+      "average_ms": 181.09761875000004,
+      "max_ms": 360.263,
+      "tail_latency_ratio": 1.8904830141491136
+    },
+    "throughput": {
+      "total_requests": 32,
+      "requests_per_second": 10.643918838123124,
+      "requests_per_minute": 638.6351302873875
+    },
+    "errors": {
+      "failed_requests": 0,
+      "error_rate": 0,
+      "success_rate": 1
+    },
+    "status_codes": {
+      "counts": {
+        "200": 32
+      },
+      "percentages": {
+        "200": 100
+      }
+    },
+    "endpoint_rankings": {
+      "highest_p95_latency": [
+        {
+          "endpoint": "/products",
+          "method": "GET",
+          "value": 223.17898499999995
+        }
+      ],
+      "highest_error_rate": [
+        {
+          "endpoint": "/products",
+          "method": "GET",
+          "value": 0
+        }
+      ],
+      "highest_request_volume": [
+        {
+          "endpoint": "/products",
+          "method": "GET",
+          "value": 32
+        }
+      ],
+      "highest_failed_requests": [
+        {
+          "endpoint": "/products",
+          "method": "GET",
+          "value": 0
+        }
+      ]
+    },
+    "endpoint_shares": [
+      {
+        "endpoint": "/products",
+        "method": "GET",
+        "traffic_share": 1,
+        "failure_share": null
+      }
+    ]
+  },
+  "failure_localization": {
+    "overall_status": "FAIL",
+    "primary_failure": {
+      "scope": "/products",
+      "metric": "p95_latency_ms",
+      "observed": 223.17898499999995,
+      "threshold": 150
+    },
+    "violations": [
+      {
+        "scope": "overall",
+        "metric": "p95_latency_ms",
+        "observed": 223.17898499999995,
+        "threshold": 150
+      },
+      {
+        "scope": "/products",
+        "metric": "p95_latency_ms",
+        "observed": 223.17898499999995,
+        "threshold": 150
+      }
+    ],
+    "evidence": {
+      "scope": "/products",
+      "total_requests": 32,
+      "error_rate": 0,
+      "p95_ms": 223.17898499999995,
+      "status_codes": {}
+    },
+    "load_context": {
+      "objective_type": "fixed_load",
+      "test_type": "baseline",
+      "target_vus": 4,
+      "duration": "3s",
+      "selected_endpoints": [
+        "/products"
+      ]
+    }
+  }
+}

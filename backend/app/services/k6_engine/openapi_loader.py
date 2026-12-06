@@ -11,6 +11,8 @@ No LLM anywhere in this file, per section 21 of the brief.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import json
+from time import monotonic
 from typing import Any, Optional
 
 import httpx
@@ -54,7 +56,7 @@ class NormalizedOpenAPI:
         return [e for e in self.endpoints if e.path == path]
 
 
-def _fetch_json(url: str, timeout_s: float = 10.0, headers: Optional[dict] = None) -> dict:
+def _fetch_json(url: str, timeout_s: float = 10.0, headers: Optional[dict] = None, *, local_only: bool = False) -> dict:
     """Low-level fetch, shared by `fetch_openapi()` (derives the URL from a
     base_url) and `load_normalized()`'s explicit `openapi_url` override
     (uses the given URL as-is). `headers` is passed to `httpx.get()` only
@@ -63,9 +65,12 @@ def _fetch_json(url: str, timeout_s: float = 10.0, headers: Optional[dict] = Non
     with a two-positional-arg fake) -- see
     tests/k6_engine/test_openapi_loader.py."""
     try:
-        response = httpx.get(url, timeout=timeout_s, headers=headers) if headers else httpx.get(
-            url, timeout=timeout_s
-        )
+        if local_only:
+            return _fetch_enrolled_json(url, timeout_s, headers)
+        elif headers:
+            response = httpx.get(url, timeout=timeout_s, headers=headers)
+        else:
+            response = httpx.get(url, timeout=timeout_s)
     except httpx.HTTPError as exc:
         raise OpenAPILoadError(f"could not reach {url}: {exc}") from exc
 
@@ -91,6 +96,27 @@ def _fetch_json(url: str, timeout_s: float = 10.0, headers: Optional[dict] = Non
         return response.json()
     except ValueError as exc:
         raise OpenAPILoadError(f"{url} did not return valid JSON: {exc}") from exc
+
+
+def _fetch_enrolled_json(url: str, timeout_s: float, headers: Optional[dict]) -> dict:
+    deadline = monotonic() + timeout_s
+    body = bytearray()
+    # Require identity encoding to bound decoder memory before parsing.
+    request_headers = {**(headers or {}), "Accept-Encoding": "identity"}
+    with httpx.stream("GET", url, headers=request_headers, trust_env=False,
+                      follow_redirects=False, timeout=timeout_s) as response:
+        if response.status_code != 200:
+            raise OpenAPILoadError(f"OpenAPI returned HTTP {response.status_code}")
+        if response.headers.get("Content-Encoding", "identity").lower() != "identity":
+            raise OpenAPILoadError("Compressed OpenAPI response is unsupported")
+        for chunk in response.iter_raw():
+            if monotonic() >= deadline or len(body) + len(chunk) > MAX_OPENAPI_DOC_BYTES:
+                raise OpenAPILoadError("OpenAPI response exceeded its byte or time budget")
+            body.extend(chunk)
+    try:
+        return json.loads(body)
+    except (ValueError, RecursionError):
+        raise OpenAPILoadError("OpenAPI did not contain usable JSON") from None
 
 
 def fetch_openapi(base_url: str, timeout_s: float = 10.0, headers: Optional[dict] = None) -> dict:
@@ -205,6 +231,7 @@ def load_normalized(
     *,
     openapi_url: Optional[str] = None,
     headers: Optional[dict] = None,
+    local_only: bool = False,
 ) -> NormalizedOpenAPI:
     """`openapi_url`, when given, is fetched AS-IS (no `/openapi.json`
     suffix derivation) -- an explicit override for a target whose spec
@@ -216,8 +243,18 @@ def load_normalized(
     keyword arguments reproduces the exact prior behavior and call
     signature -- every existing caller (`load_normalized(target.base_url)`)
     is unaffected."""
-    if openapi_url:
+    if local_only:
+        url = openapi_url or base_url.rstrip("/") + "/openapi.json"
+        raw = _fetch_json(url, timeout_s=2.0, headers=headers, local_only=True)
+    elif openapi_url:
         raw = _fetch_json(openapi_url, headers=headers)
     else:
         raw = fetch_openapi(base_url, headers=headers)
     return normalize(raw)
+
+
+def load_campaign_openapi(base_url: str) -> NormalizedOpenAPI:
+    # Campaign requests never use configured HTTP proxies or spec redirects.
+    if base_url not in {"http://127.0.0.1:8080", "http://127.0.0.1:8082"}:
+        raise OpenAPILoadError("Campaign target must be a controlled loopback service")
+    return normalize(_fetch_json(base_url + "/openapi.json", timeout_s=2.0, local_only=True))

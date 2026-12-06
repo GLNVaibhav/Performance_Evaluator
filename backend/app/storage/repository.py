@@ -15,7 +15,7 @@ def new_id() -> str:
     return uuid.uuid4().hex
 
 
-def save_plan(db: Session, plan: TestPlan) -> TestPlanRecord:
+def save_plan(db: Session, plan: TestPlan, *, commit: bool = True) -> TestPlanRecord:
     record = TestPlanRecord(
         id=new_id(),
         objective_type=plan.objective_type.value,
@@ -23,8 +23,10 @@ def save_plan(db: Session, plan: TestPlan) -> TestPlanRecord:
         plan_json=plan.model_dump_json(),
     )
     db.add(record)
-    db.commit()
-    db.refresh(record)
+    db.flush()
+    if commit:
+        db.commit()
+        db.refresh(record)
     return record
 
 
@@ -32,37 +34,19 @@ def get_plan(db: Session, plan_id: str) -> Optional[TestPlanRecord]:
     return db.get(TestPlanRecord, plan_id)
 
 
-_UNKNOWN_METADATA = {
-    "build_id": "UNKNOWN",
-    "git_commit": "UNKNOWN",
-    "application_version": "UNKNOWN",
-    "environment": "UNKNOWN",
-    "deployment_id": "UNKNOWN",
-}
-
-
-def create_run(
-    db: Session,
-    plan_id: str,
-    target_base_url: str,
-    artifact_dir: str,
-    metadata: Optional[dict[str, str]] = None,
-) -> TestRunRecord:
-    """Phase 11: optional build/commit metadata is stored verbatim per run
-    (anything the caller did not supply stays "UNKNOWN" — never inferred).
-    Historical callers that omit `metadata` produce the same rows as
-    before."""
+def create_run(db: Session, plan_id: str, target_base_url: str, artifact_dir: str, *, commit: bool = True) -> TestRunRecord:
     record = TestRunRecord(
         id=new_id(),
         plan_id=plan_id,
         target_base_url=target_base_url,
         state=RunState.QUEUED.value,
         artifact_dir=artifact_dir,
-        **{**_UNKNOWN_METADATA, **(metadata or {})},
     )
     db.add(record)
-    db.commit()
-    db.refresh(record)
+    db.flush()
+    if commit:
+        db.commit()
+        db.refresh(record)
     return record
 
 
@@ -91,13 +75,14 @@ def mark_run_running(db: Session, run_id: str) -> None:
     db.commit()
 
 
-def mark_run_completed(db: Session, run_id: str) -> None:
+def mark_run_completed(db: Session, run_id: str, *, commit: bool = True) -> None:
     run = db.get(TestRunRecord, run_id)
     if run is None:
         return
     run.state = RunState.COMPLETED.value
     run.finished_at = datetime.now(timezone.utc)
-    db.commit()
+    if commit:
+        db.commit()
 
 
 def mark_run_execution_error(db: Session, run_id: str, error_message: str) -> None:
@@ -116,6 +101,7 @@ def save_result(
     metrics: MetricsSummary,
     threshold_status,
     threshold_violations: Optional[List[ThresholdViolation]] = None,
+    *, commit: bool = True,
 ) -> TestResultRecord:
     record = TestResultRecord(
         id=new_id(),
@@ -142,8 +128,9 @@ def save_result(
         status_codes_json=(json.dumps(metrics.status_codes) if metrics.status_codes else None),
     )
     db.add(record)
-    db.commit()
-    db.refresh(record)
+    if commit:
+        db.commit()
+        db.refresh(record)
     return record
 
 

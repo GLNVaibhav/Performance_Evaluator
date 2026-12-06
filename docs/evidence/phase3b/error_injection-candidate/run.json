@@ -1,0 +1,194 @@
+{
+  "mode": "error_injection",
+  "plan": {
+    "objective_type": "fixed_load",
+    "test_type": "baseline",
+    "target_vus": 5,
+    "duration": "5s",
+    "selected_endpoints": [
+      "/products"
+    ],
+    "thresholds": {
+      "p95_latency_ms": 50,
+      "error_rate": 0.01
+    }
+  },
+  "result": {
+    "run_id": "842ad41605ce41d5b557c43b344eecbb",
+    "metrics": {
+      "p50_ms": 0.9113,
+      "p75_ms": 2.7016,
+      "p90_ms": 5.110420000000006,
+      "p95_ms": 8.163339999999994,
+      "p99_ms": 9.031916,
+      "average_ms": 1.9933288000000005,
+      "max_ms": 9.1832,
+      "rps": 24.591931812121025,
+      "total_requests": 125,
+      "failed_requests": 37,
+      "error_rate": 0.296,
+      "duration_s": 5.655999999959022,
+      "per_endpoint": [
+        {
+          "endpoint": "/products",
+          "method": "GET",
+          "total_requests": 125,
+          "p50_ms": 0.9113,
+          "p95_ms": 8.163339999999994,
+          "p99_ms": 9.031916,
+          "average_ms": 1.9933288000000005,
+          "max_ms": 9.1832,
+          "rps": 24.591931812121025,
+          "failed_requests": 37,
+          "error_rate": 0.296
+        }
+      ],
+      "status_codes": {
+        "200": 88,
+        "503": 37
+      }
+    },
+    "threshold_status": "FAIL",
+    "evaluated_at": "2026-12-04T09:44:55.651464",
+    "target_base_url": "http://127.0.0.1:8080",
+    "plan": {
+      "test_type": "baseline",
+      "thresholds": {
+        "p95_latency_ms": 50,
+        "error_rate": 0.01
+      },
+      "selected_endpoints": [
+        "/products"
+      ],
+      "endpoint_weights": null,
+      "payload_strategy": "normal",
+      "assumptions": [],
+      "target_vus": 5,
+      "objective_type": "fixed_load",
+      "duration": "5s"
+    },
+    "threshold_violations": [
+      {
+        "scope": "overall",
+        "metric": "error_rate",
+        "observed": 0.296,
+        "threshold": 0.01
+      },
+      {
+        "scope": "/products",
+        "metric": "error_rate",
+        "observed": 0.296,
+        "threshold": 0.01
+      }
+    ],
+    "statistics": {
+      "latency": {
+        "p50_ms": 0.9113,
+        "p75_ms": 2.7016,
+        "p90_ms": 5.110420000000006,
+        "p95_ms": 8.163339999999994,
+        "p99_ms": 9.031916,
+        "average_ms": 1.9933288000000005,
+        "max_ms": 9.1832,
+        "tail_latency_ratio": 9.91102381213651
+      },
+      "throughput": {
+        "total_requests": 125,
+        "requests_per_second": 24.591931812121025,
+        "requests_per_minute": 1475.5159087272616
+      },
+      "errors": {
+        "failed_requests": 37,
+        "error_rate": 0.296,
+        "success_rate": 0.704
+      },
+      "status_codes": {
+        "counts": {
+          "200": 88,
+          "503": 37
+        },
+        "percentages": {
+          "200": 70.39999999999999,
+          "503": 29.599999999999998
+        }
+      },
+      "endpoint_rankings": {
+        "highest_p95_latency": [
+          {
+            "endpoint": "/products",
+            "method": "GET",
+            "value": 8.163339999999994
+          }
+        ],
+        "highest_error_rate": [
+          {
+            "endpoint": "/products",
+            "method": "GET",
+            "value": 0.296
+          }
+        ],
+        "highest_request_volume": [
+          {
+            "endpoint": "/products",
+            "method": "GET",
+            "value": 125
+          }
+        ],
+        "highest_failed_requests": [
+          {
+            "endpoint": "/products",
+            "method": "GET",
+            "value": 37
+          }
+        ]
+      },
+      "endpoint_shares": [
+        {
+          "endpoint": "/products",
+          "method": "GET",
+          "traffic_share": 1,
+          "failure_share": 1
+        }
+      ]
+    },
+    "failure_localization": {
+      "overall_status": "FAIL",
+      "primary_failure": {
+        "scope": "/products",
+        "metric": "error_rate",
+        "observed": 0.296,
+        "threshold": 0.01
+      },
+      "violations": [
+        {
+          "scope": "overall",
+          "metric": "error_rate",
+          "observed": 0.296,
+          "threshold": 0.01
+        },
+        {
+          "scope": "/products",
+          "metric": "error_rate",
+          "observed": 0.296,
+          "threshold": 0.01
+        }
+      ],
+      "evidence": {
+        "scope": "/products",
+        "total_requests": 125,
+        "error_rate": 0.296,
+        "p95_ms": 8.163339999999994,
+        "status_codes": {}
+      },
+      "load_context": {
+        "objective_type": "fixed_load",
+        "test_type": "baseline",
+        "target_vus": 5,
+        "duration": "5s",
+        "selected_endpoints": [
+          "/products"
+        ]
+      }
+    }
+  }
+}

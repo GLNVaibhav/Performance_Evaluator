@@ -1,0 +1,19 @@
+{
+  "plan": {
+    "objective_type": "fixed_load",
+    "test_type": "baseline",
+    "target_vus": 5,
+    "duration": "5s",
+    "selected_endpoints": [
+      "/products"
+    ],
+    "thresholds": {
+      "p95_latency_ms": 2000,
+      "error_rate": 0.01
+    },
+    "assumptions": []
+  },
+  "target": {
+    "base_url": "http://127.0.0.1:8080"
+  }
+}

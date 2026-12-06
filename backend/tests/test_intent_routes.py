@@ -1,3 +1,5 @@
+from tests.approved_runs import submit_approved_run
+
 """HTTP-level tests for POST /api/v1/intents/compile, plus the
 cross-cutting guarantees that matter for the AI-intent architecture:
 backward compatibility of the existing run API, and that intent compilation
@@ -120,9 +122,7 @@ def test_compile_malformed_duration_returns_422(client):
 
 # 12. Existing POST /api/v1/runs remains unchanged by the new router.
 def test_existing_run_creation_still_works_with_hardcoded_plan(client):
-    resp = client.post(
-        "/api/v1/runs",
-        json={"plan_id": "baseline_checkout", "target": {"base_url": "http://127.0.0.1:1"}},
+    resp = submit_approved_run(client, json={"plan_id": "baseline_checkout", "target": {"base_url": "http://127.0.0.1:1"}},
     )
     assert resp.status_code == 201
     body = resp.json()
@@ -138,9 +138,7 @@ def test_existing_run_creation_still_works_with_inline_plan(client):
         "thresholds": {"p95_latency_ms": 2000, "error_rate": 0.01},
         "selected_endpoints": ["/products"],
     }
-    resp = client.post(
-        "/api/v1/runs",
-        json={"plan": inline_plan, "target": {"base_url": "http://127.0.0.1:1"}},
+    resp = submit_approved_run(client, json={"plan": inline_plan, "target": {"base_url": "http://127.0.0.1:1"}},
     )
     assert resp.status_code == 201
 

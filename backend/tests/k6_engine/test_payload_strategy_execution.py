@@ -5,6 +5,7 @@ test_auth_propagation_execution.py (Session 2.5), capturing bodies instead
 of headers this time.
 """
 import json
+import os
 import shutil
 import tempfile
 import threading
@@ -17,7 +18,7 @@ from app.schemas.enums import PayloadStrategy
 from app.schemas.test_plan import FixedLoadPlan, TargetConfig, Thresholds
 from app.services.k6_engine.engine import RealK6PerformanceEngine
 
-K6_BINARY = "/c/Program Files/k6/k6.exe" if Path("/c/Program Files/k6/k6.exe").exists() else "k6"
+K6_BINARY = os.environ.get("K6_BINARY", "k6")
 
 pytestmark = pytest.mark.skipif(
     shutil.which(K6_BINARY) is None and not Path(K6_BINARY).exists(),
