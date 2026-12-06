@@ -1,11 +1,11 @@
 # syntax=docker/dockerfile:1.7
-FROM python:3.12.10-slim-bookworm@sha256:fd95fa221297a88e1cf49c55ec1828edd7c5a428187e67b5d1805692d11588db AS k6-fetch
+FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS k6-fetch
 ARG TARGETARCH
-ARG K6_VERSION=0.57.0
+ARG K6_VERSION=2.4.0
 RUN set -eux; \
     case "$TARGETARCH" in \
-      amd64) checksum=49b1072c29d3682a1ea2ec98df9d17f2bd1cfabb27c1c5e01050766848925c74 ;; \
-      arm64) checksum=223525edaadf23f1483ec4b3f38b81c4431dce38df5a843a89b2b87950faf56d ;; \
+      amd64) checksum=5a5ecf23529ccf93135bc7e5b0c1cd5126ecf5f2672e22eed1556a0ab74abb87 ;; \
+      arm64) checksum=7bb415f59d81ad649a86f6da6b3e1bd2e4e64e84909deef13e9bca70608abccb ;; \
       *) echo "Unsupported k6 architecture: $TARGETARCH" >&2; exit 1 ;; \
     esac; \
     python -c 'import hashlib,os,sys,tarfile,urllib.request; p="/tmp/k6.tar.gz"; urllib.request.urlretrieve(sys.argv[1], p); got=hashlib.sha256(open(p,"rb").read()).hexdigest(); expected=sys.argv[2]; print("k6 archive sha256:",got); sys.exit(0 if got == expected else 1)' \
@@ -13,7 +13,7 @@ RUN set -eux; \
     python -c 'import os,sys,tarfile; t=tarfile.open("/tmp/k6.tar.gz","r:gz"); m=next(m for m in t.getmembers() if m.name.endswith("/k6") and m.isfile()); src=t.extractfile(m); dst=open("/usr/local/bin/k6","wb"); dst.write(src.read()); dst.close(); os.chmod("/usr/local/bin/k6",0o755)'; \
     /usr/local/bin/k6 version | grep -F "v${K6_VERSION}"
 
-FROM python:3.12.10-slim-bookworm@sha256:fd95fa221297a88e1cf49c55ec1828edd7c5a428187e67b5d1805692d11588db AS runtime
+FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
@@ -25,6 +25,7 @@ COPY backend/requirements-runtime.txt /tmp/requirements-runtime.txt
 RUN python -m pip install --no-cache-dir \
       --constraint /tmp/requirements-local.lock.txt \
       --requirement /tmp/requirements-runtime.txt \
+    && python -m pip uninstall --yes setuptools \
     && python -m pip check
 COPY --from=k6-fetch /usr/local/bin/k6 /usr/local/bin/k6
 COPY backend/app ./app

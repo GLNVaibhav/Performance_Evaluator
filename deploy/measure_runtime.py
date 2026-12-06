@@ -26,17 +26,41 @@ def volume_sizes():
     return json.loads(docker_compose("exec", "-T", "backend", "python", "-c", code).stdout)
 
 
+K6_PROCESS_SAMPLE = """
+import json, os, pathlib
+
+root = pathlib.Path('/proc')
+ticks_per_second = os.sysconf('SC_CLK_TCK')
+uptime = float((root / 'uptime').read_text().split()[0])
+results = []
+for process in root.iterdir():
+    if not process.name.isdecimal():
+        continue
+    try:
+        if (process / 'exe').readlink().name != 'k6':
+            continue
+        fields = (process / 'stat').read_text().rsplit(')', 1)[1].split()
+        cpu_seconds = (int(fields[11]) + int(fields[12])) / ticks_per_second
+        elapsed = max(uptime - int(fields[19]) / ticks_per_second, 0.01)
+        results.append({
+            'rss_kib': int(fields[21]) * os.sysconf('SC_PAGE_SIZE') // 1024,
+            'lifetime_cpu_percent': round(100 * cpu_seconds / elapsed, 3),
+        })
+    except OSError:
+        continue
+print(json.dumps(results))
+"""
+
+
 def sample(stage, started):
     ids = docker_compose("ps", "-q").stdout.split()
     data = {"stage": stage, "elapsed_s": round(time.monotonic() - started, 3)}
-    data["containers"] = docker_json("stats", "--no-stream", "--format", "{{json .}}", *ids) if ids else []
     backend = docker_compose("ps", "-q", "backend").stdout.strip()
     if backend:
-        result = subprocess.run(["docker", "top", backend, "-eo", "comm,rss,pcpu"],
-                                cwd=ROOT, text=True, capture_output=True, timeout=12)
-        rows = (line.split() for line in result.stdout.splitlines()[1:])
-        data["k6_processes"] = [{"rss_kib": int(rss), "ps_cpu_percent": float(cpu)}
-                                for command, rss, cpu in rows if command == "k6"]
+        result = docker_compose("exec", "-T", "backend", "python", "-c", K6_PROCESS_SAMPLE, check=False)
+        if result.returncode == 0:
+            data["k6_processes"] = json.loads(result.stdout)
+    data["containers"] = docker_json("stats", "--no-stream", "--format", "{{json .}}", *ids) if ids else []
     return data
 
 

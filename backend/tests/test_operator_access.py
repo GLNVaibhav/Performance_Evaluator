@@ -134,6 +134,35 @@ def test_quota_rejection_preserves_approval_for_retry(operator_client, monkeypat
     assert client.get("/api/v1/runs/artifact-storage", headers=headers).json()["max_bytes"] == 0
 
 
+def test_concurrent_fresh_approvals_reserve_one_remaining_slot(operator_client, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+
+    from app.services import artifact_storage
+
+    client, headers = operator_client
+    body = workload()
+    used = artifact_storage.storage_usage()["used_bytes"]
+    monkeypatch.setattr(artifact_storage, "MAX_BYTES", used + artifact_storage.RUN_RESERVATION_BYTES)
+    monkeypatch.setattr(run_service, "execute_run", lambda *_: None)
+    monkeypatch.setattr(run_service, "validate_target_compatibility", lambda *_, **__: None)
+    approvals = [client.post("/api/v1/runs/approvals", headers=headers, json=body).json()["approval_id"]
+                 for _ in range(2)]
+
+    # Only the parent client runs lifespan; independent transports share its worker.
+    def submit(approval_id):
+        transport = TestClient(app, base_url="http://127.0.0.1")
+        try:
+            return transport.post("/api/v1/runs", headers=headers, json={**body, "approval_id": approval_id})
+        finally:
+            transport.close()
+
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        responses = list(workers.map(submit, approvals))
+    assert sorted(response.status_code for response in responses) == [201, 507]
+    run_id = next(response.json()["run_id"] for response in responses if response.status_code == 201)
+    assert client.post(f"/api/v1/runs/{run_id}/cancel", headers=headers).status_code == 200
+
+
 def test_artifact_authentication_and_allowlist(operator_client, monkeypatch, tmp_path):
     from app.api import routes_runs
     from app.storage import repository

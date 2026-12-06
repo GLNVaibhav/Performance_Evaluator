@@ -40,6 +40,7 @@ went wrong, never a best-effort guess.
 from __future__ import annotations
 
 import json
+from time import monotonic
 from typing import List, Optional
 
 import httpx
@@ -49,6 +50,8 @@ from app.core.config import LLM_API_KEY, LLM_BASE_URL, LLM_KNOWN_ENDPOINTS, LLM_
 from app.schemas.enums import TestType
 from app.schemas.intent import UniversalPerformanceIntent
 from app.services.intent_interpreter import InterpretationResult, InterpretationStatus
+
+_MAX_PROVIDER_BYTES = 64 * 1024
 
 _RESPONSE_JSON_SHAPE = """\
 Respond with ONLY a single JSON object, no prose, no markdown code fence, matching exactly:
@@ -193,21 +196,27 @@ class LLMIntentInterpreter:
 
         try:
             parsed = json.loads(_strip_code_fence(raw_content))
-        except json.JSONDecodeError as exc:
+        except (ValueError, RecursionError):
             return InterpretationResult(
                 status=InterpretationStatus.INTERPRETATION_FAILURE,
-                reason=f"LLM did not return valid JSON: {exc}",
+                reason="LLM did not return valid JSON.",
             )
 
+        if not isinstance(parsed, dict):
+            return InterpretationResult(
+                status=InterpretationStatus.INTERPRETATION_FAILURE,
+                reason="LLM JSON output must be an object.",
+            )
         return self._to_interpretation_result(parsed)
 
     def _call_provider(self, user_input: str) -> str:
         client = self._http_client or httpx.Client(timeout=self._timeout_s)
         owns_client = self._http_client is None
+        deadline = monotonic() + self._timeout_s
         try:
-            response = client.post(
-                f"{self._base_url}/chat/completions",
-                headers={"Authorization": f"Bearer {self._api_key}", "Content-Type": "application/json"},
+            with client.stream(
+                "POST", f"{self._base_url}/chat/completions",
+                headers={"Authorization": f"Bearer {self._api_key}", "Accept-Encoding": "identity"},
                 json={
                     "model": self._model,
                     "temperature": 0,
@@ -217,11 +226,22 @@ class LLMIntentInterpreter:
                         {"role": "user", "content": user_input},
                     ],
                 },
-                timeout=self._timeout_s,
-            )
-            response.raise_for_status()
-            body = response.json()
-            return body["choices"][0]["message"]["content"]
+                timeout=self._timeout_s, follow_redirects=False,
+            ) as response:
+                response.raise_for_status()
+                if response.headers.get("Content-Encoding", "identity").lower() != "identity":
+                    raise ValueError("Unsupported provider response encoding")
+                buffer = bytearray()
+                for chunk in response.iter_bytes():
+                    if monotonic() > deadline:
+                        raise httpx.ReadTimeout("Provider response exceeded its deadline")
+                    if len(buffer) + len(chunk) > _MAX_PROVIDER_BYTES:
+                        raise ValueError("Provider response exceeded its byte budget")
+                    buffer.extend(chunk)
+            content = json.loads(buffer)["choices"][0]["message"]["content"]
+            if not isinstance(content, str) or self._api_key in content:
+                raise ValueError("Invalid provider message")
+            return content
         finally:
             if owns_client:
                 client.close()
@@ -229,10 +249,10 @@ class LLMIntentInterpreter:
     def _to_interpretation_result(self, parsed: dict) -> InterpretationResult:
         try:
             status = InterpretationStatus(parsed["status"])
-        except (KeyError, ValueError) as exc:
+        except (KeyError, ValueError):
             return InterpretationResult(
                 status=InterpretationStatus.INTERPRETATION_FAILURE,
-                reason=f"LLM output had an unrecognized or missing status: {exc}",
+                reason="LLM output had an unrecognized or missing status.",
             )
 
         # The model must never itself claim provider failure -- that status
@@ -258,10 +278,10 @@ class LLMIntentInterpreter:
 
         try:
             intent = UniversalPerformanceIntent.model_validate(raw_intent)
-        except ValidationError as exc:
+        except ValidationError:
             return InterpretationResult(
                 status=InterpretationStatus.INTERPRETATION_FAILURE,
-                reason=f"LLM output failed UniversalPerformanceIntent validation: {exc}",
+                reason="LLM output failed UniversalPerformanceIntent validation.",
             )
 
         containment_error = self._check_endpoint_containment(intent)

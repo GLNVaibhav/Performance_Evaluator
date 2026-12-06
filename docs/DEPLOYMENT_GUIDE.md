@@ -43,11 +43,11 @@ limits the complete workload cgroup. No Docker socket is mounted.
 
 | Component | Pin |
 |---|---|
-| Python | 3.12.10 slim Bookworm image, pinned manifest digest |
+| Python | 3.12 slim Bookworm image, pinned manifest digest |
 | Node.js | 24.11.1 Bookworm slim image, pinned manifest digest |
 | npm | 11.6.2 |
-| k6 | 0.57.0 official Linux AMD64/ARM64 archive, SHA-256 verified during build |
-| Nginx | 1.30.8 unprivileged Alpine image, pinned manifest digest |
+| k6 | 2.4.0 official Linux AMD64/ARM64 archive, SHA-256 verified during build |
+| Nginx | 1.30.8 unprivileged Alpine image, pinned manifest digest and targeted OS patches |
 | Python runtime packages | Exact direct versions plus `requirements-local.lock.txt` constraints |
 | Frontend packages | `package-lock.json` and `npm ci` |
 

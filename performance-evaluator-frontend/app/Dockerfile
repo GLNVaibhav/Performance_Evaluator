@@ -9,6 +9,9 @@ ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
 RUN npm run build
 
 FROM nginx/nginx-unprivileged:1.30.8-alpine3.24@sha256:00dd7b9d89a7683b2681184cbaa9535aa98d93d3a138ddd9ad323a16f000e35c AS runtime
+USER root
+RUN apk upgrade --no-cache busybox busybox-binsh libcrypto3 libssl3 ssl_client
+USER 101:101
 COPY --from=build /src/dist /usr/share/nginx/html
 COPY performance-evaluator-frontend/deploy/nginx.conf /etc/nginx/conf.d/default.conf
 EXPOSE 8080

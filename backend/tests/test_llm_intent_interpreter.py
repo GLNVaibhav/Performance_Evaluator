@@ -501,3 +501,23 @@ def test_stress_with_distinct_start_and_peak_figures_uses_peak_and_ignores_concu
     assert compiled.status == IntentStatus.READY
     assert compiled.test_plan.target_vus == 100
     assert any("concurrent_users was provided but ignored" in a for a in compiled.test_plan.assumptions)
+
+
+
+def test_provider_array_is_rejected_as_structurally_invalid():
+    result = _interpreter("[]").interpret("controlled fixture")
+    assert result.status == InterpretationStatus.INTERPRETATION_FAILURE
+    assert result.intent is None
+    assert "object" in result.reason
+
+
+def test_unknown_status_does_not_return_provider_value():
+    result = _interpreter('{"status": "CONTROLLED_VALIDATION_MARKER"}').interpret("controlled fixture")
+    assert result.status == InterpretationStatus.INTERPRETATION_FAILURE
+    assert "CONTROLLED_VALIDATION_MARKER" not in result.reason
+
+
+def test_oversized_interpreter_response_is_rejected():
+    result = _interpreter("x" * (64 * 1024)).interpret("controlled fixture")
+    assert result.status == InterpretationStatus.INTERPRETATION_FAILURE
+    assert result.intent is None
