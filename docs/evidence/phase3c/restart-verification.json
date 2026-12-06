@@ -1,0 +1,65 @@
+[
+  {
+    "scenario": "cancellation",
+    "campaign_id": "a621101f77b8462d9e69de5bf97cf183",
+    "reason": "USER_CANCELLED",
+    "candidates": 1,
+    "highest_pass": 1,
+    "lowest_fail": null,
+    "verified_after_restart": true
+  },
+  {
+    "scenario": "ceiling",
+    "campaign_id": "205989d1375c404a9f2e3f76a0f7ae64",
+    "reason": "ALL_PASS_CEILING",
+    "candidates": 3,
+    "highest_pass": 4,
+    "lowest_fail": null,
+    "verified_after_restart": true
+  },
+  {
+    "scenario": "execution-failure",
+    "campaign_id": "d394b7d82f944b45b39a39b6a1f6d3e4",
+    "reason": "EXECUTION_FAILURE",
+    "candidates": 1,
+    "highest_pass": null,
+    "lowest_fail": null,
+    "verified_after_restart": true
+  },
+  {
+    "scenario": "experiment-budget",
+    "campaign_id": "5260e8e4ed854ebf9ce18c8b493cbd41",
+    "reason": "EXPERIMENT_BUDGET",
+    "candidates": 1,
+    "highest_pass": 1,
+    "lowest_fail": null,
+    "verified_after_restart": true
+  },
+  {
+    "scenario": "floor",
+    "campaign_id": "5a6c3df822d648998e1b74cb9cb64663",
+    "reason": "ALL_FAIL_FLOOR",
+    "candidates": 3,
+    "highest_pass": null,
+    "lowest_fail": 1,
+    "verified_after_restart": true
+  },
+  {
+    "scenario": "refinement",
+    "campaign_id": "f104c6d9bb5b4222a8984af61a02e52a",
+    "reason": "CONVERGED",
+    "candidates": 4,
+    "highest_pass": 3,
+    "lowest_fail": 4,
+    "verified_after_restart": true
+  },
+  {
+    "scenario": "time-budget",
+    "campaign_id": "47d5379d82a04e8e8d77804e0570463e",
+    "reason": "TIME_BUDGET",
+    "candidates": 1,
+    "highest_pass": 1,
+    "lowest_fail": null,
+    "verified_after_restart": true
+  }
+]

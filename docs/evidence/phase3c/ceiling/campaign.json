@@ -1,0 +1,86 @@
+{
+  "id": "205989d1375c404a9f2e3f76a0f7ae64",
+  "config": {
+    "target": "http://127.0.0.1:8080",
+    "plan": {
+      "test_type": "baseline",
+      "thresholds": {
+        "p95_latency_ms": 1000,
+        "error_rate": 0.01
+      },
+      "selected_endpoints": [
+        "/products"
+      ],
+      "endpoint_weights": null,
+      "payload_strategy": "normal",
+      "assumptions": [],
+      "target_vus": 1,
+      "objective_type": "fixed_load",
+      "duration": "3s"
+    },
+    "min_vus": 1,
+    "max_vus": 4,
+    "tolerance": 1,
+    "max_experiments": 6,
+    "time_budget_s": 45
+  },
+  "methods": {
+    "/products": "GET"
+  },
+  "digest": "d3f6b0f0e3a2c4661d54a8404518f6aaeebd4c8c831e5781955595ca80f7f5cc",
+  "approved_digest": "d3f6b0f0e3a2c4661d54a8404518f6aaeebd4c8c831e5781955595ca80f7f5cc",
+  "policy": "local-doubling-midpoint-v1",
+  "state": "COMPLETED",
+  "reason": "ALL_PASS_CEILING",
+  "cancel_requested": false,
+  "created_at": 1796379185.4718866,
+  "approved_at": 1796379185.488389,
+  "started_at": 1796379185.497504,
+  "finished_at": 1796379197.013052,
+  "deadline_at": 1796379230.497504,
+  "candidates": [
+    {
+      "run_id": "fa6df634600a4df7bc01c9644220e518",
+      "vus": 1,
+      "sequence": 1,
+      "execution_status": "COMPLETED",
+      "execution_error": null,
+      "verdict": "PASS",
+      "evidence_error": null,
+      "p95_ms": 1.2176799999999992,
+      "rps": 4.99894355659504,
+      "error_rate": 0
+    },
+    {
+      "run_id": "6327fd579e574dfb943dfcc9bb16d9c1",
+      "vus": 2,
+      "sequence": 2,
+      "execution_status": "COMPLETED",
+      "execution_error": null,
+      "verdict": "PASS",
+      "evidence_error": null,
+      "p95_ms": 2.5141799999999996,
+      "rps": 9.998146010458127,
+      "error_rate": 0
+    },
+    {
+      "run_id": "7b3d1d59fd434ddeac83dea12398f64c",
+      "vus": 4,
+      "sequence": 3,
+      "execution_status": "COMPLETED",
+      "execution_error": null,
+      "verdict": "PASS",
+      "evidence_error": null,
+      "p95_ms": 2.4859,
+      "rps": 19.99944001567956,
+      "error_rate": 0
+    }
+  ],
+  "highest_pass": 4,
+  "lowest_fail": null,
+  "bracket": null,
+  "inconsistent": false,
+  "remaining_experiments": 3,
+  "remaining_time_s": 33.484,
+  "limitation": "The boundary applies to these observed probes under their tested conditions. Untested workloads and production capacity remain unknown."
+}

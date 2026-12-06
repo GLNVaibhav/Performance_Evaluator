@@ -17,6 +17,8 @@ Requires a real k6 binary (K6_BINARY) and the live demo API
 (DEMO_API_URL) -- skips gracefully otherwise, same convention as
 tests/k6_engine/test_real_k6_integration.py.
 """
+from tests.approved_runs import submit_approved_run
+
 import os
 import shutil
 import time
@@ -111,9 +113,7 @@ def test_full_workflow_ready_intent_to_result_via_public_api_only(client):
     # Step 2: explicit execution approval -- a SEPARATE HTTP call, made
     # only because the (simulated) human reviewed the plan above. The
     # compiled test_plan is submitted VERBATIM, no client-side translation.
-    run_resp = client.post(
-        "/api/v1/runs",
-        json={"plan": plan, "target": {"base_url": DEMO_API_URL}},
+    run_resp = submit_approved_run(client, json={"plan": plan, "target": {"base_url": DEMO_API_URL}},
     )
     assert run_resp.status_code == 201
     run_id = run_resp.json()["run_id"]
@@ -220,7 +220,7 @@ def test_backward_compatible_inline_plan_execution_still_works(client):
         "thresholds": {"p95_latency_ms": 2000, "error_rate": 0.5},
         "selected_endpoints": ["/products"],
     }
-    resp = client.post("/api/v1/runs", json={"plan": inline_plan, "target": {"base_url": DEMO_API_URL}})
+    resp = submit_approved_run(client, json={"plan": inline_plan, "target": {"base_url": DEMO_API_URL}})
     assert resp.status_code == 201
     final_status = _poll_until_terminal(client, resp.json()["run_id"])
     assert final_status["status"] == "COMPLETED"

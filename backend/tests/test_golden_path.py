@@ -5,15 +5,15 @@ entirely through the HTTP API. Uses the ReferenceK6Engine placeholder
 not exist yet -- but the k6 execution itself is real, not mocked.
 """
 
+from tests.approved_runs import submit_approved_run
+
 import time
 
 from app.core.config import ARTIFACTS_DIR
 
 
 def test_golden_path_baseline_checkout(client, stub_target_url):
-    create_resp = client.post(
-        "/api/v1/runs",
-        json={"plan_id": "baseline_checkout", "target": {"base_url": stub_target_url}},
+    create_resp = submit_approved_run(client, json={"plan_id": "baseline_checkout", "target": {"base_url": stub_target_url}},
     )
     assert create_resp.status_code == 201, create_resp.text
     run_id = create_resp.json()["run_id"]

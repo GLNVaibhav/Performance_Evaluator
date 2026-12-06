@@ -9,8 +9,14 @@ import type {
 } from "./types";
 
 export const runsApi = {
-  create: (plan: TestPlan, target: TargetConfig) =>
-    api.post<RunCreateResponse>("/runs", { plan, target }),
+  create: async (plan: TestPlan, target: TargetConfig) => {
+    const workload = { plan, target };
+    const approval = await api.post<{ approval_id: string }>("/runs/approvals", workload);
+    if (!/^[a-f0-9]{32}$/.test(approval.approval_id)) {
+      throw new Error("The server did not return a usable run approval");
+    }
+    return api.post<RunCreateResponse>("/runs", { ...workload, approval_id: approval.approval_id });
+  },
 
   status: (runId: string) => api.get<RunStatusResponse>(`/runs/${runId}`),
 

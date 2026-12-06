@@ -1,0 +1,38 @@
+{
+  "backend": {
+    "tests": "510",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "267.958",
+    "exit_code": 0
+  },
+  "demo": {
+    "tests": "23",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "1.008",
+    "exit_code": 0
+  },
+  "interpreter": {
+    "tests": "24",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "0.042",
+    "exit_code": 0
+  },
+  "browser": {
+    "startTime": "2026-12-04T02:24:45.281Z",
+    "duration": 43696.315,
+    "expected": 21,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0,
+    "exit_code": 0
+  },
+  "typecheck_exit": 0,
+  "build_exit": 0,
+  "npm_audit_exit": 0
+}

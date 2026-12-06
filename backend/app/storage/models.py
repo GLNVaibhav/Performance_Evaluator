@@ -1,15 +1,12 @@
 from datetime import datetime, timezone
 from typing import Optional
 
-from sqlalchemy import DateTime, Float, ForeignKey, Integer, String
+from sqlalchemy import UniqueConstraint, DateTime, Float, ForeignKey, Integer, String
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
 def _utcnow() -> datetime:
     return datetime.now(timezone.utc)
-
-
-_METADATA_DEFAULT = "UNKNOWN"
 
 
 class Base(DeclarativeBase):
@@ -39,17 +36,6 @@ class TestRunRecord(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
     started_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     finished_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
-    # Phase 11 build/commit metadata (additive, optional, never inferred).
-    # The client may attach immutable version identifiers for the system
-    # under test; anything absent is stored as the literal "UNKNOWN" —
-    # NEVER guessed from hostname/user-agent/environment. Existing rows
-    # predate these columns and simply read back their defaults, so all
-    # historical runs remain valid.
-    build_id: Mapped[str] = mapped_column(String, nullable=False, default=_METADATA_DEFAULT, server_default=_METADATA_DEFAULT)
-    git_commit: Mapped[str] = mapped_column(String, nullable=False, default=_METADATA_DEFAULT, server_default=_METADATA_DEFAULT)
-    application_version: Mapped[str] = mapped_column(String, nullable=False, default=_METADATA_DEFAULT, server_default=_METADATA_DEFAULT)
-    environment: Mapped[str] = mapped_column(String, nullable=False, default=_METADATA_DEFAULT, server_default=_METADATA_DEFAULT)
-    deployment_id: Mapped[str] = mapped_column(String, nullable=False, default=_METADATA_DEFAULT, server_default=_METADATA_DEFAULT)
 
 
 class TestResultRecord(Base):
@@ -85,3 +71,61 @@ class TestResultRecord(Base):
     # {"200": 950, ...} -- only statuses actually observed. Nullable/empty
     # for a row written before this column existed.
     status_codes_json: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+
+
+class ComparisonRecord(Base):
+    __tablename__ = "performance_comparisons"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    baseline_run_id: Mapped[str] = mapped_column(ForeignKey("test_runs.id"), nullable=False)
+    candidate_run_id: Mapped[str] = mapped_column(ForeignKey("test_runs.id"), nullable=False)
+    snapshot_json: Mapped[str] = mapped_column(String, nullable=False)
+
+
+class AnalysisRecord(Base):
+    __tablename__ = "performance_analyses"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    subject_id: Mapped[str] = mapped_column(String, nullable=False)
+    context: Mapped[str] = mapped_column(String, nullable=False)
+    snapshot_json: Mapped[str] = mapped_column(String, nullable=False)
+
+
+class CampaignRecord(Base):
+    __tablename__ = "performance_campaigns"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    config_json: Mapped[str] = mapped_column(String)
+    digest: Mapped[str] = mapped_column(String)
+    approved_digest: Mapped[Optional[str]] = mapped_column(String)
+    state: Mapped[str] = mapped_column(String)
+    reason: Mapped[Optional[str]] = mapped_column(String)
+    owner: Mapped[Optional[str]] = mapped_column(String)
+    cancel_requested: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[float] = mapped_column(Float)
+    approved_at: Mapped[Optional[float]] = mapped_column(Float)
+    started_at: Mapped[Optional[float]] = mapped_column(Float)
+    finished_at: Mapped[Optional[float]] = mapped_column(Float)
+    deadline_at: Mapped[Optional[float]] = mapped_column(Float)
+
+
+class CandidateRecord(Base):
+    __tablename__ = "campaign_candidates"
+    __table_args__ = (UniqueConstraint("campaign_id", "vus"), UniqueConstraint("campaign_id", "sequence"))
+
+    run_id: Mapped[str] = mapped_column(ForeignKey("test_runs.id"), primary_key=True)
+    campaign_id: Mapped[str] = mapped_column(ForeignKey("performance_campaigns.id"), index=True)
+    vus: Mapped[int] = mapped_column(Integer)
+    sequence: Mapped[int] = mapped_column(Integer)
+    verdict: Mapped[Optional[str]] = mapped_column(String)
+    evidence_error: Mapped[Optional[str]] = mapped_column(String)
+
+
+class RunApprovalRecord(Base):
+    __tablename__ = "run_approvals"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    binding: Mapped[str] = mapped_column(String(64), nullable=False)
+    approved_by: Mapped[str] = mapped_column(String, nullable=False)
+    expires_at: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    run_id: Mapped[Optional[str]] = mapped_column(ForeignKey("test_runs.id"), unique=True)

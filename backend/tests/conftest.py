@@ -1,4 +1,6 @@
+import hashlib
 import os
+import secrets
 import socket
 import tempfile
 import threading
@@ -67,8 +69,16 @@ def stub_target_url():
 
 
 @pytest.fixture()
-def client():
-    with TestClient(backend_app) as c:
+def client(monkeypatch, stub_target_url):
+    token = secrets.token_urlsafe(32)
+    monkeypatch.setenv("PERF_OPERATOR_TOKEN_SHA256", hashlib.sha256(token.encode()).hexdigest())
+    monkeypatch.setenv("PERF_OPERATOR_TOKEN_EXPIRES_AT", str(int(time.time()) + 3600))
+    # These endpoints are the test-owned stub, local demo, and closed port.
+    demo_port = os.getenv("DEMO_API_URL", "http://127.0.0.1:8080").rsplit(":", 1)[1]
+    stub_port = stub_target_url.rsplit(":", 1)[1]
+    monkeypatch.setenv("PERF_LOCAL_TARGET_PORTS", f"1,8080,{demo_port},{stub_port}")
+    with TestClient(backend_app, base_url="http://127.0.0.1",
+                    headers={"Authorization": f"Bearer {token}"}) as c:
         yield c
 
 

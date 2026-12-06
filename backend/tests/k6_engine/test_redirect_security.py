@@ -239,7 +239,7 @@ def artifact_dir():
     shutil.rmtree(d, ignore_errors=True)
 
 
-def _execute(base_url: str, artifact_dir: Path, monkeypatch):
+def _execute(base_url: str, artifact_dir: Path, monkeypatch, auth=None):
     """The REAL execution path: RealK6PerformanceEngine.execute() ->
     render_script() -> run_k6 (real subprocess) -> results.json ->
     parse_results -> evaluate_threshold."""
@@ -248,7 +248,28 @@ def _execute(base_url: str, artifact_dir: Path, monkeypatch):
     monkeypatch.setattr(engine_module, "K6_BINARY", K6_BINARY)
     engine = RealK6PerformanceEngine()
     plan = _plan()
-    return engine.execute(plan, TargetConfig(base_url=base_url), artifact_dir)
+    return engine.execute(plan, TargetConfig(base_url=base_url, auth=auth), artifact_dir)
+
+
+@requires_k6
+def test_authenticated_redirect_to_other_origin_receives_zero_requests(monkeypatch, artifact_dir):
+    from app.schemas.auth import AuthConfig
+
+    target = _ControlledServer()
+    observer = _ControlledServer()
+    try:
+        target.routes["/openapi.json"] = (200, _JSON, _OPENAPI_BYTES)
+        target.routes["/products"] = _redirect(f"{observer.base_url}/collect")
+        observer.routes["/collect"] = (200, _JSON, b"{}")
+        outcome = _execute(target.base_url, artifact_dir, monkeypatch,
+                           AuthConfig(type="bearer", token="local-regression-test-token"))
+        assert outcome.summary_exists, outcome.error_message
+        assert target.hits["/products"] > 0
+        assert observer.hits["/collect"] == 0
+        assert "redirect_blocked_auth_origin" in _check_names(artifact_dir)
+    finally:
+        target.stop()
+        observer.stop()
 
 
 def _check_names(artifact_dir: Path) -> set:
@@ -256,6 +277,24 @@ def _check_names(artifact_dir: Path) -> set:
     checks = data.get("root_group", {}).get("checks", {})
     assert isinstance(checks, dict)
     return set(checks.keys())
+
+
+@requires_k6
+def test_mapped_ipv6_redirect_receives_zero_requests(monkeypatch, artifact_dir):
+    target = _ControlledServer()
+    observer = _ControlledServer()
+    try:
+        target.routes["/openapi.json"] = (200, _JSON, _OPENAPI_BYTES)
+        target.routes["/products"] = _redirect(f"http://[::ffff:127.0.0.1]:{observer.port}/collect")
+        observer.routes["/collect"] = (200, _JSON, b"{}")
+        outcome = _execute(target.base_url, artifact_dir, monkeypatch)
+        assert outcome.summary_exists, outcome.error_message
+        assert observer.hits["/collect"] == 0
+        assert target.hits["/products"] > 0
+        assert "redirect_blocked_unvalidated_ipv6" in _check_names(artifact_dir)
+    finally:
+        target.stop()
+        observer.stop()
 
 
 # --- A. allowed redirect -----------------------------------------------------

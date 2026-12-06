@@ -1,0 +1,994 @@
+{
+  "id": "70ec253a2561437f83ce4fac9b2f632d",
+  "created_at": "2026-12-04T09:44:57.213091Z",
+  "registry": {
+    "version": "performance-evidence-v1",
+    "context": "comparison",
+    "subject_id": "34af881512d3404bb627352a082ada3f",
+    "entries": [
+      {
+        "id": "52d518666a795382cac7561c624f6bd1e13666f5e2e39193616be70e93291bc6",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "classification",
+        "metric": "regression_classification",
+        "value": "MULTIPLE_REGRESSIONS",
+        "unit": "verdict",
+        "kind": "derived",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "eceb7e07e55c24347a1bea9194271727bec07f2b62a819379b2a5f829069380f",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "compatibility",
+        "metric": "compatibility",
+        "value": "COMPATIBLE",
+        "unit": "state",
+        "kind": "derived",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "34d87654466b68ec7814add0d36141c01b3b18430e327dda24e129100892becd",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "policy_version",
+        "metric": "comparison_policy",
+        "value": "native-regression-v1",
+        "unit": "version",
+        "kind": "provenance",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "d05956ca0336530e121cc92e4adddffe6d2e5edcf24efbb3c189c7ad2e4b38ea",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "baseline.summary_sha256",
+        "metric": "raw_summary_sha256",
+        "value": "0bc6c30d54e1453cfafb42e1be54b9348f0316d9094df37659d64aa800512029",
+        "unit": "sha256",
+        "kind": "provenance",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "4b39ad20de92f9bd35175e13eacefcfe0dfa211dacb0a8ee07fc61ddfd2e9761",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "candidate.summary_sha256",
+        "metric": "raw_summary_sha256",
+        "value": "69967bab69bbe39e8a70bc35f3b87f99f721c042ca06e6fe6a36a21bf025e9cc",
+        "unit": "sha256",
+        "kind": "provenance",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "e267fa82348d8de305b4b6b83a0295887d9f372740d925c195a4dd96828805c4",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "baseline.demo_mode",
+        "metric": "operator_demo_mode",
+        "value": "normal",
+        "unit": "condition",
+        "kind": "configured",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "26615321a31ffbb9f8bc9a91456c6355940d6bfbc2169ea1b05dda3113bb4fac",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "candidate.demo_mode",
+        "metric": "operator_demo_mode",
+        "value": "error_injection",
+        "unit": "condition",
+        "kind": "configured",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "7e0ab62bb7b71d925affd85bb027c7bbaceb07593ddc87db0bf5429f1492e76f",
+        "source_id": "f668a8cd03694eab8dc7270b47df523c",
+        "path": "metrics.p50_ms.baseline",
+        "metric": "p50_ms",
+        "value": 1.0962,
+        "unit": "ms",
+        "kind": "measured",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "8bd222f5772e4b8715776312ee975af1cf7f514f090f9d5449fd16af328769dd",
+        "source_id": "842ad41605ce41d5b557c43b344eecbb",
+        "path": "metrics.p50_ms.candidate",
+        "metric": "p50_ms",
+        "value": 0.9113,
+        "unit": "ms",
+        "kind": "measured",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "23fb207989a4c71a5cf97fe3d6f6e7725337efc345dd0b5fdce9e1e33b52fb98",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "metrics.p50_ms.absolute",
+        "metric": "p50_ms",
+        "value": -0.1849,
+        "unit": "ms",
+        "kind": "derived",
+        "endpoint": null,
+        "direction": "decrease"
+      },
+      {
+        "id": "9756c960d73c9970d281f25d0e570a1996efa46a8715b793f4e5af6545fa5e4b",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "metrics.p50_ms.relative_percent",
+        "metric": "p50_ms",
+        "value": -16.867359970808245,
+        "unit": "%",
+        "kind": "derived",
+        "endpoint": null,
+        "direction": "decrease"
+      },
+      {
+        "id": "606eaab01183daa25c5682338c5ee8c60c07d12ec4afa2c9ee767a79739d94a9",
+        "source_id": "f668a8cd03694eab8dc7270b47df523c",
+        "path": "metrics.p95_ms.baseline",
+        "metric": "p95_ms",
+        "value": 2.9267,
+        "unit": "ms",
+        "kind": "measured",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "696204a94991b6bc589f10c5617dd01f515880893ea51f14ac4e9ff31fd032c6",
+        "source_id": "842ad41605ce41d5b557c43b344eecbb",
+        "path": "metrics.p95_ms.candidate",
+        "metric": "p95_ms",
+        "value": 8.163339999999994,
+        "unit": "ms",
+        "kind": "measured",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "d29d6e81fa3087f99ced24842f9df39c6009f2a5c0ba8dd725e6599fb981a01d",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "metrics.p95_ms.absolute",
+        "metric": "p95_ms",
+        "value": 5.236639999999994,
+        "unit": "ms",
+        "kind": "derived",
+        "endpoint": null,
+        "direction": "increase"
+      },
+      {
+        "id": "d8c046630a9cf5d37651a749b354a15b1de4e3e6a11ccf5057c4165ece97dea6",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "metrics.p95_ms.relative_percent",
+        "metric": "p95_ms",
+        "value": 178.92643591758616,
+        "unit": "%",
+        "kind": "derived",
+        "endpoint": null,
+        "direction": "increase"
+      },
+      {
+        "id": "c1162019b9af66c614a1cf54c2a77c9522986094c66a2b95c84c1aefd28e8a2c",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "metrics.p95_ms.finding",
+        "metric": "p95_ms_policy_finding",
+        "value": "REGRESSION",
+        "unit": "state",
+        "kind": "derived",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "5309a697e3ed02e5d5acd101d36170597d845b9100905fbc1c8705573bf8b368",
+        "source_id": "f668a8cd03694eab8dc7270b47df523c",
+        "path": "metrics.p99_ms.baseline",
+        "metric": "p99_ms",
+        "value": 4.2867,
+        "unit": "ms",
+        "kind": "measured",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "d95fd1f2c190cc28b490c12eabd3796a894a254951776b402cb775f964255d33",
+        "source_id": "842ad41605ce41d5b557c43b344eecbb",
+        "path": "metrics.p99_ms.candidate",
+        "metric": "p99_ms",
+        "value": 9.031916,
+        "unit": "ms",
+        "kind": "measured",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "c8456fc92265ddce63d821fb897fe413c479dd4209fe9ef938505eac9df7b3f8",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "metrics.p99_ms.absolute",
+        "metric": "p99_ms",
+        "value": 4.745216,
+        "unit": "ms",
+        "kind": "derived",
+        "endpoint": null,
+        "direction": "increase"
+      },
+      {
+        "id": "8a88c123f5278957113bf6f90e3b589b9c963b20be53a800338547df2e14bc60",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "metrics.p99_ms.relative_percent",
+        "metric": "p99_ms",
+        "value": 110.69624652996478,
+        "unit": "%",
+        "kind": "derived",
+        "endpoint": null,
+        "direction": "increase"
+      },
+      {
+        "id": "6ec6214f8b9ff484a74813d949bbd3d74100a93be00f5812ff906ac055c95947",
+        "source_id": "f668a8cd03694eab8dc7270b47df523c",
+        "path": "metrics.average_ms.baseline",
+        "metric": "average_ms",
+        "value": 1.3058311999999999,
+        "unit": "ms",
+        "kind": "measured",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "8634a45f6d97e68647936e0ec8584ce03a11ec47950d3c129e7db42a70e397a3",
+        "source_id": "842ad41605ce41d5b557c43b344eecbb",
+        "path": "metrics.average_ms.candidate",
+        "metric": "average_ms",
+        "value": 1.9933288000000005,
+        "unit": "ms",
+        "kind": "measured",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "af017b53765c60f076f8ee13b12c660a4fae38c37bce69ece3dd42023107f803",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "metrics.average_ms.absolute",
+        "metric": "average_ms",
+        "value": 0.6874976000000006,
+        "unit": "ms",
+        "kind": "derived",
+        "endpoint": null,
+        "direction": "increase"
+      },
+      {
+        "id": "0aa4c58eda44c1895d02736c6654d53b395ef90d2ae88fd537f08893a31f84e6",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "metrics.average_ms.relative_percent",
+        "metric": "average_ms",
+        "value": 52.64827490720092,
+        "unit": "%",
+        "kind": "derived",
+        "endpoint": null,
+        "direction": "increase"
+      },
+      {
+        "id": "44da9f8ac7e6d56ad45925a6b50c00bf5c30fe2a4aa0b91ab10eb1640fcf8085",
+        "source_id": "f668a8cd03694eab8dc7270b47df523c",
+        "path": "metrics.max_ms.baseline",
+        "metric": "max_ms",
+        "value": 4.2867,
+        "unit": "ms",
+        "kind": "measured",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "ae379d536458a8a0d44c3c738822d508346f9367d2a9defbad138f72ac6b75b8",
+        "source_id": "842ad41605ce41d5b557c43b344eecbb",
+        "path": "metrics.max_ms.candidate",
+        "metric": "max_ms",
+        "value": 9.1832,
+        "unit": "ms",
+        "kind": "measured",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "c73d74278714fc183ae962be2bc6955c45f7e3c42b2816784e3d229940299c32",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "metrics.max_ms.absolute",
+        "metric": "max_ms",
+        "value": 4.8965,
+        "unit": "ms",
+        "kind": "derived",
+        "endpoint": null,
+        "direction": "increase"
+      },
+      {
+        "id": "aabca455da3fa2b2c4283f3425f95bfd150c25847086b094b1d55ed1a234cc34",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "metrics.max_ms.relative_percent",
+        "metric": "max_ms",
+        "value": 114.22539482585672,
+        "unit": "%",
+        "kind": "derived",
+        "endpoint": null,
+        "direction": "increase"
+      },
+      {
+        "id": "719140d20485560c203fde1ffc989e42c812552d13979360592b1b4c1629c1bc",
+        "source_id": "f668a8cd03694eab8dc7270b47df523c",
+        "path": "metrics.rps.baseline",
+        "metric": "rps",
+        "value": 24.420713328645597,
+        "unit": "req/s",
+        "kind": "measured",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "ae53967bd1a53bff45277469c438f39814ac9847b610bde42d097b8739de08ab",
+        "source_id": "842ad41605ce41d5b557c43b344eecbb",
+        "path": "metrics.rps.candidate",
+        "metric": "rps",
+        "value": 24.591931812121025,
+        "unit": "req/s",
+        "kind": "measured",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "7edfd02c49deed224edaa728fb57a619f03ea1c9f3637b2d0be718ed131696db",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "metrics.rps.absolute",
+        "metric": "rps",
+        "value": 0.171218483475428,
+        "unit": "req/s",
+        "kind": "derived",
+        "endpoint": null,
+        "direction": "increase"
+      },
+      {
+        "id": "c673e035e5352290d7acae131b0d8e28be14ddad9559758646053d28544ef773",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "metrics.rps.relative_percent",
+        "metric": "rps",
+        "value": 0.7011199106726667,
+        "unit": "%",
+        "kind": "derived",
+        "endpoint": null,
+        "direction": "increase"
+      },
+      {
+        "id": "586728d7b166d7367772a32ce6f05248762f0aa83bcbc1fe81075883a3ecaa7f",
+        "source_id": "f668a8cd03694eab8dc7270b47df523c",
+        "path": "metrics.total_requests.baseline",
+        "metric": "total_requests",
+        "value": 125,
+        "unit": "requests",
+        "kind": "measured",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "8587658bbed4cb7e18e0afc870e0f729a9e3d9138b32485b19cab70c839f793e",
+        "source_id": "842ad41605ce41d5b557c43b344eecbb",
+        "path": "metrics.total_requests.candidate",
+        "metric": "total_requests",
+        "value": 125,
+        "unit": "requests",
+        "kind": "measured",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "e95281ede304bafde6d8eb3822395ea8d79261abb151637aa0c141d84b8d7f17",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "metrics.total_requests.absolute",
+        "metric": "total_requests",
+        "value": 0,
+        "unit": "requests",
+        "kind": "derived",
+        "endpoint": null,
+        "direction": "unchanged"
+      },
+      {
+        "id": "0a99d3f5e4b506c4a23749210d10f0c5bca52f19b98c2e75be036e52afe82c20",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "metrics.total_requests.relative_percent",
+        "metric": "total_requests",
+        "value": 0,
+        "unit": "%",
+        "kind": "derived",
+        "endpoint": null,
+        "direction": "unchanged"
+      },
+      {
+        "id": "55ae7225748922b9db460a822fb704c85d7678f19e84afa24eb77748c95c8db5",
+        "source_id": "f668a8cd03694eab8dc7270b47df523c",
+        "path": "metrics.failed_requests.baseline",
+        "metric": "failed_requests",
+        "value": 0,
+        "unit": "requests",
+        "kind": "measured",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "05477f8fb736a43c19b87a744cdaa7443b4405394137152d9fac8be0c7eb51a0",
+        "source_id": "842ad41605ce41d5b557c43b344eecbb",
+        "path": "metrics.failed_requests.candidate",
+        "metric": "failed_requests",
+        "value": 37,
+        "unit": "requests",
+        "kind": "measured",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "5fbae25756fe49285dad12188a8ac332ac1acfe914d157bc59438e66513d1442",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "metrics.failed_requests.absolute",
+        "metric": "failed_requests",
+        "value": 37,
+        "unit": "requests",
+        "kind": "derived",
+        "endpoint": null,
+        "direction": "increase"
+      },
+      {
+        "id": "d35d87ce347cd070c5e223ffaa10d4be5dd5ba3aeabd6c4c340a21dbe842be72",
+        "source_id": "f668a8cd03694eab8dc7270b47df523c",
+        "path": "metrics.error_rate.baseline",
+        "metric": "error_rate",
+        "value": 0,
+        "unit": "fraction",
+        "kind": "measured",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "6d04f96534b81109ce0ab5a0dbf4b14f692ed97f610615fc7d09d81f44c031cb",
+        "source_id": "842ad41605ce41d5b557c43b344eecbb",
+        "path": "metrics.error_rate.candidate",
+        "metric": "error_rate",
+        "value": 0.296,
+        "unit": "fraction",
+        "kind": "measured",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "b2c815f9293d4687a84a8d75b5b6983678fb0017afd5934c049c8d793967620b",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "metrics.error_rate.absolute",
+        "metric": "error_rate",
+        "value": 0.296,
+        "unit": "fraction",
+        "kind": "derived",
+        "endpoint": null,
+        "direction": "increase"
+      },
+      {
+        "id": "a6c12753d04b7de550dbe0eab0eaf4613d0efe50472a0eab3717489277dac264",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "metrics.error_rate.percentage_points",
+        "metric": "error_rate",
+        "value": 29.6,
+        "unit": "pp",
+        "kind": "derived",
+        "endpoint": null,
+        "direction": "increase"
+      },
+      {
+        "id": "a0e978b4bbeaa163327d6e68dcca9782b2aad85ab84d959edfc21a6d5c00cdd5",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "metrics.error_rate.finding",
+        "metric": "error_rate_policy_finding",
+        "value": "REGRESSION",
+        "unit": "state",
+        "kind": "derived",
+        "endpoint": null,
+        "direction": null
+      },
+      {
+        "id": "9f1b652a9fcc455aa584e68ee85bee4b49512d7c1a1a2b7aa32e1dde01f4eb9b",
+        "source_id": "f668a8cd03694eab8dc7270b47df523c",
+        "path": "endpoints.1.p50_ms.baseline",
+        "metric": "p50_ms",
+        "value": 1.0962,
+        "unit": "ms",
+        "kind": "measured",
+        "endpoint": "GET /products",
+        "direction": null
+      },
+      {
+        "id": "1c3bee5757fc6d8dd7ef130214a5008332fa7a931b966be67ddc68e7c17dc5c7",
+        "source_id": "842ad41605ce41d5b557c43b344eecbb",
+        "path": "endpoints.1.p50_ms.candidate",
+        "metric": "p50_ms",
+        "value": 0.9113,
+        "unit": "ms",
+        "kind": "measured",
+        "endpoint": "GET /products",
+        "direction": null
+      },
+      {
+        "id": "a91eb767e17aeed9cf10757bdb5c08c168ca01ded9fe302378be72b56bf10927",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "endpoints.1.p50_ms.absolute",
+        "metric": "p50_ms",
+        "value": -0.1849,
+        "unit": "ms",
+        "kind": "derived",
+        "endpoint": "GET /products",
+        "direction": "decrease"
+      },
+      {
+        "id": "646f59319bcd0e08030b55f317912bea30ae368656b895400d42b479d9d8b201",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "endpoints.1.p50_ms.relative_percent",
+        "metric": "p50_ms",
+        "value": -16.867359970808245,
+        "unit": "%",
+        "kind": "derived",
+        "endpoint": "GET /products",
+        "direction": "decrease"
+      },
+      {
+        "id": "754442435c3ba9d6821657acaeec9d28e070dbf96ff671d2a55ed15aaa8b0676",
+        "source_id": "f668a8cd03694eab8dc7270b47df523c",
+        "path": "endpoints.1.p95_ms.baseline",
+        "metric": "p95_ms",
+        "value": 2.9267,
+        "unit": "ms",
+        "kind": "measured",
+        "endpoint": "GET /products",
+        "direction": null
+      },
+      {
+        "id": "ec5fab2624e5c4b6c25b20661895c58610637ec8ad1520feebabadcec93b4e7d",
+        "source_id": "842ad41605ce41d5b557c43b344eecbb",
+        "path": "endpoints.1.p95_ms.candidate",
+        "metric": "p95_ms",
+        "value": 8.163339999999994,
+        "unit": "ms",
+        "kind": "measured",
+        "endpoint": "GET /products",
+        "direction": null
+      },
+      {
+        "id": "fab3917f882bc9deab562e46ba83e2df5ac995736ac332019d38c4d6381c0d44",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "endpoints.1.p95_ms.absolute",
+        "metric": "p95_ms",
+        "value": 5.236639999999994,
+        "unit": "ms",
+        "kind": "derived",
+        "endpoint": "GET /products",
+        "direction": "increase"
+      },
+      {
+        "id": "cc4534a980c9b8f461161e53586e7476638ec91e8fd95b010731e24f9a145927",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "endpoints.1.p95_ms.relative_percent",
+        "metric": "p95_ms",
+        "value": 178.92643591758616,
+        "unit": "%",
+        "kind": "derived",
+        "endpoint": "GET /products",
+        "direction": "increase"
+      },
+      {
+        "id": "668ed83dad5033eec20393f6303b70be73b2fbc621917290f6bac00ad1526297",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "endpoints.1.p95_ms.finding",
+        "metric": "p95_ms_policy_finding",
+        "value": "REGRESSION",
+        "unit": "state",
+        "kind": "derived",
+        "endpoint": "GET /products",
+        "direction": null
+      },
+      {
+        "id": "7ec307488a54e1e2b9b96a32136d7315fbbc007a865cf3a3dc86b15ee8f4b800",
+        "source_id": "f668a8cd03694eab8dc7270b47df523c",
+        "path": "endpoints.1.p99_ms.baseline",
+        "metric": "p99_ms",
+        "value": 4.2867,
+        "unit": "ms",
+        "kind": "measured",
+        "endpoint": "GET /products",
+        "direction": null
+      },
+      {
+        "id": "c6ff0eddba66c5ad2788a9e4c9ef390e7a8d6b33b989ce171f8e0ec43444a22a",
+        "source_id": "842ad41605ce41d5b557c43b344eecbb",
+        "path": "endpoints.1.p99_ms.candidate",
+        "metric": "p99_ms",
+        "value": 9.031916,
+        "unit": "ms",
+        "kind": "measured",
+        "endpoint": "GET /products",
+        "direction": null
+      },
+      {
+        "id": "75bbaf5a62c2e62091c4f81466133fc265f58d68f56feca81212fa9cbda50025",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "endpoints.1.p99_ms.absolute",
+        "metric": "p99_ms",
+        "value": 4.745216,
+        "unit": "ms",
+        "kind": "derived",
+        "endpoint": "GET /products",
+        "direction": "increase"
+      },
+      {
+        "id": "c1cca8fbd3d33ac9828c4b80117bfad80e37f4d8419e52dcb5fe016cf0a24cec",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "endpoints.1.p99_ms.relative_percent",
+        "metric": "p99_ms",
+        "value": 110.69624652996478,
+        "unit": "%",
+        "kind": "derived",
+        "endpoint": "GET /products",
+        "direction": "increase"
+      },
+      {
+        "id": "146aba77a8b3cee9c4cf3021a03644a80aff432ba1bde4b1c73a0feccca89d2d",
+        "source_id": "f668a8cd03694eab8dc7270b47df523c",
+        "path": "endpoints.1.average_ms.baseline",
+        "metric": "average_ms",
+        "value": 1.3058311999999999,
+        "unit": "ms",
+        "kind": "measured",
+        "endpoint": "GET /products",
+        "direction": null
+      },
+      {
+        "id": "dc9f423e1b911aac757739b48ebde0b16a9c9c7218276705f0aa10ac213dd2fb",
+        "source_id": "842ad41605ce41d5b557c43b344eecbb",
+        "path": "endpoints.1.average_ms.candidate",
+        "metric": "average_ms",
+        "value": 1.9933288000000005,
+        "unit": "ms",
+        "kind": "measured",
+        "endpoint": "GET /products",
+        "direction": null
+      },
+      {
+        "id": "2cb1d8357ebddca14c91d038afd7d5828feb36514b1d372d1fb9677b43a65e34",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "endpoints.1.average_ms.absolute",
+        "metric": "average_ms",
+        "value": 0.6874976000000006,
+        "unit": "ms",
+        "kind": "derived",
+        "endpoint": "GET /products",
+        "direction": "increase"
+      },
+      {
+        "id": "6be6f4761941566c19e63ff283f05107a86b8bc2671c6eece512d88d7e0b8865",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "endpoints.1.average_ms.relative_percent",
+        "metric": "average_ms",
+        "value": 52.64827490720092,
+        "unit": "%",
+        "kind": "derived",
+        "endpoint": "GET /products",
+        "direction": "increase"
+      },
+      {
+        "id": "7c4f4010e01a91d32965fe60eaa527fe80b1be41c90ac31e2230839342f25edf",
+        "source_id": "f668a8cd03694eab8dc7270b47df523c",
+        "path": "endpoints.1.max_ms.baseline",
+        "metric": "max_ms",
+        "value": 4.2867,
+        "unit": "ms",
+        "kind": "measured",
+        "endpoint": "GET /products",
+        "direction": null
+      },
+      {
+        "id": "65aaa0f7789d64bc64008f9fab01a915ce72d1d92ccb734c81353a3eff3d9f76",
+        "source_id": "842ad41605ce41d5b557c43b344eecbb",
+        "path": "endpoints.1.max_ms.candidate",
+        "metric": "max_ms",
+        "value": 9.1832,
+        "unit": "ms",
+        "kind": "measured",
+        "endpoint": "GET /products",
+        "direction": null
+      },
+      {
+        "id": "688e403c627f26cdf1a5873900fc21b2aec936055077aa8873258f5d55b2973e",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "endpoints.1.max_ms.absolute",
+        "metric": "max_ms",
+        "value": 4.8965,
+        "unit": "ms",
+        "kind": "derived",
+        "endpoint": "GET /products",
+        "direction": "increase"
+      },
+      {
+        "id": "aa466b6abe12f53415c19b5a769d9e30d037b84061e6ebf6e890f6264024d671",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "endpoints.1.max_ms.relative_percent",
+        "metric": "max_ms",
+        "value": 114.22539482585672,
+        "unit": "%",
+        "kind": "derived",
+        "endpoint": "GET /products",
+        "direction": "increase"
+      },
+      {
+        "id": "65cf8a7ff621f5b9659fa05ed06cc1b864ce7dc18ee8d1a1488d3671031fec16",
+        "source_id": "f668a8cd03694eab8dc7270b47df523c",
+        "path": "endpoints.1.rps.baseline",
+        "metric": "rps",
+        "value": 24.420713328645597,
+        "unit": "req/s",
+        "kind": "measured",
+        "endpoint": "GET /products",
+        "direction": null
+      },
+      {
+        "id": "42c06fde8660b172c0c77a8c77ed0943794dd2bf4c4dc040550d44532476f1b4",
+        "source_id": "842ad41605ce41d5b557c43b344eecbb",
+        "path": "endpoints.1.rps.candidate",
+        "metric": "rps",
+        "value": 24.591931812121025,
+        "unit": "req/s",
+        "kind": "measured",
+        "endpoint": "GET /products",
+        "direction": null
+      },
+      {
+        "id": "aeb0f4819fce9138547d5ae1e508599fab78276691292400d40e577ba8a80fc9",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "endpoints.1.rps.absolute",
+        "metric": "rps",
+        "value": 0.171218483475428,
+        "unit": "req/s",
+        "kind": "derived",
+        "endpoint": "GET /products",
+        "direction": "increase"
+      },
+      {
+        "id": "7ee562a68dcf8ca66e659f488e5dbb1260b6b5c8e5d4cb810af16332fffffc35",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "endpoints.1.rps.relative_percent",
+        "metric": "rps",
+        "value": 0.7011199106726667,
+        "unit": "%",
+        "kind": "derived",
+        "endpoint": "GET /products",
+        "direction": "increase"
+      },
+      {
+        "id": "20f7250b2717d02cb69b79fabfeaed3eac515383f265380cd5059bcdcb4c1932",
+        "source_id": "f668a8cd03694eab8dc7270b47df523c",
+        "path": "endpoints.1.total_requests.baseline",
+        "metric": "total_requests",
+        "value": 125,
+        "unit": "requests",
+        "kind": "measured",
+        "endpoint": "GET /products",
+        "direction": null
+      },
+      {
+        "id": "8c585e110c9f71db5afc4cd8f606aa9f94585f3e4214a52bd98cd77cd1d2db6a",
+        "source_id": "842ad41605ce41d5b557c43b344eecbb",
+        "path": "endpoints.1.total_requests.candidate",
+        "metric": "total_requests",
+        "value": 125,
+        "unit": "requests",
+        "kind": "measured",
+        "endpoint": "GET /products",
+        "direction": null
+      },
+      {
+        "id": "68eef9c2ca693fe3ad042e645852fbeb87cb8dfaefe50a3fec2e075434e7262a",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "endpoints.1.total_requests.absolute",
+        "metric": "total_requests",
+        "value": 0,
+        "unit": "requests",
+        "kind": "derived",
+        "endpoint": "GET /products",
+        "direction": "unchanged"
+      },
+      {
+        "id": "8c492fedf400e9bfdf78a90c0647a126f7fbacf6ca750dfa4af7995fdbe5407f",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "endpoints.1.total_requests.relative_percent",
+        "metric": "total_requests",
+        "value": 0,
+        "unit": "%",
+        "kind": "derived",
+        "endpoint": "GET /products",
+        "direction": "unchanged"
+      },
+      {
+        "id": "ad8c06b4cc8ab9daf91e8231c7f1dd71fa133142b17182eb9820eef4839ac9f6",
+        "source_id": "f668a8cd03694eab8dc7270b47df523c",
+        "path": "endpoints.1.failed_requests.baseline",
+        "metric": "failed_requests",
+        "value": 0,
+        "unit": "requests",
+        "kind": "measured",
+        "endpoint": "GET /products",
+        "direction": null
+      },
+      {
+        "id": "92d25b6aa5a734f70868742130ac3e0e72fa55b2680465fde327329e79e801c3",
+        "source_id": "842ad41605ce41d5b557c43b344eecbb",
+        "path": "endpoints.1.failed_requests.candidate",
+        "metric": "failed_requests",
+        "value": 37,
+        "unit": "requests",
+        "kind": "measured",
+        "endpoint": "GET /products",
+        "direction": null
+      },
+      {
+        "id": "6e1cb1fdbd3daf7bd4869d17c008c1a2333d95139cf6b7a2b17c05941b24ee05",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "endpoints.1.failed_requests.absolute",
+        "metric": "failed_requests",
+        "value": 37,
+        "unit": "requests",
+        "kind": "derived",
+        "endpoint": "GET /products",
+        "direction": "increase"
+      },
+      {
+        "id": "a1625bbb67cc1196a7dd69af28c89cd083f4aecfcd9a585ed8d15da48c749e55",
+        "source_id": "f668a8cd03694eab8dc7270b47df523c",
+        "path": "endpoints.1.error_rate.baseline",
+        "metric": "error_rate",
+        "value": 0,
+        "unit": "fraction",
+        "kind": "measured",
+        "endpoint": "GET /products",
+        "direction": null
+      },
+      {
+        "id": "45f5daa506b2c6c056beca3fda7adf0597785b67295de3a3e3517add8da03046",
+        "source_id": "842ad41605ce41d5b557c43b344eecbb",
+        "path": "endpoints.1.error_rate.candidate",
+        "metric": "error_rate",
+        "value": 0.296,
+        "unit": "fraction",
+        "kind": "measured",
+        "endpoint": "GET /products",
+        "direction": null
+      },
+      {
+        "id": "1de648f16fc8b147c20ba39c0a9545f7e30f8e3c2e6b442b0381196a6f1866f3",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "endpoints.1.error_rate.absolute",
+        "metric": "error_rate",
+        "value": 0.296,
+        "unit": "fraction",
+        "kind": "derived",
+        "endpoint": "GET /products",
+        "direction": "increase"
+      },
+      {
+        "id": "6deee31092abbdf6e632f13a3b940e0c4a0786fcfcb8e19b32f8b2ab73295913",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "endpoints.1.error_rate.percentage_points",
+        "metric": "error_rate",
+        "value": 29.6,
+        "unit": "pp",
+        "kind": "derived",
+        "endpoint": "GET /products",
+        "direction": "increase"
+      },
+      {
+        "id": "1cf1027bc9aaf743dc0c0e46c629c415d41206cf4a84f8c16c124ccde72c2d00",
+        "source_id": "34af881512d3404bb627352a082ada3f",
+        "path": "endpoints.1.error_rate.finding",
+        "metric": "error_rate_policy_finding",
+        "value": "REGRESSION",
+        "unit": "state",
+        "kind": "derived",
+        "endpoint": "GET /products",
+        "direction": null
+      }
+    ],
+    "limitations": [
+      "A single measured experiment or pair cannot establish statistical significance or production capacity.",
+      "Infrastructure telemetry is unavailable. Evidence validation does not establish root cause."
+    ],
+    "insufficient": false
+  },
+  "policy_version": "typed-evidence-v1",
+  "mode": "deterministic",
+  "status": "accepted",
+  "validation_status": "not_requested",
+  "provider": null,
+  "fallback_reason": null,
+  "validation_findings": [],
+  "summary": "Authoritative regression classification: MULTIPLE_REGRESSIONS.",
+  "findings": [
+    {
+      "category": "OBSERVED",
+      "text": "regression classification: MULTIPLE_REGRESSIONS.",
+      "evidence_ids": [
+        "52d518666a795382cac7561c624f6bd1e13666f5e2e39193616be70e93291bc6"
+      ]
+    },
+    {
+      "category": "OBSERVED",
+      "text": "compatibility: COMPATIBLE.",
+      "evidence_ids": [
+        "eceb7e07e55c24347a1bea9194271727bec07f2b62a819379b2a5f829069380f"
+      ]
+    },
+    {
+      "category": "OBSERVED",
+      "text": "p95 ms increase: 5.23664 ms.",
+      "evidence_ids": [
+        "d29d6e81fa3087f99ced24842f9df39c6009f2a5c0ba8dd725e6599fb981a01d"
+      ]
+    },
+    {
+      "category": "OBSERVED",
+      "text": "p95 ms policy finding: REGRESSION.",
+      "evidence_ids": [
+        "c1162019b9af66c614a1cf54c2a77c9522986094c66a2b95c84c1aefd28e8a2c"
+      ]
+    },
+    {
+      "category": "OBSERVED",
+      "text": "rps increase: 0.17121848 req/s.",
+      "evidence_ids": [
+        "7edfd02c49deed224edaa728fb57a619f03ea1c9f3637b2d0be718ed131696db"
+      ]
+    },
+    {
+      "category": "OBSERVED",
+      "text": "error rate increase: 29.6 pp.",
+      "evidence_ids": [
+        "a6c12753d04b7de550dbe0eab0eaf4613d0efe50472a0eab3717489277dac264"
+      ]
+    },
+    {
+      "category": "OBSERVED",
+      "text": "error rate policy finding: REGRESSION.",
+      "evidence_ids": [
+        "a0e978b4bbeaa163327d6e68dcca9782b2aad85ab84d959edfc21a6d5c00cdd5"
+      ]
+    },
+    {
+      "category": "OBSERVED",
+      "text": "p95 ms policy finding for GET /products: REGRESSION.",
+      "evidence_ids": [
+        "668ed83dad5033eec20393f6303b70be73b2fbc621917290f6bac00ad1526297"
+      ]
+    },
+    {
+      "category": "OBSERVED",
+      "text": "error rate policy finding for GET /products: REGRESSION.",
+      "evidence_ids": [
+        "1cf1027bc9aaf743dc0c0e46c629c415d41206cf4a84f8c16c124ccde72c2d00"
+      ]
+    },
+    {
+      "category": "UNKNOWN",
+      "text": "The available evidence cannot establish an infrastructure root cause or production capacity.",
+      "evidence_ids": [
+        "52d518666a795382cac7561c624f6bd1e13666f5e2e39193616be70e93291bc6"
+      ]
+    },
+    {
+      "category": "RECOMMENDATION",
+      "text": "Review endpoint traces, resource utilization and application telemetry before attributing a cause.",
+      "evidence_ids": [
+        "52d518666a795382cac7561c624f6bd1e13666f5e2e39193616be70e93291bc6"
+      ]
+    }
+  ]
+}

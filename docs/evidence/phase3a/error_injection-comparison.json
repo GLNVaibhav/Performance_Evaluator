@@ -1,0 +1,224 @@
+{
+  "baseline_run_id": "c138f7044a68479d9e020e03d02e362d",
+  "candidate_run_id": "b48f733ea48848e2a036a790aea7ff2d",
+  "baseline_condition": {
+    "application_version": null,
+    "build": null,
+    "demo_mode": "normal"
+  },
+  "candidate_condition": {
+    "application_version": null,
+    "build": null,
+    "demo_mode": "error_injection"
+  },
+  "comparison_id": "52da2c50c8d24848b9475d827b59cdd2",
+  "created_at": "2026-12-04T02:44:52.870891Z",
+  "compatibility": "COMPATIBLE",
+  "findings": [],
+  "classification": "ERROR_RATE_REGRESSION",
+  "policy_version": "native-regression-v1",
+  "metrics": {
+    "p50_ms": {
+      "unit": "ms",
+      "baseline": 1.384,
+      "candidate": 0.7354,
+      "absolute": -0.6486,
+      "relative_percent": -46.86416184971098,
+      "percentage_points": null,
+      "finding": "INFORMATIONAL"
+    },
+    "p95_ms": {
+      "unit": "ms",
+      "baseline": 3.545819999999999,
+      "candidate": 2.47724,
+      "absolute": -1.068579999999999,
+      "relative_percent": -30.13632953731434,
+      "percentage_points": null,
+      "finding": "WITHIN_POLICY"
+    },
+    "p99_ms": {
+      "unit": "ms",
+      "baseline": 4.189004000000001,
+      "candidate": 3.6211840000000013,
+      "absolute": -0.5678199999999997,
+      "relative_percent": -13.55501212221329,
+      "percentage_points": null,
+      "finding": "INFORMATIONAL"
+    },
+    "average_ms": {
+      "unit": "ms",
+      "baseline": 1.6990743999999998,
+      "candidate": 0.9102839999999995,
+      "absolute": -0.7887904000000003,
+      "relative_percent": -46.4247121844694,
+      "percentage_points": null,
+      "finding": "INFORMATIONAL"
+    },
+    "max_ms": {
+      "unit": "ms",
+      "baseline": 4.2347,
+      "candidate": 3.676,
+      "absolute": -0.5587,
+      "relative_percent": -13.193378515597328,
+      "percentage_points": null,
+      "finding": "INFORMATIONAL"
+    },
+    "rps": {
+      "unit": "req/s",
+      "baseline": 24.68376785749654,
+      "candidate": 24.804925631161826,
+      "absolute": 0.121157773665286,
+      "relative_percent": 0.4908398683894201,
+      "percentage_points": null,
+      "finding": "WITHIN_POLICY"
+    },
+    "total_requests": {
+      "unit": "requests",
+      "baseline": 125,
+      "candidate": 125,
+      "absolute": 0,
+      "relative_percent": 0,
+      "percentage_points": null,
+      "finding": "INFORMATIONAL"
+    },
+    "failed_requests": {
+      "unit": "requests",
+      "baseline": 0,
+      "candidate": 38,
+      "absolute": 38,
+      "relative_percent": null,
+      "percentage_points": null,
+      "finding": "INFORMATIONAL"
+    },
+    "error_rate": {
+      "unit": "fraction",
+      "baseline": 0,
+      "candidate": 0.304,
+      "absolute": 0.304,
+      "relative_percent": null,
+      "percentage_points": 30.4,
+      "finding": "REGRESSION"
+    }
+  },
+  "endpoints": [
+    {
+      "endpoint": "/products",
+      "method": "GET",
+      "metrics": {
+        "p50_ms": {
+          "unit": "ms",
+          "baseline": 1.384,
+          "candidate": 0.7354,
+          "absolute": -0.6486,
+          "relative_percent": -46.86416184971098,
+          "percentage_points": null,
+          "finding": "INFORMATIONAL"
+        },
+        "p95_ms": {
+          "unit": "ms",
+          "baseline": 3.545819999999999,
+          "candidate": 2.47724,
+          "absolute": -1.068579999999999,
+          "relative_percent": -30.13632953731434,
+          "percentage_points": null,
+          "finding": "WITHIN_POLICY"
+        },
+        "p99_ms": {
+          "unit": "ms",
+          "baseline": 4.189004000000001,
+          "candidate": 3.6211840000000013,
+          "absolute": -0.5678199999999997,
+          "relative_percent": -13.55501212221329,
+          "percentage_points": null,
+          "finding": "INFORMATIONAL"
+        },
+        "average_ms": {
+          "unit": "ms",
+          "baseline": 1.6990743999999998,
+          "candidate": 0.9102839999999995,
+          "absolute": -0.7887904000000003,
+          "relative_percent": -46.4247121844694,
+          "percentage_points": null,
+          "finding": "INFORMATIONAL"
+        },
+        "max_ms": {
+          "unit": "ms",
+          "baseline": 4.2347,
+          "candidate": 3.676,
+          "absolute": -0.5587,
+          "relative_percent": -13.193378515597328,
+          "percentage_points": null,
+          "finding": "INFORMATIONAL"
+        },
+        "rps": {
+          "unit": "req/s",
+          "baseline": 24.68376785749654,
+          "candidate": 24.804925631161826,
+          "absolute": 0.121157773665286,
+          "relative_percent": 0.4908398683894201,
+          "percentage_points": null,
+          "finding": "WITHIN_POLICY"
+        },
+        "total_requests": {
+          "unit": "requests",
+          "baseline": 125,
+          "candidate": 125,
+          "absolute": 0,
+          "relative_percent": 0,
+          "percentage_points": null,
+          "finding": "INFORMATIONAL"
+        },
+        "failed_requests": {
+          "unit": "requests",
+          "baseline": 0,
+          "candidate": 38,
+          "absolute": 38,
+          "relative_percent": null,
+          "percentage_points": null,
+          "finding": "INFORMATIONAL"
+        },
+        "error_rate": {
+          "unit": "fraction",
+          "baseline": 0,
+          "candidate": 0.304,
+          "absolute": 0.304,
+          "relative_percent": null,
+          "percentage_points": 30.4,
+          "finding": "REGRESSION"
+        }
+      }
+    }
+  ],
+  "http_status_share": {
+    "200": {
+      "unit": "fraction",
+      "baseline": 1,
+      "candidate": 0.696,
+      "absolute": -0.304,
+      "relative_percent": -30.4,
+      "percentage_points": -30.4,
+      "finding": "INFORMATIONAL"
+    },
+    "503": {
+      "unit": "fraction",
+      "baseline": 0,
+      "candidate": 0.304,
+      "absolute": 0.304,
+      "relative_percent": null,
+      "percentage_points": 30.4,
+      "finding": "INFORMATIONAL"
+    }
+  },
+  "missing_evidence": [],
+  "intentional_differences": [
+    "demo_mode: normal → error_injection"
+  ],
+  "limitations": [
+    "Single run per condition. Materiality is an engineering policy, not statistical significance.",
+    "Closed-loop throughput and latency changes may be coupled. Findings do not establish root cause.",
+    "Condition labels are supplied by the operator and do not verify deployed application identity.",
+    "The contract does not capture host resource contention or OS/network differences."
+  ],
+  "baseline_summary_sha256": "fdc6c9eb26ee7e5603d7618cdba42371d5bf163f59dc556cc5d11fcb35014569",
+  "candidate_summary_sha256": "5d1944ad6d955ca820196da743afb40eaadf3adffe328b68758444667644db45"
+}

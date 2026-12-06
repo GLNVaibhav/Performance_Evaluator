@@ -14,11 +14,17 @@ venv/
 # SQLite
 *.db
 *.sqlite3
+*.worker-lock
 
 # k6 / run artifacts
 artifacts/
 *.log
 demo-api/tools/k6/
+.data/
+deploy/runtime-verification.json
+.k6-test-path
+/.phase5a-pytest-tmp/
+/backend/.phase5a-pytest-tmp/
 
 # pytest
 .pytest_cache/
@@ -26,17 +32,15 @@ demo-api/tools/k6/
 # Node (frontend, later)
 node_modules/
 
-# Generated build outputs (never tracked -- audit finding 4)
-dist/
-isolate/
-*.tsbuildinfo
-tmp_out.txt
-
-# Generated experiment-driver runtime state
-scripts/.experiment-state.json
-
 # Editors / OS
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Browser test outputs (curated evidence is stored separately)
+test-results/
+playwright-report/
+deploy/resource-benchmarks.json
+deploy/measurement-stage.txt
+deploy/image-scan/

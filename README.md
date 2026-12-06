@@ -1,110 +1,150 @@
-# Perforso — Autonomous Performance Evaluator
+# Performance Evaluator
 
-"Describe the performance goal. The system plans, runs, investigates, and explains the test."
+An AI-assisted performance testing application that turns structured workload
+intent into a validated plan, executes an approved real k6 test against an
+authorized local target, evaluates measured results, and preserves the raw
+evidence used for comparisons and analysis.
 
-A working, end-to-end performance evaluation platform: natural-language objectives are
-interpreted into a strict intent schema, **deterministically compiled** into a validated
-k6-style load plan, gated behind an **explicit human approval**, executed with staged
-traffic ingestion, and explained with threshold verdicts, breaking-point localization,
-and AI analysis.
+The project addresses a common testing gap: performance measurements often
+live in disconnected scripts and dashboards, while regression decisions and
+explanations are hard to reproduce. This application keeps planning,
+authorization, execution, measurement parsing, threshold verdicts, comparison,
+and persisted history in one auditable FastAPI service.
 
-## The workflow contract (preserved from `dev`)
+## Current status
 
-```
-intent → compile → approve → execute → result
-```
+The native application and isolated local Compose deployment are implemented
+and verified on `rebuild/codex-native`. Phase 5A runtime verification passed
+in GitHub Actions on the branch head. See the [Phase 5A report](docs/RECONSTRUCTION_PHASE5A_REPORT.md)
+and [release verification report](docs/RECONSTRUCTION_RELEASE_VERIFICATION.md).
 
-1. **Interpret** — an LLM (OpenRouter / any OpenAI-compatible API) maps your sentence onto a
-   `UniversalPerformanceIntent`. Falls back to a deterministic keyword interpreter when no key
-   is configured. Adversarial or vague requests are rejected, never guessed.
-2. **Compile** — pure deterministic gate (`src/convex/compiler.ts`, port of
-   `backend/app/services/intent_compiler.py`). Returns `READY` / `NEEDS_CLARIFICATION` /
-   `INVALID`. Compiling never executes anything. Workload limits (`MAX_VUS`, `MAX_DURATION_S`)
-   are enforced here.
-3. **Approve** — the compiled plan (VUs, durations, endpoints, thresholds, assumptions) is
-   shown for human review. Nothing runs until you approve, and the target URL is confirmed here.
-4. **Execute** — a background action first attempts a **bounded real-traffic probe**
-   (`src/convex/probe.ts`): measured GET requests (≤30 requests, ≤4 in-flight, ≤8s, polite
-   User-Agent) with real latency/status/error evidence streamed per-second into Convex. If the
-   target is unreachable, execution falls back to the deterministic k6-style closed model
-   (`src/convex/engine.ts`) and the run is explicitly labelled `simulation`. The dashboard
-   shows the run **live** via reactive subscriptions.
-5. **Explain** — threshold evaluation (`threshold_evaluator` port) plus the AI analyzer
-   (`ai_analyzer` port) produce a PASS/FAIL verdict, violations, breaking point (simulation
-   mode), and remediation recommendations — mode-aware, so real-probe runs never claim
-   saturation they didn't measure.
+Implemented and verified capabilities include deterministic plan compilation,
+server-enforced exact-configuration approval, real k6 execution, SQLite
+history, threshold evaluation, regression comparison, evidence-backed
+deterministic analysis, and bounded adaptive campaigns. The container runtime
+uses pinned build inputs, non-root services, resource limits, an internal
+execution network, persistent volumes, and a loopback-only frontend entry.
 
-## Stack
+Live AI-provider verification is blocked because credentials are not
+configured. The structured workflow and deterministic fallback work without
+provider credentials. Public deployment is not authorized. Container
+utilization, storage growth, and image vulnerability scanning remain
+unverified.
 
-- **Frontend:** React 19 + Vite + Tailwind + shadcn-style components, custom SVG charts
-- **Backend:** Convex (reactive database + background actions), Convex Auth (password)
-- **LLM:** OpenAI-compatible chat completions via `fetch` — no SDK
-- **Legacy/reference code:** `backend/` (FastAPI + real k6 binary) and `demo-api/` (the
-  canonical demo target) from the `dev` branch are preserved unchanged
+## Architecture
 
-## Environment
-
-| Key | Required | Purpose |
-|---|---|---|
-| `VITE_CONVEX_URL` | auto | Set by `convex dev` |
-| `LLM_API_KEY` | no | Enables the LLM interpreter + AI analyzer (e.g. OpenRouter key) |
-| `LLM_BASE_URL` | no | Defaults to `https://openrouter.ai/api/v1` |
-| `LLM_MODEL` | no | Defaults to `openai/gpt-4o-mini` |
-
-Without `LLM_API_KEY` the product still works end-to-end via the deterministic interpreter
-and analyzer.
-
-## Try it
-
-### Demo admin account
-
-A demo administrator account is seeded on the cloud deployment for testing:
-
-```
-email:    admin@perforso.dev
-password: Perforso-Demo-2026!
+```text
+React + TypeScript
+        │ same-origin API
+        ▼
+FastAPI ── structured intent ── deterministic compiler ── validated TestPlan
+        │                                                   │
+        │                                      server approval and admission
+        ▼                                                   ▼
+SQLite history ◀── canonical parser ◀── real k6 subprocess ── authorized demo
+        │
+        ├── deterministic regression comparison
+        ├── versioned evidence and validated analysis
+        └── bounded adaptive campaign history
 ```
 
-Sign in at `/auth` with those credentials (or create your own account — sign-up is open).
+FastAPI is the authority for authentication, target authorization, approval,
+admission, execution, result parsing, verdicts, and persistence. The LLM does
+not choose authorization, thresholds, candidate VUs, regression classes, or
+workload escalation. k6 output is the measurement source; generated charts do
+not synthesize measurements.
 
-### Running an evaluation in the UI
+## Technology
 
-1. Sign in → **New evaluation**
-2. Describe the mission, e.g. *"Baseline /products with 50 users for 30s, p95 under 400ms"*
-   or *"Stress https://example.com up to 200 users — find the breaking point"*
-3. Set the target base URL (any public URL, or the bundled demo API at
-   `http://127.0.0.1:8080`; cloud metadata hosts are always blocked)
-4. Review the compiled plan → **Approve & execute**
-5. Watch live traffic ingest, then read the verdict, breaking point, and analysis
+- React, TypeScript, Vite, and Nginx for the UI.
+- Python 3.12, FastAPI, Pydantic, SQLAlchemy, and SQLite for the API and state.
+- k6 0.57.0 for actual load generation.
+- Docker Compose for isolated local packaging, with a dedicated demo target.
+- pytest, Playwright, and GitHub Actions for verification.
 
-The engine is **probe-first**: reachable targets receive real (bounded, polite) HTTP traffic
-and every number in the report is measured — p50/p95/p99 from actual response latencies,
-errors from actual status codes/network failures. Unreachable targets fall back to the
-deterministic k6-style simulation, and the run record + UI badge always tell you which mode
-produced the result (`engineMode: "real" | "simulation"`).
+## Quick start: isolated deployment
 
-### Headless evaluation runs
+Requirements: Docker Engine with Linux containers and Compose v2.20 or newer;
+Linux AMD64/ARM64 or Docker Desktop configured for Linux containers. Resource
+ceilings total 2.25 CPU and 2.125 GiB RAM, plus Docker and host overhead. Free
+disk requirements are not quantified; artifact volumes have no global quota.
 
-`scripts/engine-eval.mjs` drives the deployed backend through the same API the UI uses
-(interpret → compile → approve/create → poll) and prints a report:
+From the repository root, PowerShell:
 
-```bash
-bun scripts/engine-eval.mjs
-# overrides:
-#   PERFSO_DEPLOY_URL / PERFSO_EMAIL / PERFSO_PASSWORD
+```powershell
+$operatorToken = python deploy/configure_operator.py --output .env
+Set-Clipboard -Value $operatorToken
+docker compose config --quiet
+docker compose build --pull
+docker compose up --detach --wait --wait-timeout 180
 ```
 
-A recent batch run across three real sites (all `engineMode=real`, PASS, LLM analyzer —
-30 measured requests each):
+Open `http://127.0.0.1:5173`, sign in using the one-time token printed by the
+configuration command, then clear the clipboard or shell variable. The token
+is not written to `.env`; only its verifier and expiry are stored. See the
+[deployment guide](docs/DEPLOYMENT_GUIDE.md) for Linux instructions, health
+checks, configuration, and [operations runbook](docs/OPERATIONS_RUNBOOK.md)
+for backup, recovery, and maintenance.
 
-| Target | Test | p50 | p95 | p99 | Error rate |
-|---|---|---|---|---|---|
-| example.com | baseline | 7ms | 10ms | 20ms | 0.00% |
-| convex.dev | stress | 45ms | 114ms | 231ms | 0.00% |
-| perfev.freebuff.app | baseline | 9ms | 52ms | 160ms | 0.00% |
+Native development setup is documented in [LOCAL_STARTUP.md](docs/LOCAL_STARTUP.md).
 
-## Branch model (upstream repo)
+## Verification
 
-- `main` — stable / demo-ready
-- `dev` — integration branch (FastAPI backend + demo API + polling frontend)
-- this root app — the Freebuff-native, auth'd, real-time product experience
+On the verified branch head, GitHub Actions reported:
+
+- Backend: 616 passed, 0 failed, 0 skipped; 4 warnings.
+- Demo API: 23 passed.
+- TypeScript check, production build, and `npm audit`: passed; 0 known npm
+  vulnerabilities.
+- Actual-k6 Windows integration: passed.
+- Container deployment gate: passed, including actual container startup,
+  approved k6 execution, regression and analysis, adaptive campaign,
+  cancellation, resource admission, process cleanup, restart retrieval, and
+  backup restoration.
+- Native browser suite: 30 passed in the local verification environment.
+
+Exact run IDs, commit, commands, limitations, and experiment evidence are in
+the [release verification report](docs/RECONSTRUCTION_RELEASE_VERIFICATION.md)
+and `docs/evidence/`.
+
+## Controlled experimental evidence
+
+The final container verification exercised the canonical local `/products`
+fixture with 2 configured VUs for 10 seconds:
+
+| Fixture condition | HTTP requests | Average requests/s | Measured p95 | Threshold outcome |
+|---|---:|---:|---:|---|
+| Healthy | 100 | 9.9997 | 1.368 ms | PASS |
+| `db_latency` | 56 | 5.5995 | 168.813 ms | FAIL at 100 ms |
+
+Both recorded zero failed HTTP requests. These values describe this controlled
+fixture and run configuration only. Configured VUs are not measured concurrent
+requests; average request throughput is not peak throughput; a threshold
+failure is not an execution error; and these runs do not establish application
+capacity.
+
+## Security boundaries and limitations
+
+- One trusted local operator; loopback-only host ingress.
+- Only the canonical demo target is enrolled. Arbitrary external targets are
+  rejected; target authorization was not relaxed for containers.
+- Backend and demo share an internal network namespace to retain the enrolled
+  `127.0.0.1:8080` destination. The backend/demo network has no external
+  egress; frontend ingress is static Nginx with a fixed API proxy route.
+- Exact plan approval, replay protection, cross-client idempotency, bounded
+  admission, k6 timeouts, and process-group cleanup are server enforced.
+- SQLite and artifacts persist across container replacement and are covered
+  by backup/restore procedures.
+- Actual resource consumption and artifact growth have not been measured;
+  persistent storage has no global quota/automatic retention.
+- No container image CVE scan was run. Public deployment, multi-tenant use,
+  arbitrary targets, and live AI provider access are outside this release.
+
+## Project reports
+
+- [Phase 1–4 reconstruction reports](docs/)
+- [Security model](docs/SECURITY_MODEL.md) and [threat model](docs/THREAT_MODEL.md)
+- [Measurement provenance](docs/MEASUREMENT_PROVENANCE.md)
+- [Portfolio case study](docs/PORTFOLIO_CASE_STUDY.md)
+- [Technical report](docs/TECHNICAL_REPORT.md)
+- [Reproducible demo](docs/DEMO_SCRIPT.md)

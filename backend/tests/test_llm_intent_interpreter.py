@@ -125,6 +125,24 @@ def test_ambiguous_interpretation_carries_no_intent():
 # --- Test 4: provider timeout/connection failure ----------------------------
 
 
+def test_missing_key_fails_without_contacting_provider():
+    interpreter = LLMIntentInterpreter(api_key="", http_client=_raising_client(AssertionError("must not contact provider")))
+    result = interpreter.interpret("5 users for 5s on /products")
+    assert result.status == InterpretationStatus.INTERPRETATION_FAILURE
+    assert result.intent is None
+    assert "not configured" in result.reason
+
+
+def test_provider_error_does_not_expose_secret_text():
+    secret = "secret-regression-marker"
+    interpreter = LLMIntentInterpreter(api_key=secret, http_client=_raising_client(RuntimeError(f"Authorization: Bearer {secret}")))
+    result = interpreter.interpret("5 users for 5s on /products")
+    assert result.status == InterpretationStatus.INTERPRETATION_FAILURE
+    assert result.intent is None
+    assert secret not in result.reason
+    assert "RuntimeError" in result.reason
+
+
 def test_provider_timeout_maps_to_interpretation_failure():
     interpreter = LLMIntentInterpreter(
         api_key="test-key",
@@ -483,3 +501,23 @@ def test_stress_with_distinct_start_and_peak_figures_uses_peak_and_ignores_concu
     assert compiled.status == IntentStatus.READY
     assert compiled.test_plan.target_vus == 100
     assert any("concurrent_users was provided but ignored" in a for a in compiled.test_plan.assumptions)
+
+
+
+def test_provider_array_is_rejected_as_structurally_invalid():
+    result = _interpreter("[]").interpret("controlled fixture")
+    assert result.status == InterpretationStatus.INTERPRETATION_FAILURE
+    assert result.intent is None
+    assert "object" in result.reason
+
+
+def test_unknown_status_does_not_return_provider_value():
+    result = _interpreter('{"status": "CONTROLLED_VALIDATION_MARKER"}').interpret("controlled fixture")
+    assert result.status == InterpretationStatus.INTERPRETATION_FAILURE
+    assert "CONTROLLED_VALIDATION_MARKER" not in result.reason
+
+
+def test_oversized_interpreter_response_is_rejected():
+    result = _interpreter("x" * (64 * 1024)).interpret("controlled fixture")
+    assert result.status == InterpretationStatus.INTERPRETATION_FAILURE
+    assert result.intent is None

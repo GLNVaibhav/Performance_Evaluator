@@ -100,7 +100,7 @@ def test_analyze_returns_409_for_a_run_not_yet_completed(client, db_session):
     assert resp.status_code == 409
 
 
-def test_analyze_returns_available_true_when_analyzer_succeeds(client, db_session, monkeypatch):
+def test_analyze_rejects_legacy_unstructured_contradictory_provider_response(client, db_session, monkeypatch):
     import app.api.routes_runs as routes_runs_module
 
     class _StubAnalyzer:
@@ -119,8 +119,10 @@ def test_analyze_returns_available_true_when_analyzer_succeeds(client, db_sessio
     resp = client.post(f"/api/v1/runs/{run.id}/analyze")
     assert resp.status_code == 200
     body = resp.json()
-    assert body["available"] is True
-    assert body["analysis"]["severity"] == "high"
+    assert body["available"] is False
+    assert body["analysis"] is None
+    assert body["intelligence"]["fallback_reason"] == "claims_rejected"
+    assert body["intelligence"]["summary"].endswith("PASS.")
 
 
 def test_analyze_returns_available_false_when_analyzer_returns_none(client, db_session, monkeypatch):
@@ -149,7 +151,7 @@ def test_analyze_returns_available_false_when_analyzer_returns_none(client, db_s
     assert result_resp.json()["threshold_status"] == "PASS"
 
 
-def test_analyze_never_persists_anything_new_run_state_unaffected(client, db_session, monkeypatch):
+def test_analyze_appends_history_without_changing_the_run(client, db_session, monkeypatch):
     import app.api.routes_runs as routes_runs_module
 
     class _NullAnalyzer:
@@ -159,7 +161,15 @@ def test_analyze_never_persists_anything_new_run_state_unaffected(client, db_ses
     monkeypatch.setattr(routes_runs_module, "get_ai_analyzer", lambda: _NullAnalyzer())
 
     run = _create_and_complete_run(db_session, _metrics(), ResultClassification.PASS)
-    client.post(f"/api/v1/runs/{run.id}/analyze")
+    url = f"/api/v1/runs/{run.id}/analyze"
+    original = client.get(f"/api/v1/runs/{run.id}/result").json()
+    first = client.post(url, json={"mode":"deterministic"}).json()["intelligence"]
+    second = client.post(url, json={"mode":"deterministic"}).json()["intelligence"]
+    assert first["id"] != second["id"]
+    assert first["registry"] == second["registry"]
+    assert client.get(f"/api/v1/analyses/{first['id']}").json() == first
+    assert client.get(f"/api/v1/runs/{run.id}/result").json() == original
+    assert client.post(url, json={"mode":"invalid"}).status_code == 422
 
     status_resp = client.get(f"/api/v1/runs/{run.id}")
     assert status_resp.json()["status"] == "COMPLETED"

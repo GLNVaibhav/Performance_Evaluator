@@ -1,8 +1,6 @@
-import { useState } from "react";
-import { CheckCircle2, Sparkles, XCircle } from "lucide-react";
-import type { AIAnalysis, TestResult } from "../../api/types";
-import { runsApi } from "../../api/runs";
-import { ApiError } from "../../api/client";
+import { CheckCircle2, XCircle } from "lucide-react";
+import type { TestResult } from "../../api/types";
+import { IntelligencePanel } from "./IntelligencePanel";
 import { JsonView } from "../common/JsonView";
 
 function MetricCard({ label, value, unit }: { label: string; value: string | number; unit?: string }) {
@@ -118,93 +116,7 @@ function FailureLocalizationPanel({ result }: { result: TestResult }) {
       </div>
       {fl.load_context && (
         <div className="mt-3 text-[11px] text-[var(--color-muted)]">
-          Under load: {fl.load_context.target_vus} VUs, {fl.load_context.duration}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function AIAnalysisPanel({ runId }: { runId: string }) {
-  // Deliberately no "existing" prop: the backend never returns AIAnalysis
-  // as part of TestResult (see api/types.ts's TestResult docstring) --
-  // analysis only ever exists in this component's own local state, set by
-  // an explicit runsApi.analyze() call the user triggers below.
-  const [analysis, setAnalysis] = useState<AIAnalysis | null>(null);
-  const [state, setState] = useState<"idle" | "loading" | "unavailable" | "error">("idle");
-  const [reason, setReason] = useState<string | null>(null);
-
-  async function requestAnalysis() {
-    setState("loading");
-    try {
-      const resp = await runsApi.analyze(runId);
-      if (resp.available && resp.analysis) {
-        setAnalysis(resp.analysis);
-        setState("idle");
-      } else {
-        setState("unavailable");
-        setReason(resp.reason ?? "AI analysis is not available for this run.");
-      }
-    } catch (e) {
-      setState("error");
-      setReason(e instanceof ApiError ? String(e.detail) : "network error contacting backend");
-    }
-  }
-
-  return (
-    <div className="rounded-lg border border-[var(--color-hairline)] bg-[var(--color-panel)] p-5">
-      <div className="mb-3 flex items-center justify-between">
-        <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--color-ink-dim)]">
-          <Sparkles size={14} className="text-[var(--color-signal)]" />
-          AI analysis
-        </div>
-        {!analysis && (
-          <button
-            onClick={requestAnalysis}
-            disabled={state === "loading"}
-            className="rounded-md border border-[var(--color-hairline)] px-3 py-1.5 text-[12px] text-[var(--color-ink-dim)] hover:text-[var(--color-ink)] disabled:opacity-40"
-          >
-            {state === "loading" ? "Analyzing…" : "Get AI analysis"}
-          </button>
-        )}
-      </div>
-
-      {/* Deterministic result is complete with or without this section --
-          "unavailable" is an ordinary, expected outcome, not an error
-          state for the run itself. */}
-      {(state === "unavailable" || state === "error") && (
-        <div className="text-[13px] text-[var(--color-muted)]">{reason}</div>
-      )}
-
-      {analysis && (
-        <div>
-          <div className="mb-2 flex items-center gap-2">
-            <span
-              className={`rounded px-2 py-0.5 text-[11px] uppercase ${
-                analysis.severity === "high"
-                  ? "bg-[var(--color-danger-dim)] text-[var(--color-danger)]"
-                  : analysis.severity === "medium"
-                    ? "bg-[var(--color-warning-dim)] text-[var(--color-warning)]"
-                    : "bg-[var(--color-success-dim)] text-[var(--color-success)]"
-              }`}
-            >
-              {analysis.severity}
-            </span>
-            <span className="text-[11px] text-[var(--color-muted)]">confidence: {analysis.confidence}</span>
-          </div>
-          <div className="text-[13px] text-[var(--color-ink)]">{analysis.summary}</div>
-          {analysis.findings.length > 0 && (
-            <ul className="mt-2 space-y-1 text-[12px] text-[var(--color-ink-dim)]">
-              {analysis.findings.map((f, i) => (
-                <li key={i}>• {f.statement}</li>
-              ))}
-            </ul>
-          )}
-          {analysis.limitations.length > 0 && (
-            <div className="mt-2 text-[11px] text-[var(--color-muted)]">
-              {analysis.limitations.join(" ")}
-            </div>
-          )}
+          Planned load: {fl.load_context.target_vus} VUs, {fl.load_context.duration}
         </div>
       )}
     </div>
@@ -230,7 +142,7 @@ export function ResultsPanel({ result }: { result: TestResult }) {
         <div>
           <div className="text-[13px] text-[var(--color-ink-dim)]">Performance evaluation complete</div>
           <div className={`text-xl font-semibold ${pass ? "text-[var(--color-success)]" : "text-[var(--color-danger)]"}`}>
-            {pass ? "PASS" : "Threshold breach"}
+            {pass ? "PASS" : "FAIL — Threshold breach"}
           </div>
         </div>
       </div>
@@ -239,10 +151,12 @@ export function ResultsPanel({ result }: { result: TestResult }) {
         <MetricCard label="P95 latency" value={result.metrics.p95_ms.toFixed(1)} unit="ms" />
         <MetricCard label="Error rate" value={(result.metrics.error_rate * 100).toFixed(2)} unit="%" />
         <MetricCard label="Total requests" value={result.metrics.total_requests.toLocaleString()} />
-        <MetricCard label="Throughput" value={result.metrics.rps.toFixed(1)} unit="req/s" />
-        <MetricCard label="Duration" value={result.metrics.duration_s.toFixed(0)} unit="s" />
+        <MetricCard label="Average throughput" value={result.metrics.rps.toFixed(1)} unit="req/s" />
+        <MetricCard label="Execution elapsed" value={result.metrics.duration_s.toFixed(0)} unit="s" />
       </div>
 
+      <MetricCard label="Failed requests" value={result.metrics.failed_requests.toLocaleString()} />
+      {result.plan && <p>Configured workload: {result.plan.target_vus} VUs for {result.plan.duration ?? `${result.plan.ramp_duration} ramp + ${result.plan.hold_duration} hold`}. These are planned parameters, not measured concurrency.</p>}
       <LatencyDetail result={result} />
       <StatusCodes result={result} />
 
@@ -256,31 +170,19 @@ export function ResultsPanel({ result }: { result: TestResult }) {
                 <th className="pb-2 font-normal">Traffic</th>
                 <th className="pb-2 font-normal">P95</th>
                 <th className="pb-2 font-normal">Error rate</th>
-                <th className="pb-2 font-normal">Status</th>
               </tr>
             </thead>
             <tbody>
               {[...result.metrics.per_endpoint]
                 .sort((a, b) => b.total_requests - a.total_requests)
                 .map((row) => {
-                  const healthy = row.error_rate === 0 && row.p95_ms < result.metrics.p95_ms * 1.5;
                   return (
                     <tr key={row.endpoint} className="border-b border-[var(--color-hairline)]/50">
                       <td className="py-2.5 font-mono">{row.endpoint}</td>
                       <td className="py-2.5 text-[var(--color-ink-dim)]">{row.total_requests} req</td>
                       <td className="py-2.5 font-mono">{row.p95_ms.toFixed(1)}ms</td>
                       <td className="py-2.5 font-mono">{(row.error_rate * 100).toFixed(1)}%</td>
-                      <td className="py-2.5">
-                        <span
-                          className={`rounded px-2 py-0.5 text-[11px] ${
-                            healthy
-                              ? "bg-[var(--color-success-dim)] text-[var(--color-success)]"
-                              : "bg-[var(--color-warning-dim)] text-[var(--color-warning)]"
-                          }`}
-                        >
-                          {healthy ? "Healthy" : "Watch"}
-                        </span>
-                      </td>
+
                     </tr>
                   );
                 })}
@@ -303,7 +205,7 @@ export function ResultsPanel({ result }: { result: TestResult }) {
       )}
 
       <FailureLocalizationPanel result={result} />
-      <AIAnalysisPanel runId={result.run_id} />
+      <IntelligencePanel key={result.run_id} context="run" id={result.run_id} />
 
       <JsonView data={result} label="View raw TestResult" />
     </div>

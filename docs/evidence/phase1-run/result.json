@@ -1,0 +1,144 @@
+{
+  "run_id": "0ecf16b30ef947bea9f0189b8a13be69",
+  "metrics": {
+    "p50_ms": 1.4936,
+    "p75_ms": 2.0826,
+    "p90_ms": 2.9322,
+    "p95_ms": 8.502139999999983,
+    "p99_ms": 32.6272,
+    "average_ms": 2.7846856,
+    "max_ms": 33.1627,
+    "rps": 24.567487418596613,
+    "total_requests": 125,
+    "failed_requests": 0,
+    "error_rate": 0.0,
+    "duration_s": 5.672000000020489,
+    "per_endpoint": [
+      {
+        "endpoint": "/products",
+        "method": "GET",
+        "total_requests": 125,
+        "p50_ms": 1.4936,
+        "p95_ms": 8.502139999999983,
+        "p99_ms": 32.6272,
+        "average_ms": 2.7846856,
+        "max_ms": 33.1627,
+        "rps": 24.567487418596613,
+        "failed_requests": 0,
+        "error_rate": 0.0
+      }
+    ],
+    "status_codes": {
+      "200": 125
+    }
+  },
+  "threshold_status": "PASS",
+  "evaluated_at": "2026-12-03T07:58:34.989555",
+  "target_base_url": "http://127.0.0.1:8080",
+  "plan": {
+    "test_type": "baseline",
+    "thresholds": {
+      "p95_latency_ms": 2000,
+      "error_rate": 0.01
+    },
+    "selected_endpoints": [
+      "/products"
+    ],
+    "endpoint_weights": null,
+    "payload_strategy": "normal",
+    "assumptions": [],
+    "target_vus": 5,
+    "objective_type": "fixed_load",
+    "duration": "5s"
+  },
+  "threshold_violations": [],
+  "artifacts": {
+    "script_path": "C:\\Users\\DELL\\Documents\\Codex\\2026-09-05\\you-are-continuing-work-as-dev\\rebuild-codex-native\\backend\\artifacts\\0ecf16b30ef947bea9f0189b8a13be69\\script.js",
+    "results_json_path": "C:\\Users\\DELL\\Documents\\Codex\\2026-09-05\\you-are-continuing-work-as-dev\\rebuild-codex-native\\backend\\artifacts\\0ecf16b30ef947bea9f0189b8a13be69\\results.json",
+    "stdout_log_path": "C:\\Users\\DELL\\Documents\\Codex\\2026-09-05\\you-are-continuing-work-as-dev\\rebuild-codex-native\\backend\\artifacts\\0ecf16b30ef947bea9f0189b8a13be69\\stdout.log",
+    "stderr_log_path": "C:\\Users\\DELL\\Documents\\Codex\\2026-09-05\\you-are-continuing-work-as-dev\\rebuild-codex-native\\backend\\artifacts\\0ecf16b30ef947bea9f0189b8a13be69\\stderr.log"
+  },
+  "statistics": {
+    "latency": {
+      "p50_ms": 1.4936,
+      "p75_ms": 2.0826,
+      "p90_ms": 2.9322,
+      "p95_ms": 8.502139999999983,
+      "p99_ms": 32.6272,
+      "average_ms": 2.7846856,
+      "max_ms": 33.1627,
+      "tail_latency_ratio": 21.84467059453669
+    },
+    "throughput": {
+      "total_requests": 125,
+      "requests_per_second": 24.567487418596613,
+      "requests_per_minute": 1474.0492451157968
+    },
+    "errors": {
+      "failed_requests": 0,
+      "error_rate": 0.0,
+      "success_rate": 1.0
+    },
+    "status_codes": {
+      "counts": {
+        "200": 125
+      },
+      "percentages": {
+        "200": 100.0
+      }
+    },
+    "endpoint_rankings": {
+      "highest_p95_latency": [
+        {
+          "endpoint": "/products",
+          "method": "GET",
+          "value": 8.502139999999983
+        }
+      ],
+      "highest_error_rate": [
+        {
+          "endpoint": "/products",
+          "method": "GET",
+          "value": 0.0
+        }
+      ],
+      "highest_request_volume": [
+        {
+          "endpoint": "/products",
+          "method": "GET",
+          "value": 125.0
+        }
+      ],
+      "highest_failed_requests": [
+        {
+          "endpoint": "/products",
+          "method": "GET",
+          "value": 0.0
+        }
+      ]
+    },
+    "endpoint_shares": [
+      {
+        "endpoint": "/products",
+        "method": "GET",
+        "traffic_share": 1.0,
+        "failure_share": null
+      }
+    ]
+  },
+  "failure_localization": {
+    "overall_status": "PASS",
+    "primary_failure": null,
+    "violations": [],
+    "evidence": null,
+    "load_context": {
+      "objective_type": "fixed_load",
+      "test_type": "baseline",
+      "target_vus": 5,
+      "duration": "5s",
+      "selected_endpoints": [
+        "/products"
+      ]
+    }
+  }
+}

@@ -1,0 +1,1236 @@
+{
+  "environment": {
+    "os": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+    "cpu_count": 4,
+    "runner": "github-hosted",
+    "host_memory": "MemTotal:       16367500 kB"
+  },
+  "interval_after_sample_s": 2,
+  "samples": [
+    {
+      "stage": "idle",
+      "elapsed_s": 18.223,
+      "containers": [
+        {
+          "BlockIO": "0B / 266kB",
+          "CPUPerc": "0.07%",
+          "Container": "2235cc4019c12a456ae694a078e74bed3b4635c175468b0e1e313710c91169b0",
+          "ID": "2235cc4019c1",
+          "MemPerc": "4.40%",
+          "MemUsage": "67.54MiB / 1.5GiB",
+          "Name": "performance-evaluator-backend-1",
+          "NetIO": "1.31kB / 126B",
+          "PIDs": "3"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.08%",
+          "Container": "bbfdeefcbe2f939e114f03ef77bd54b2ed1b7f5ef13fd4571b53b5ebe29c57c9",
+          "ID": "bbfdeefcbe2f",
+          "MemPerc": "7.77%",
+          "MemUsage": "39.8MiB / 512MiB",
+          "Name": "performance-evaluator-demo-1",
+          "NetIO": "1.31kB / 126B",
+          "PIDs": "2"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.00%",
+          "Container": "6ab75f37a220a643a8ef54e67862c0d1d290b6d9510da8899813adb2ca5a3aaf",
+          "ID": "6ab75f37a220",
+          "MemPerc": "4.21%",
+          "MemUsage": "5.383MiB / 128MiB",
+          "Name": "performance-evaluator-frontend-1",
+          "NetIO": "1.7kB / 252B",
+          "PIDs": "6"
+        }
+      ],
+      "k6_processes": []
+    },
+    {
+      "stage": "idle",
+      "elapsed_s": 22.968,
+      "containers": [
+        {
+          "BlockIO": "0B / 266kB",
+          "CPUPerc": "0.08%",
+          "Container": "2235cc4019c12a456ae694a078e74bed3b4635c175468b0e1e313710c91169b0",
+          "ID": "2235cc4019c1",
+          "MemPerc": "4.42%",
+          "MemUsage": "67.85MiB / 1.5GiB",
+          "Name": "performance-evaluator-backend-1",
+          "NetIO": "1.31kB / 126B",
+          "PIDs": "3"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.09%",
+          "Container": "bbfdeefcbe2f939e114f03ef77bd54b2ed1b7f5ef13fd4571b53b5ebe29c57c9",
+          "ID": "bbfdeefcbe2f",
+          "MemPerc": "7.81%",
+          "MemUsage": "39.97MiB / 512MiB",
+          "Name": "performance-evaluator-demo-1",
+          "NetIO": "1.31kB / 126B",
+          "PIDs": "2"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.00%",
+          "Container": "6ab75f37a220a643a8ef54e67862c0d1d290b6d9510da8899813adb2ca5a3aaf",
+          "ID": "6ab75f37a220",
+          "MemPerc": "3.89%",
+          "MemUsage": "4.984MiB / 128MiB",
+          "Name": "performance-evaluator-frontend-1",
+          "NetIO": "1.7kB / 252B",
+          "PIDs": "6"
+        }
+      ],
+      "k6_processes": []
+    },
+    {
+      "stage": "idle",
+      "elapsed_s": 27.703,
+      "containers": [
+        {
+          "BlockIO": "0B / 266kB",
+          "CPUPerc": "0.08%",
+          "Container": "2235cc4019c12a456ae694a078e74bed3b4635c175468b0e1e313710c91169b0",
+          "ID": "2235cc4019c1",
+          "MemPerc": "4.40%",
+          "MemUsage": "67.54MiB / 1.5GiB",
+          "Name": "performance-evaluator-backend-1",
+          "NetIO": "1.38kB / 126B",
+          "PIDs": "3"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.08%",
+          "Container": "bbfdeefcbe2f939e114f03ef77bd54b2ed1b7f5ef13fd4571b53b5ebe29c57c9",
+          "ID": "bbfdeefcbe2f",
+          "MemPerc": "7.86%",
+          "MemUsage": "40.26MiB / 512MiB",
+          "Name": "performance-evaluator-demo-1",
+          "NetIO": "1.38kB / 126B",
+          "PIDs": "2"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.12%",
+          "Container": "6ab75f37a220a643a8ef54e67862c0d1d290b6d9510da8899813adb2ca5a3aaf",
+          "ID": "6ab75f37a220",
+          "MemPerc": "4.09%",
+          "MemUsage": "5.234MiB / 128MiB",
+          "Name": "performance-evaluator-frontend-1",
+          "NetIO": "1.84kB / 252B",
+          "PIDs": "6"
+        }
+      ],
+      "k6_processes": []
+    },
+    {
+      "stage": "verification",
+      "elapsed_s": 32.682,
+      "containers": [
+        {
+          "BlockIO": "0B / 406kB",
+          "CPUPerc": "10.42%",
+          "Container": "2235cc4019c12a456ae694a078e74bed3b4635c175468b0e1e313710c91169b0",
+          "ID": "2235cc4019c1",
+          "MemPerc": "5.42%",
+          "MemUsage": "83.22MiB / 1.5GiB",
+          "Name": "performance-evaluator-backend-1",
+          "NetIO": "11.4kB / 7.63kB",
+          "PIDs": "13"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "23.87%",
+          "Container": "bbfdeefcbe2f939e114f03ef77bd54b2ed1b7f5ef13fd4571b53b5ebe29c57c9",
+          "ID": "bbfdeefcbe2f",
+          "MemPerc": "7.99%",
+          "MemUsage": "40.93MiB / 512MiB",
+          "Name": "performance-evaluator-demo-1",
+          "NetIO": "11.4kB / 7.63kB",
+          "PIDs": "2"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.27%",
+          "Container": "6ab75f37a220a643a8ef54e67862c0d1d290b6d9510da8899813adb2ca5a3aaf",
+          "ID": "6ab75f37a220",
+          "MemPerc": "4.26%",
+          "MemUsage": "5.457MiB / 128MiB",
+          "Name": "performance-evaluator-frontend-1",
+          "NetIO": "12kB / 11.7kB",
+          "PIDs": "6"
+        }
+      ],
+      "k6_processes": []
+    },
+    {
+      "stage": "fixed-load",
+      "elapsed_s": 37.412,
+      "containers": [
+        {
+          "BlockIO": "0B / 406kB",
+          "CPUPerc": "2.44%",
+          "Container": "2235cc4019c12a456ae694a078e74bed3b4635c175468b0e1e313710c91169b0",
+          "ID": "2235cc4019c1",
+          "MemPerc": "5.51%",
+          "MemUsage": "84.63MiB / 1.5GiB",
+          "Name": "performance-evaluator-backend-1",
+          "NetIO": "23.3kB / 18.7kB",
+          "PIDs": "13"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "18.49%",
+          "Container": "bbfdeefcbe2f939e114f03ef77bd54b2ed1b7f5ef13fd4571b53b5ebe29c57c9",
+          "ID": "bbfdeefcbe2f",
+          "MemPerc": "10.18%",
+          "MemUsage": "52.11MiB / 512MiB",
+          "Name": "performance-evaluator-demo-1",
+          "NetIO": "23.3kB / 18.7kB",
+          "PIDs": "3"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "2.61%",
+          "Container": "6ab75f37a220a643a8ef54e67862c0d1d290b6d9510da8899813adb2ca5a3aaf",
+          "ID": "6ab75f37a220",
+          "MemPerc": "4.37%",
+          "MemUsage": "5.598MiB / 128MiB",
+          "Name": "performance-evaluator-frontend-1",
+          "NetIO": "34.2kB / 38.1kB",
+          "PIDs": "6"
+        }
+      ],
+      "k6_processes": []
+    },
+    {
+      "stage": "fixed-load",
+      "elapsed_s": 42.143,
+      "containers": [
+        {
+          "BlockIO": "0B / 406kB",
+          "CPUPerc": "29.94%",
+          "Container": "2235cc4019c12a456ae694a078e74bed3b4635c175468b0e1e313710c91169b0",
+          "ID": "2235cc4019c1",
+          "MemPerc": "5.53%",
+          "MemUsage": "84.95MiB / 1.5GiB",
+          "Name": "performance-evaluator-backend-1",
+          "NetIO": "33.1kB / 27.8kB",
+          "PIDs": "13"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.66%",
+          "Container": "bbfdeefcbe2f939e114f03ef77bd54b2ed1b7f5ef13fd4571b53b5ebe29c57c9",
+          "ID": "bbfdeefcbe2f",
+          "MemPerc": "7.98%",
+          "MemUsage": "40.86MiB / 512MiB",
+          "Name": "performance-evaluator-demo-1",
+          "NetIO": "35.2kB / 29.8kB",
+          "PIDs": "2"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.11%",
+          "Container": "6ab75f37a220a643a8ef54e67862c0d1d290b6d9510da8899813adb2ca5a3aaf",
+          "ID": "6ab75f37a220",
+          "MemPerc": "4.53%",
+          "MemUsage": "5.805MiB / 128MiB",
+          "Name": "performance-evaluator-frontend-1",
+          "NetIO": "60.5kB / 68.7kB",
+          "PIDs": "6"
+        }
+      ],
+      "k6_processes": []
+    },
+    {
+      "stage": "fixed-load",
+      "elapsed_s": 46.877,
+      "containers": [
+        {
+          "BlockIO": "0B / 602kB",
+          "CPUPerc": "2.56%",
+          "Container": "2235cc4019c12a456ae694a078e74bed3b4635c175468b0e1e313710c91169b0",
+          "ID": "2235cc4019c1",
+          "MemPerc": "5.50%",
+          "MemUsage": "84.49MiB / 1.5GiB",
+          "Name": "performance-evaluator-backend-1",
+          "NetIO": "51.5kB / 50.8kB",
+          "PIDs": "13"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.55%",
+          "Container": "bbfdeefcbe2f939e114f03ef77bd54b2ed1b7f5ef13fd4571b53b5ebe29c57c9",
+          "ID": "bbfdeefcbe2f",
+          "MemPerc": "8.00%",
+          "MemUsage": "40.94MiB / 512MiB",
+          "Name": "performance-evaluator-demo-1",
+          "NetIO": "51.5kB / 50.8kB",
+          "PIDs": "2"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "2.67%",
+          "Container": "6ab75f37a220a643a8ef54e67862c0d1d290b6d9510da8899813adb2ca5a3aaf",
+          "ID": "6ab75f37a220",
+          "MemPerc": "4.07%",
+          "MemUsage": "5.211MiB / 128MiB",
+          "Name": "performance-evaluator-frontend-1",
+          "NetIO": "90.6kB / 102kB",
+          "PIDs": "6"
+        }
+      ],
+      "k6_processes": []
+    },
+    {
+      "stage": "fixed-load",
+      "elapsed_s": 51.602,
+      "containers": [
+        {
+          "BlockIO": "0B / 602kB",
+          "CPUPerc": "29.09%",
+          "Container": "2235cc4019c12a456ae694a078e74bed3b4635c175468b0e1e313710c91169b0",
+          "ID": "2235cc4019c1",
+          "MemPerc": "5.54%",
+          "MemUsage": "85.12MiB / 1.5GiB",
+          "Name": "performance-evaluator-backend-1",
+          "NetIO": "64.1kB / 62.5kB",
+          "PIDs": "14"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.51%",
+          "Container": "bbfdeefcbe2f939e114f03ef77bd54b2ed1b7f5ef13fd4571b53b5ebe29c57c9",
+          "ID": "bbfdeefcbe2f",
+          "MemPerc": "7.94%",
+          "MemUsage": "40.66MiB / 512MiB",
+          "Name": "performance-evaluator-demo-1",
+          "NetIO": "64.1kB / 62.5kB",
+          "PIDs": "2"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.15%",
+          "Container": "6ab75f37a220a643a8ef54e67862c0d1d290b6d9510da8899813adb2ca5a3aaf",
+          "ID": "6ab75f37a220",
+          "MemPerc": "4.15%",
+          "MemUsage": "5.309MiB / 128MiB",
+          "Name": "performance-evaluator-frontend-1",
+          "NetIO": "113kB / 129kB",
+          "PIDs": "6"
+        }
+      ],
+      "k6_processes": []
+    },
+    {
+      "stage": "fixed-load",
+      "elapsed_s": 56.34,
+      "containers": [
+        {
+          "BlockIO": "0B / 1.29MB",
+          "CPUPerc": "1.45%",
+          "Container": "2235cc4019c12a456ae694a078e74bed3b4635c175468b0e1e313710c91169b0",
+          "ID": "2235cc4019c1",
+          "MemPerc": "5.70%",
+          "MemUsage": "87.54MiB / 1.5GiB",
+          "Name": "performance-evaluator-backend-1",
+          "NetIO": "87.7kB / 117kB",
+          "PIDs": "16"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.36%",
+          "Container": "bbfdeefcbe2f939e114f03ef77bd54b2ed1b7f5ef13fd4571b53b5ebe29c57c9",
+          "ID": "bbfdeefcbe2f",
+          "MemPerc": "7.92%",
+          "MemUsage": "40.54MiB / 512MiB",
+          "Name": "performance-evaluator-demo-1",
+          "NetIO": "90.5kB / 119kB",
+          "PIDs": "2"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "2.69%",
+          "Container": "6ab75f37a220a643a8ef54e67862c0d1d290b6d9510da8899813adb2ca5a3aaf",
+          "ID": "6ab75f37a220",
+          "MemPerc": "4.19%",
+          "MemUsage": "5.359MiB / 128MiB",
+          "Name": "performance-evaluator-frontend-1",
+          "NetIO": "198kB / 221kB",
+          "PIDs": "6"
+        }
+      ],
+      "k6_processes": []
+    },
+    {
+      "stage": "fixed-load",
+      "elapsed_s": 61.072,
+      "containers": [
+        {
+          "BlockIO": "0B / 1.29MB",
+          "CPUPerc": "1.62%",
+          "Container": "2235cc4019c12a456ae694a078e74bed3b4635c175468b0e1e313710c91169b0",
+          "ID": "2235cc4019c1",
+          "MemPerc": "5.71%",
+          "MemUsage": "87.68MiB / 1.5GiB",
+          "Name": "performance-evaluator-backend-1",
+          "NetIO": "102kB / 130kB",
+          "PIDs": "16"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.37%",
+          "Container": "bbfdeefcbe2f939e114f03ef77bd54b2ed1b7f5ef13fd4571b53b5ebe29c57c9",
+          "ID": "bbfdeefcbe2f",
+          "MemPerc": "7.96%",
+          "MemUsage": "40.76MiB / 512MiB",
+          "Name": "performance-evaluator-demo-1",
+          "NetIO": "102kB / 130kB",
+          "PIDs": "2"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.17%",
+          "Container": "6ab75f37a220a643a8ef54e67862c0d1d290b6d9510da8899813adb2ca5a3aaf",
+          "ID": "6ab75f37a220",
+          "MemPerc": "4.39%",
+          "MemUsage": "5.621MiB / 128MiB",
+          "Name": "performance-evaluator-frontend-1",
+          "NetIO": "215kB / 242kB",
+          "PIDs": "6"
+        }
+      ],
+      "k6_processes": []
+    },
+    {
+      "stage": "fixed-load",
+      "elapsed_s": 65.796,
+      "containers": [
+        {
+          "BlockIO": "0B / 1.37MB",
+          "CPUPerc": "1.86%",
+          "Container": "2235cc4019c12a456ae694a078e74bed3b4635c175468b0e1e313710c91169b0",
+          "ID": "2235cc4019c1",
+          "MemPerc": "5.69%",
+          "MemUsage": "87.37MiB / 1.5GiB",
+          "Name": "performance-evaluator-backend-1",
+          "NetIO": "116kB / 143kB",
+          "PIDs": "16"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "27.62%",
+          "Container": "bbfdeefcbe2f939e114f03ef77bd54b2ed1b7f5ef13fd4571b53b5ebe29c57c9",
+          "ID": "bbfdeefcbe2f",
+          "MemPerc": "7.87%",
+          "MemUsage": "40.32MiB / 512MiB",
+          "Name": "performance-evaluator-demo-1",
+          "NetIO": "116kB / 143kB",
+          "PIDs": "2"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.18%",
+          "Container": "6ab75f37a220a643a8ef54e67862c0d1d290b6d9510da8899813adb2ca5a3aaf",
+          "ID": "6ab75f37a220",
+          "MemPerc": "4.43%",
+          "MemUsage": "5.672MiB / 128MiB",
+          "Name": "performance-evaluator-frontend-1",
+          "NetIO": "238kB / 268kB",
+          "PIDs": "6"
+        }
+      ],
+      "k6_processes": []
+    },
+    {
+      "stage": "fixed-load",
+      "elapsed_s": 70.523,
+      "containers": [
+        {
+          "BlockIO": "0B / 1.38MB",
+          "CPUPerc": "1.98%",
+          "Container": "2235cc4019c12a456ae694a078e74bed3b4635c175468b0e1e313710c91169b0",
+          "ID": "2235cc4019c1",
+          "MemPerc": "5.75%",
+          "MemUsage": "88.28MiB / 1.5GiB",
+          "Name": "performance-evaluator-backend-1",
+          "NetIO": "128kB / 154kB",
+          "PIDs": "16"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "9.62%",
+          "Container": "bbfdeefcbe2f939e114f03ef77bd54b2ed1b7f5ef13fd4571b53b5ebe29c57c9",
+          "ID": "bbfdeefcbe2f",
+          "MemPerc": "9.81%",
+          "MemUsage": "50.23MiB / 512MiB",
+          "Name": "performance-evaluator-demo-1",
+          "NetIO": "128kB / 154kB",
+          "PIDs": "3"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.11%",
+          "Container": "6ab75f37a220a643a8ef54e67862c0d1d290b6d9510da8899813adb2ca5a3aaf",
+          "ID": "6ab75f37a220",
+          "MemPerc": "4.46%",
+          "MemUsage": "5.703MiB / 128MiB",
+          "Name": "performance-evaluator-frontend-1",
+          "NetIO": "259kB / 293kB",
+          "PIDs": "6"
+        }
+      ],
+      "k6_processes": []
+    },
+    {
+      "stage": "fixed-load",
+      "elapsed_s": 75.253,
+      "containers": [
+        {
+          "BlockIO": "0B / 1.47MB",
+          "CPUPerc": "15.25%",
+          "Container": "2235cc4019c12a456ae694a078e74bed3b4635c175468b0e1e313710c91169b0",
+          "ID": "2235cc4019c1",
+          "MemPerc": "5.73%",
+          "MemUsage": "88.03MiB / 1.5GiB",
+          "Name": "performance-evaluator-backend-1",
+          "NetIO": "138kB / 164kB",
+          "PIDs": "17"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.39%",
+          "Container": "bbfdeefcbe2f939e114f03ef77bd54b2ed1b7f5ef13fd4571b53b5ebe29c57c9",
+          "ID": "bbfdeefcbe2f",
+          "MemPerc": "7.88%",
+          "MemUsage": "40.37MiB / 512MiB",
+          "Name": "performance-evaluator-demo-1",
+          "NetIO": "140kB / 166kB",
+          "PIDs": "2"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.13%",
+          "Container": "6ab75f37a220a643a8ef54e67862c0d1d290b6d9510da8899813adb2ca5a3aaf",
+          "ID": "6ab75f37a220",
+          "MemPerc": "4.47%",
+          "MemUsage": "5.723MiB / 128MiB",
+          "Name": "performance-evaluator-frontend-1",
+          "NetIO": "286kB / 325kB",
+          "PIDs": "6"
+        }
+      ],
+      "k6_processes": []
+    },
+    {
+      "stage": "fixed-load",
+      "elapsed_s": 79.979,
+      "containers": [
+        {
+          "BlockIO": "0B / 1.5MB",
+          "CPUPerc": "2.44%",
+          "Container": "2235cc4019c12a456ae694a078e74bed3b4635c175468b0e1e313710c91169b0",
+          "ID": "2235cc4019c1",
+          "MemPerc": "5.81%",
+          "MemUsage": "89.18MiB / 1.5GiB",
+          "Name": "performance-evaluator-backend-1",
+          "NetIO": "153kB / 177kB",
+          "PIDs": "17"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.44%",
+          "Container": "bbfdeefcbe2f939e114f03ef77bd54b2ed1b7f5ef13fd4571b53b5ebe29c57c9",
+          "ID": "bbfdeefcbe2f",
+          "MemPerc": "8.00%",
+          "MemUsage": "40.95MiB / 512MiB",
+          "Name": "performance-evaluator-demo-1",
+          "NetIO": "153kB / 177kB",
+          "PIDs": "2"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.18%",
+          "Container": "6ab75f37a220a643a8ef54e67862c0d1d290b6d9510da8899813adb2ca5a3aaf",
+          "ID": "6ab75f37a220",
+          "MemPerc": "4.43%",
+          "MemUsage": "5.676MiB / 128MiB",
+          "Name": "performance-evaluator-frontend-1",
+          "NetIO": "304kB / 346kB",
+          "PIDs": "6"
+        }
+      ],
+      "k6_processes": []
+    },
+    {
+      "stage": "fixed-load",
+      "elapsed_s": 84.716,
+      "containers": [
+        {
+          "BlockIO": "0B / 1.58MB",
+          "CPUPerc": "14.68%",
+          "Container": "2235cc4019c12a456ae694a078e74bed3b4635c175468b0e1e313710c91169b0",
+          "ID": "2235cc4019c1",
+          "MemPerc": "5.73%",
+          "MemUsage": "87.94MiB / 1.5GiB",
+          "Name": "performance-evaluator-backend-1",
+          "NetIO": "166kB / 189kB",
+          "PIDs": "15"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.48%",
+          "Container": "bbfdeefcbe2f939e114f03ef77bd54b2ed1b7f5ef13fd4571b53b5ebe29c57c9",
+          "ID": "bbfdeefcbe2f",
+          "MemPerc": "7.90%",
+          "MemUsage": "40.46MiB / 512MiB",
+          "Name": "performance-evaluator-demo-1",
+          "NetIO": "166kB / 189kB",
+          "PIDs": "2"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.13%",
+          "Container": "6ab75f37a220a643a8ef54e67862c0d1d290b6d9510da8899813adb2ca5a3aaf",
+          "ID": "6ab75f37a220",
+          "MemPerc": "4.49%",
+          "MemUsage": "5.75MiB / 128MiB",
+          "Name": "performance-evaluator-frontend-1",
+          "NetIO": "325kB / 370kB",
+          "PIDs": "6"
+        }
+      ],
+      "k6_processes": []
+    },
+    {
+      "stage": "fixed-load",
+      "elapsed_s": 89.446,
+      "containers": [
+        {
+          "BlockIO": "0B / 1.61MB",
+          "CPUPerc": "2.19%",
+          "Container": "2235cc4019c12a456ae694a078e74bed3b4635c175468b0e1e313710c91169b0",
+          "ID": "2235cc4019c1",
+          "MemPerc": "5.78%",
+          "MemUsage": "88.76MiB / 1.5GiB",
+          "Name": "performance-evaluator-backend-1",
+          "NetIO": "177kB / 200kB",
+          "PIDs": "15"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.48%",
+          "Container": "bbfdeefcbe2f939e114f03ef77bd54b2ed1b7f5ef13fd4571b53b5ebe29c57c9",
+          "ID": "bbfdeefcbe2f",
+          "MemPerc": "7.93%",
+          "MemUsage": "40.62MiB / 512MiB",
+          "Name": "performance-evaluator-demo-1",
+          "NetIO": "177kB / 200kB",
+          "PIDs": "2"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.17%",
+          "Container": "6ab75f37a220a643a8ef54e67862c0d1d290b6d9510da8899813adb2ca5a3aaf",
+          "ID": "6ab75f37a220",
+          "MemPerc": "4.43%",
+          "MemUsage": "5.668MiB / 128MiB",
+          "Name": "performance-evaluator-frontend-1",
+          "NetIO": "349kB / 398kB",
+          "PIDs": "6"
+        }
+      ],
+      "k6_processes": []
+    },
+    {
+      "stage": "fixed-load",
+      "elapsed_s": 94.179,
+      "containers": [
+        {
+          "BlockIO": "0B / 1.61MB",
+          "CPUPerc": "2.44%",
+          "Container": "2235cc4019c12a456ae694a078e74bed3b4635c175468b0e1e313710c91169b0",
+          "ID": "2235cc4019c1",
+          "MemPerc": "5.79%",
+          "MemUsage": "89MiB / 1.5GiB",
+          "Name": "performance-evaluator-backend-1",
+          "NetIO": "190kB / 212kB",
+          "PIDs": "14"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.40%",
+          "Container": "bbfdeefcbe2f939e114f03ef77bd54b2ed1b7f5ef13fd4571b53b5ebe29c57c9",
+          "ID": "bbfdeefcbe2f",
+          "MemPerc": "7.93%",
+          "MemUsage": "40.61MiB / 512MiB",
+          "Name": "performance-evaluator-demo-1",
+          "NetIO": "190kB / 212kB",
+          "PIDs": "2"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.17%",
+          "Container": "6ab75f37a220a643a8ef54e67862c0d1d290b6d9510da8899813adb2ca5a3aaf",
+          "ID": "6ab75f37a220",
+          "MemPerc": "4.27%",
+          "MemUsage": "5.469MiB / 128MiB",
+          "Name": "performance-evaluator-frontend-1",
+          "NetIO": "370kB / 423kB",
+          "PIDs": "6"
+        }
+      ],
+      "k6_processes": []
+    },
+    {
+      "stage": "adaptive-campaign",
+      "elapsed_s": 98.94,
+      "containers": [
+        {
+          "BlockIO": "0B / 2.14MB",
+          "CPUPerc": "17.65%",
+          "Container": "2235cc4019c12a456ae694a078e74bed3b4635c175468b0e1e313710c91169b0",
+          "ID": "2235cc4019c1",
+          "MemPerc": "5.81%",
+          "MemUsage": "89.28MiB / 1.5GiB",
+          "Name": "performance-evaluator-backend-1",
+          "NetIO": "203kB / 233kB",
+          "PIDs": "13"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "28.12%",
+          "Container": "bbfdeefcbe2f939e114f03ef77bd54b2ed1b7f5ef13fd4571b53b5ebe29c57c9",
+          "ID": "bbfdeefcbe2f",
+          "MemPerc": "7.93%",
+          "MemUsage": "40.6MiB / 512MiB",
+          "Name": "performance-evaluator-demo-1",
+          "NetIO": "203kB / 233kB",
+          "PIDs": "2"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.08%",
+          "Container": "6ab75f37a220a643a8ef54e67862c0d1d290b6d9510da8899813adb2ca5a3aaf",
+          "ID": "6ab75f37a220",
+          "MemPerc": "4.17%",
+          "MemUsage": "5.332MiB / 128MiB",
+          "Name": "performance-evaluator-frontend-1",
+          "NetIO": "402kB / 459kB",
+          "PIDs": "6"
+        }
+      ],
+      "k6_processes": []
+    },
+    {
+      "stage": "adaptive-campaign",
+      "elapsed_s": 103.665,
+      "containers": [
+        {
+          "BlockIO": "0B / 2.46MB",
+          "CPUPerc": "13.14%",
+          "Container": "2235cc4019c12a456ae694a078e74bed3b4635c175468b0e1e313710c91169b0",
+          "ID": "2235cc4019c1",
+          "MemPerc": "5.84%",
+          "MemUsage": "89.78MiB / 1.5GiB",
+          "Name": "performance-evaluator-backend-1",
+          "NetIO": "216kB / 265kB",
+          "PIDs": "13"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "15.66%",
+          "Container": "bbfdeefcbe2f939e114f03ef77bd54b2ed1b7f5ef13fd4571b53b5ebe29c57c9",
+          "ID": "bbfdeefcbe2f",
+          "MemPerc": "9.99%",
+          "MemUsage": "51.17MiB / 512MiB",
+          "Name": "performance-evaluator-demo-1",
+          "NetIO": "216kB / 265kB",
+          "PIDs": "3"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.35%",
+          "Container": "6ab75f37a220a643a8ef54e67862c0d1d290b6d9510da8899813adb2ca5a3aaf",
+          "ID": "6ab75f37a220",
+          "MemPerc": "4.37%",
+          "MemUsage": "5.59MiB / 128MiB",
+          "Name": "performance-evaluator-frontend-1",
+          "NetIO": "440kB / 501kB",
+          "PIDs": "6"
+        }
+      ],
+      "k6_processes": []
+    },
+    {
+      "stage": "adaptive-campaign",
+      "elapsed_s": 108.393,
+      "containers": [
+        {
+          "BlockIO": "0B / 2.49MB",
+          "CPUPerc": "2.72%",
+          "Container": "2235cc4019c12a456ae694a078e74bed3b4635c175468b0e1e313710c91169b0",
+          "ID": "2235cc4019c1",
+          "MemPerc": "5.88%",
+          "MemUsage": "90.26MiB / 1.5GiB",
+          "Name": "performance-evaluator-backend-1",
+          "NetIO": "226kB / 290kB",
+          "PIDs": "13"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.42%",
+          "Container": "bbfdeefcbe2f939e114f03ef77bd54b2ed1b7f5ef13fd4571b53b5ebe29c57c9",
+          "ID": "bbfdeefcbe2f",
+          "MemPerc": "7.98%",
+          "MemUsage": "40.86MiB / 512MiB",
+          "Name": "performance-evaluator-demo-1",
+          "NetIO": "228kB / 296kB",
+          "PIDs": "2"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.18%",
+          "Container": "6ab75f37a220a643a8ef54e67862c0d1d290b6d9510da8899813adb2ca5a3aaf",
+          "ID": "6ab75f37a220",
+          "MemPerc": "4.31%",
+          "MemUsage": "5.512MiB / 128MiB",
+          "Name": "performance-evaluator-frontend-1",
+          "NetIO": "483kB / 548kB",
+          "PIDs": "6"
+        }
+      ],
+      "k6_processes": []
+    },
+    {
+      "stage": "adaptive-campaign",
+      "elapsed_s": 113.144,
+      "containers": [
+        {
+          "BlockIO": "0B / 2.74MB",
+          "CPUPerc": "49.67%",
+          "Container": "2235cc4019c12a456ae694a078e74bed3b4635c175468b0e1e313710c91169b0",
+          "ID": "2235cc4019c1",
+          "MemPerc": "5.86%",
+          "MemUsage": "90.07MiB / 1.5GiB",
+          "Name": "performance-evaluator-backend-1",
+          "NetIO": "243kB / 325kB",
+          "PIDs": "13"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.39%",
+          "Container": "bbfdeefcbe2f939e114f03ef77bd54b2ed1b7f5ef13fd4571b53b5ebe29c57c9",
+          "ID": "bbfdeefcbe2f",
+          "MemPerc": "7.96%",
+          "MemUsage": "40.76MiB / 512MiB",
+          "Name": "performance-evaluator-demo-1",
+          "NetIO": "238kB / 321kB",
+          "PIDs": "2"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.27%",
+          "Container": "6ab75f37a220a643a8ef54e67862c0d1d290b6d9510da8899813adb2ca5a3aaf",
+          "ID": "6ab75f37a220",
+          "MemPerc": "4.52%",
+          "MemUsage": "5.785MiB / 128MiB",
+          "Name": "performance-evaluator-frontend-1",
+          "NetIO": "534kB / 604kB",
+          "PIDs": "6"
+        }
+      ],
+      "k6_processes": []
+    },
+    {
+      "stage": "extended-fixed-load",
+      "elapsed_s": 117.888,
+      "containers": [
+        {
+          "BlockIO": "0B / 2.76MB",
+          "CPUPerc": "3.14%",
+          "Container": "2235cc4019c12a456ae694a078e74bed3b4635c175468b0e1e313710c91169b0",
+          "ID": "2235cc4019c1",
+          "MemPerc": "5.91%",
+          "MemUsage": "90.71MiB / 1.5GiB",
+          "Name": "performance-evaluator-backend-1",
+          "NetIO": "255kB / 337kB",
+          "PIDs": "13"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "1.07%",
+          "Container": "bbfdeefcbe2f939e114f03ef77bd54b2ed1b7f5ef13fd4571b53b5ebe29c57c9",
+          "ID": "bbfdeefcbe2f",
+          "MemPerc": "8.03%",
+          "MemUsage": "41.1MiB / 512MiB",
+          "Name": "performance-evaluator-demo-1",
+          "NetIO": "255kB / 337kB",
+          "PIDs": "2"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "2.72%",
+          "Container": "6ab75f37a220a643a8ef54e67862c0d1d290b6d9510da8899813adb2ca5a3aaf",
+          "ID": "6ab75f37a220",
+          "MemPerc": "4.05%",
+          "MemUsage": "5.18MiB / 128MiB",
+          "Name": "performance-evaluator-frontend-1",
+          "NetIO": "550kB / 623kB",
+          "PIDs": "6"
+        }
+      ],
+      "k6_processes": []
+    },
+    {
+      "stage": "extended-fixed-load",
+      "elapsed_s": 122.627,
+      "containers": [
+        {
+          "BlockIO": "0B / 2.76MB",
+          "CPUPerc": "2.86%",
+          "Container": "2235cc4019c12a456ae694a078e74bed3b4635c175468b0e1e313710c91169b0",
+          "ID": "2235cc4019c1",
+          "MemPerc": "5.92%",
+          "MemUsage": "91.01MiB / 1.5GiB",
+          "Name": "performance-evaluator-backend-1",
+          "NetIO": "265kB / 346kB",
+          "PIDs": "13"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "1.02%",
+          "Container": "bbfdeefcbe2f939e114f03ef77bd54b2ed1b7f5ef13fd4571b53b5ebe29c57c9",
+          "ID": "bbfdeefcbe2f",
+          "MemPerc": "7.97%",
+          "MemUsage": "40.79MiB / 512MiB",
+          "Name": "performance-evaluator-demo-1",
+          "NetIO": "267kB / 348kB",
+          "PIDs": "2"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.13%",
+          "Container": "6ab75f37a220a643a8ef54e67862c0d1d290b6d9510da8899813adb2ca5a3aaf",
+          "ID": "6ab75f37a220",
+          "MemPerc": "4.45%",
+          "MemUsage": "5.699MiB / 128MiB",
+          "Name": "performance-evaluator-frontend-1",
+          "NetIO": "576kB / 654kB",
+          "PIDs": "6"
+        }
+      ],
+      "k6_processes": []
+    },
+    {
+      "stage": "extended-fixed-load",
+      "elapsed_s": 127.397,
+      "containers": [
+        {
+          "BlockIO": "0B / 2.76MB",
+          "CPUPerc": "2.74%",
+          "Container": "2235cc4019c12a456ae694a078e74bed3b4635c175468b0e1e313710c91169b0",
+          "ID": "2235cc4019c1",
+          "MemPerc": "5.96%",
+          "MemUsage": "91.59MiB / 1.5GiB",
+          "Name": "performance-evaluator-backend-1",
+          "NetIO": "277kB / 357kB",
+          "PIDs": "13"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "1.06%",
+          "Container": "bbfdeefcbe2f939e114f03ef77bd54b2ed1b7f5ef13fd4571b53b5ebe29c57c9",
+          "ID": "bbfdeefcbe2f",
+          "MemPerc": "7.91%",
+          "MemUsage": "40.52MiB / 512MiB",
+          "Name": "performance-evaluator-demo-1",
+          "NetIO": "280kB / 359kB",
+          "PIDs": "2"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.17%",
+          "Container": "6ab75f37a220a643a8ef54e67862c0d1d290b6d9510da8899813adb2ca5a3aaf",
+          "ID": "6ab75f37a220",
+          "MemPerc": "4.39%",
+          "MemUsage": "5.621MiB / 128MiB",
+          "Name": "performance-evaluator-frontend-1",
+          "NetIO": "599kB / 680kB",
+          "PIDs": "6"
+        }
+      ],
+      "k6_processes": []
+    },
+    {
+      "stage": "adaptive-campaign",
+      "elapsed_s": 132.134,
+      "containers": [
+        {
+          "BlockIO": "0B / 3.24MB",
+          "CPUPerc": "18.11%",
+          "Container": "2235cc4019c12a456ae694a078e74bed3b4635c175468b0e1e313710c91169b0",
+          "ID": "2235cc4019c1",
+          "MemPerc": "5.91%",
+          "MemUsage": "90.83MiB / 1.5GiB",
+          "Name": "performance-evaluator-backend-1",
+          "NetIO": "297kB / 400kB",
+          "PIDs": "13"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "19.57%",
+          "Container": "bbfdeefcbe2f939e114f03ef77bd54b2ed1b7f5ef13fd4571b53b5ebe29c57c9",
+          "ID": "bbfdeefcbe2f",
+          "MemPerc": "7.92%",
+          "MemUsage": "40.55MiB / 512MiB",
+          "Name": "performance-evaluator-demo-1",
+          "NetIO": "297kB / 400kB",
+          "PIDs": "2"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.19%",
+          "Container": "6ab75f37a220a643a8ef54e67862c0d1d290b6d9510da8899813adb2ca5a3aaf",
+          "ID": "6ab75f37a220",
+          "MemPerc": "4.47%",
+          "MemUsage": "5.727MiB / 128MiB",
+          "Name": "performance-evaluator-frontend-1",
+          "NetIO": "644kB / 729kB",
+          "PIDs": "6"
+        }
+      ],
+      "k6_processes": []
+    },
+    {
+      "stage": "adaptive-campaign",
+      "elapsed_s": 136.879,
+      "containers": [
+        {
+          "BlockIO": "0B / 3.55MB",
+          "CPUPerc": "12.68%",
+          "Container": "2235cc4019c12a456ae694a078e74bed3b4635c175468b0e1e313710c91169b0",
+          "ID": "2235cc4019c1",
+          "MemPerc": "5.88%",
+          "MemUsage": "90.39MiB / 1.5GiB",
+          "Name": "performance-evaluator-backend-1",
+          "NetIO": "309kB / 423kB",
+          "PIDs": "13"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "20.69%",
+          "Container": "bbfdeefcbe2f939e114f03ef77bd54b2ed1b7f5ef13fd4571b53b5ebe29c57c9",
+          "ID": "bbfdeefcbe2f",
+          "MemPerc": "10.11%",
+          "MemUsage": "51.74MiB / 512MiB",
+          "Name": "performance-evaluator-demo-1",
+          "NetIO": "312kB / 426kB",
+          "PIDs": "3"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "2.71%",
+          "Container": "6ab75f37a220a643a8ef54e67862c0d1d290b6d9510da8899813adb2ca5a3aaf",
+          "ID": "6ab75f37a220",
+          "MemPerc": "4.21%",
+          "MemUsage": "5.387MiB / 128MiB",
+          "Name": "performance-evaluator-frontend-1",
+          "NetIO": "693kB / 783kB",
+          "PIDs": "6"
+        }
+      ],
+      "k6_processes": []
+    },
+    {
+      "stage": "fixed-load",
+      "elapsed_s": 141.607,
+      "containers": [
+        {
+          "BlockIO": "0B / 3.6MB",
+          "CPUPerc": "27.18%",
+          "Container": "2235cc4019c12a456ae694a078e74bed3b4635c175468b0e1e313710c91169b0",
+          "ID": "2235cc4019c1",
+          "MemPerc": "6.04%",
+          "MemUsage": "92.7MiB / 1.5GiB",
+          "Name": "performance-evaluator-backend-1",
+          "NetIO": "324kB / 445kB",
+          "PIDs": "5"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.17%",
+          "Container": "bbfdeefcbe2f939e114f03ef77bd54b2ed1b7f5ef13fd4571b53b5ebe29c57c9",
+          "ID": "bbfdeefcbe2f",
+          "MemPerc": "7.88%",
+          "MemUsage": "40.36MiB / 512MiB",
+          "Name": "performance-evaluator-demo-1",
+          "NetIO": "324kB / 445kB",
+          "PIDs": "2"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.18%",
+          "Container": "6ab75f37a220a643a8ef54e67862c0d1d290b6d9510da8899813adb2ca5a3aaf",
+          "ID": "6ab75f37a220",
+          "MemPerc": "4.35%",
+          "MemUsage": "5.562MiB / 128MiB",
+          "Name": "performance-evaluator-frontend-1",
+          "NetIO": "710kB / 803kB",
+          "PIDs": "6"
+        }
+      ],
+      "k6_processes": []
+    },
+    {
+      "stage": "recovery",
+      "elapsed_s": 146.353,
+      "containers": [
+        {
+          "BlockIO": "0B / 16.4kB",
+          "CPUPerc": "6.34%",
+          "Container": "2235cc4019c12a456ae694a078e74bed3b4635c175468b0e1e313710c91169b0",
+          "ID": "2235cc4019c1",
+          "MemPerc": "4.53%",
+          "MemUsage": "69.57MiB / 1.5GiB",
+          "Name": "performance-evaluator-backend-1",
+          "NetIO": "331kB / 461kB",
+          "PIDs": "3"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.14%",
+          "Container": "bbfdeefcbe2f939e114f03ef77bd54b2ed1b7f5ef13fd4571b53b5ebe29c57c9",
+          "ID": "bbfdeefcbe2f",
+          "MemPerc": "7.83%",
+          "MemUsage": "40.11MiB / 512MiB",
+          "Name": "performance-evaluator-demo-1",
+          "NetIO": "331kB / 461kB",
+          "PIDs": "2"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.04%",
+          "Container": "6ab75f37a220a643a8ef54e67862c0d1d290b6d9510da8899813adb2ca5a3aaf",
+          "ID": "6ab75f37a220",
+          "MemPerc": "4.49%",
+          "MemUsage": "5.742MiB / 128MiB",
+          "Name": "performance-evaluator-frontend-1",
+          "NetIO": "730kB / 825kB",
+          "PIDs": "6"
+        }
+      ],
+      "k6_processes": []
+    },
+    {
+      "stage": "recovery",
+      "elapsed_s": 151.108,
+      "containers": [
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.14%",
+          "Container": "bbfdeefcbe2f939e114f03ef77bd54b2ed1b7f5ef13fd4571b53b5ebe29c57c9",
+          "ID": "bbfdeefcbe2f",
+          "MemPerc": "7.83%",
+          "MemUsage": "40.11MiB / 512MiB",
+          "Name": "performance-evaluator-demo-1",
+          "NetIO": "338kB / 517kB",
+          "PIDs": "2"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.00%",
+          "Container": "6ab75f37a220a643a8ef54e67862c0d1d290b6d9510da8899813adb2ca5a3aaf",
+          "ID": "6ab75f37a220",
+          "MemPerc": "3.90%",
+          "MemUsage": "4.988MiB / 128MiB",
+          "Name": "performance-evaluator-frontend-1",
+          "NetIO": "808kB / 906kB",
+          "PIDs": "6"
+        }
+      ],
+      "k6_processes": []
+    },
+    {
+      "stage": "recovery",
+      "elapsed_s": 154.887,
+      "containers": [
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.15%",
+          "Container": "2235cc4019c12a456ae694a078e74bed3b4635c175468b0e1e313710c91169b0",
+          "ID": "2235cc4019c1",
+          "MemPerc": "4.40%",
+          "MemUsage": "67.59MiB / 1.5GiB",
+          "Name": "performance-evaluator-backend-1",
+          "NetIO": "339kB / 517kB",
+          "PIDs": "3"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.15%",
+          "Container": "bbfdeefcbe2f939e114f03ef77bd54b2ed1b7f5ef13fd4571b53b5ebe29c57c9",
+          "ID": "bbfdeefcbe2f",
+          "MemPerc": "7.90%",
+          "MemUsage": "40.46MiB / 512MiB",
+          "Name": "performance-evaluator-demo-1",
+          "NetIO": "339kB / 517kB",
+          "PIDs": "2"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.00%",
+          "Container": "6ab75f37a220a643a8ef54e67862c0d1d290b6d9510da8899813adb2ca5a3aaf",
+          "ID": "6ab75f37a220",
+          "MemPerc": "4.47%",
+          "MemUsage": "5.723MiB / 128MiB",
+          "Name": "performance-evaluator-frontend-1",
+          "NetIO": "810kB / 909kB",
+          "PIDs": "6"
+        }
+      ],
+      "k6_processes": []
+    }
+  ],
+  "sampling_errors": [],
+  "startup_s": 18.131,
+  "volume_bytes_before": {
+    "/data": 102400,
+    "/artifacts": 0
+  },
+  "images": [
+    {
+      "id": "sha256:23da5a160d833cd6e9a91f29f9119d76abe0bf33e01c70b192a3d13aae22a6a9",
+      "size_bytes": 242392930,
+      "tags": [
+        "performance-evaluator-backend:local"
+      ]
+    },
+    {
+      "id": "sha256:4706b50935ef1fbde652f52624933780b1d305c3f95d0d6ff53babd385081645",
+      "size_bytes": 60623283,
+      "tags": [
+        "performance-evaluator-frontend:local"
+      ]
+    },
+    {
+      "id": "sha256:93b93954c072366b9bba2632a50af7a55ee8de8aea19fd3cf843aef787a169cc",
+      "size_bytes": 152475305,
+      "tags": [
+        "performance-evaluator-demo:local"
+      ]
+    }
+  ],
+  "verification_exit_code": 0,
+  "volume_bytes_after": {
+    "/data": 147456,
+    "/artifacts": 263034
+  },
+  "shutdown_exit_code": 0,
+  "shutdown_s": 0.638
+}
