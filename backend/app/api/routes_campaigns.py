@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_db
 from app.schemas.campaign import ApprovalRequest, CampaignConfig, POLICY
 from app.schemas.comparison import RunId
+from app.services import artifact_storage
 from app.services import campaign_service as service
 from app.services.campaign_policy import decide
 from app.services.k6_engine.endpoint_resolver import resolve_selected_endpoints, ResolutionError
@@ -123,6 +124,10 @@ def start(campaign_id: RunId, tasks: BackgroundTasks, db: Session = Depends(get_
         ))
         if active:
             error(429, "CAMPAIGN_QUEUE_FULL")
+        try:
+            artifact_storage.require_capacity()
+        except artifact_storage.ArtifactStorageError:
+            error(507, "ARTIFACT_STORAGE_UNAVAILABLE")
         now, owner = time(), repository.new_id()
         result = db.execute(update(CampaignRecord).where(
             CampaignRecord.id == campaign_id, CampaignRecord.state == "APPROVED",

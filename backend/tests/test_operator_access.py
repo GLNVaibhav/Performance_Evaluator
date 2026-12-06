@@ -116,6 +116,24 @@ def test_rejects_second_worker(operator_client):
             pass
 
 
+def test_quota_rejection_preserves_approval_for_retry(operator_client, monkeypatch):
+    from app.services import artifact_storage
+
+    client, headers = operator_client
+    body = workload()
+    approval = client.post("/api/v1/runs/approvals", headers=headers, json=body)
+    assert approval.status_code == 201
+    approval_id = approval.json()["approval_id"]
+    monkeypatch.setattr(artifact_storage, "MAX_BYTES", 0)
+    response = client.post("/api/v1/runs", headers=headers, json={**body, "approval_id": approval_id})
+    assert response.status_code == 507
+    assert response.json()["detail"]["code"] == "ARTIFACT_STORAGE_UNAVAILABLE"
+    with SessionLocal() as db:
+        assert db.get(RunApprovalRecord, approval_id).run_id is None
+    assert client.get("/api/v1/runs/artifact-storage").status_code == 401
+    assert client.get("/api/v1/runs/artifact-storage", headers=headers).json()["max_bytes"] == 0
+
+
 def test_artifact_authentication_and_allowlist(operator_client, monkeypatch, tmp_path):
     from app.api import routes_runs
     from app.storage import repository

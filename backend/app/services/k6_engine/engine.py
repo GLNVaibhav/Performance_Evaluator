@@ -21,6 +21,7 @@ from pathlib import Path
 from app.core.config import K6_BINARY, K6_EXECUTION_TIMEOUT_S
 from app.schemas.test_plan import TargetConfig, TestPlan
 from app.schemas.test_result import EngineExecutionOutcome
+from app.services.artifact_storage import MAX_SCRIPT_BYTES
 from app.services.execution_admission import enrolled_run, probe_bounds
 from app.services.auth_headers import build_auth_env, build_auth_headers
 from app.services.k6_engine.comparison_evidence import record_evidence
@@ -89,7 +90,13 @@ class RealK6PerformanceEngine:
             )
 
         script_path = artifact_directory / "script.js"
-        script_path.write_text(script)
+        script_bytes = script.encode("utf-8")
+        if (bounds or enrolled) and len(script_bytes) > MAX_SCRIPT_BYTES:
+            return EngineExecutionOutcome(
+                exit_code=-1, summary_exists=False, started_at=started_at,
+                finished_at=datetime.now(timezone.utc), error_message="Rendered script exceeds artifact size budget",
+            )
+        script_path.write_bytes(script_bytes)
 
         wall_start = time.monotonic()
         timeout = K6_EXECUTION_TIMEOUT_S

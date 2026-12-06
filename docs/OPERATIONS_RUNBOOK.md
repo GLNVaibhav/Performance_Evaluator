@@ -129,3 +129,19 @@ automatically resume interrupted k6 jobs.
   measurements required for comparisons or provenance.
 - Public ingress, arbitrary internet targets, multi-tenant access, live AI
   providers, and production workload execution are outside this deployment.
+
+## Phase 6 artifact operations
+
+Read authenticated `GET /api/v1/runs/artifact-storage` for logical usage, quota,
+free disk space, reserve and minimum free space. HTTP 507 leaves an unused
+individual approval available for retry until expiry. A campaign that loses
+capacity between candidates terminates with an execution error and preserves
+prior results. Inspect incomplete artifacts while the worker is stopped.
+
+Back up SQLite and raw evidence together before any operator cleanup. Use an
+offline snapshot and confirm the restored evidence hashes. Move only reviewed,
+terminal run directories to external archival storage. The application retains
+the measurement row and treats archived raw evidence as unavailable in place.
+The service does not automatically delete artifacts.
+
+[Resource benchmarks](RESOURCE_BENCHMARKS.md) and [container security audit](CONTAINER_SECURITY_AUDIT.md) describe measurement and scanning.

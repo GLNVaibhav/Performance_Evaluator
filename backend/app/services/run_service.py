@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.core.config import ARTIFACTS_DIR, DEMO_PLANS_DIR
 from app.schemas.run import RunCreateRequest
 from app.schemas.test_plan import TargetConfig, TestPlan
-from app.services import execution_admission, target_context_store
+from app.services import artifact_storage, execution_admission, target_context_store
 from app.services.performance_engine import PerformanceEngine
 from app.services.secret_redaction import redact_secrets
 from app.services.target_auth_secrets import auth_secret_values
@@ -170,6 +170,8 @@ def _execute_run(run_id: str, engine: PerformanceEngine) -> None:
             return
 
         try:
+            if approval is not None or execution_admission.probe_bounds.get() is not None:
+                artifact_storage.require_capacity()
             if approval is not None:
                 validate_enrolled_target(target)
                 validate_workload_limits(plan)
@@ -181,6 +183,9 @@ def _execute_run(run_id: str, engine: PerformanceEngine) -> None:
                 outcome = engine.execute(plan, target, artifact_directory)
             finally:
                 execution_admission.enrolled_run.reset(token)
+        except artifact_storage.ArtifactStorageError as exc:
+            repository.mark_run_execution_error(db, run_id, str(exc))
+            return
         except Exception as exc:  # engine raised -> definite execution failure
             logger.error("execute_run: engine raised for run_id=%s", run_id)
             message = redact_secrets(f"engine raised: {exc}", auth_secret_values(target))

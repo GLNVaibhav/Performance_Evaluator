@@ -218,3 +218,15 @@ the isolated local single-operator package only. Actual utilization and disk
 growth remain unmeasured, the artifact volume has no global quota, and no image
 CVE scan was run. See [Phase 5A report](RECONSTRUCTION_PHASE5A_REPORT.md) and
 [operations runbook](OPERATIONS_RUNBOOK.md) for branch-head evidence.
+
+## Phase 6 operational limits
+
+`PERF_ARTIFACT_MAX_BYTES` defaults to 1 GiB, `PERF_ARTIFACT_MIN_FREE_BYTES`
+defaults to 64 MiB, and admission reserves 12 MiB per potential run. The
+backend rechecks at launch. Configure space separately for database and backup
+volumes. Treat the storage budget as application-level admission. Use a
+filesystem quota for a strict volume-size guarantee.
+
+The disposable container regression workflow measures resource use and
+scans built images locally. Review the resulting evidence before changing
+resource allocations. [Benchmarks](RESOURCE_BENCHMARKS.md) · [Image security audit](CONTAINER_SECURITY_AUDIT.md)

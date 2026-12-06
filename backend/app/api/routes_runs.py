@@ -28,7 +28,7 @@ from app.schemas.test_result import (
     build_failure_localization,
     build_statistics,
 )
-from app.services import run_service
+from app.services import artifact_storage, run_service
 from app.api.routes_analyses import persist_analysis
 from app.schemas.intelligence import AnalysisRequest, AnalysisSnapshot
 from app.services.intelligence import run_registry, snapshot
@@ -122,7 +122,10 @@ def create_run(
     if pending >= 4:
         raise HTTPException(429, "Execution queue is full")
     try:
+        artifact_storage.require_capacity(pending_runs=pending)
         run_record = run_service.create_run(db, request, commit=False, approved_plan=plan)
+    except artifact_storage.ArtifactStorageError as exc:
+        raise HTTPException(507, detail={"code": "ARTIFACT_STORAGE_UNAVAILABLE", "message": str(exc)}) from None
     except run_service.PlanNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
     except WorkloadLimitExceededError as exc:
@@ -174,6 +177,14 @@ def list_runs(limit: int = 20, db: Session = Depends(get_db)) -> List[RunStatusR
         )
         for r in records
     ]
+
+
+@router.get("/artifact-storage")
+def artifact_storage_usage() -> dict[str, int]:
+    try:
+        return artifact_storage.storage_usage()
+    except artifact_storage.ArtifactStorageError as exc:
+        raise HTTPException(507, detail={"code": "ARTIFACT_STORAGE_UNAVAILABLE", "message": str(exc)}) from None
 
 
 @router.get("/{run_id}", response_model=RunStatusResponse)

@@ -28,16 +28,20 @@ jobs:
         run: |
           docker compose config --quiet
           docker compose build --pull
-      - name: Start the isolated deployment
-        run: docker compose up --detach --wait --wait-timeout 180
-      - name: Verify real execution, security controls, persistence and recovery
-        run: python deploy/verify_runtime.py
+      - name: Verify and measure the isolated deployment
+        run: python deploy/measure_runtime.py
+      - name: Scan container images with a pinned local scanner
+        if: ${{ !cancelled() }}
+        run: bash deploy/scan_images.sh
       - name: Preserve sanitized runtime verification output
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: phase5a-container-verification
-          path: deploy/runtime-verification.json
+          name: container-operational-evidence
+          path: |
+            deploy/runtime-verification.json
+            deploy/resource-benchmarks.json
+            deploy/image-scan/
           if-no-files-found: warn
           retention-days: 30
       - name: Stop the local stack and delete CI-only volumes

@@ -13,6 +13,7 @@ from app.core.config import K6_EXECUTION_TIMEOUT_S
 from app.schemas.campaign import FIXTURE, POLICY, CampaignConfig
 from app.schemas.run import RunCreateRequest
 from app.schemas.test_plan import TargetConfig
+from app.services import artifact_storage
 from app.services import execution_admission as admission, run_service, target_context_store
 from app.services.campaign_policy import decide
 from app.services.engine_provider import get_performance_engine
@@ -136,6 +137,11 @@ def _run_campaign(campaign_id, owner, deadline):
             duration = parse_duration_seconds(config.plan.duration)
             if deadline - monotonic() < duration + 6:
                 finish(db, campaign_id, owner, "COMPLETED", "TIME_BUDGET")
+                return
+            try:
+                artifact_storage.require_capacity()
+            except artifact_storage.ArtifactStorageError:
+                finish(db, campaign_id, owner, "EXECUTION_ERROR", "ARTIFACT_STORAGE_UNAVAILABLE")
                 return
             plan = config.plan.model_copy(update={"target_vus": choice.next_vus})
             run = run_service.create_run(db, RunCreateRequest(

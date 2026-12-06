@@ -41,3 +41,6 @@ Thumbs.db
 # Browser test outputs (curated evidence is stored separately)
 test-results/
 playwright-report/
+deploy/resource-benchmarks.json
+deploy/measurement-stage.txt
+deploy/image-scan/

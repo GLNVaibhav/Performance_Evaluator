@@ -326,6 +326,54 @@ def verify_interrupted_run_recovery(plan: dict):
     return {"run_id": run_id, "recovered_status": final["status"], "automatic_resume": False}
 
 
+def mark_stage(label):
+    Path(__file__).with_name("measurement-stage.txt").write_text(label, encoding="utf-8")
+
+
+def verify_storage_admission(plan):
+    status, before, _ = request("GET", f"{API}/runs/artifact-storage")
+    require(status == 200, "storage usage endpoint is unavailable")
+    payload = {"plan": plan, "target": {"base_url": TARGET}}
+    status, approval, _ = request("POST", f"{API}/runs/approvals", payload)
+    require(status == 201, "storage fixture could not obtain approval")
+    fill = ("from pathlib import Path; "
+            "p=Path('/artifacts/.verification-quota-fixture'); "
+            f"f=p.open('xb'); f.truncate({before['max_bytes']}); f.close()")
+    docker_compose("exec", "-T", "backend", "python", "-c", fill)
+    try:
+        status, denied, _ = request("POST", f"{API}/runs", {
+            **payload, "approval_id": approval["approval_id"],
+        })
+        require(status == 507 and denied["detail"]["code"] == "ARTIFACT_STORAGE_UNAVAILABLE",
+                "quota exhaustion did not reject execution")
+    finally:
+        docker_compose("exec", "-T", "backend", "python", "-c",
+                       "from pathlib import Path; Path('/artifacts/.verification-quota-fixture').unlink()")
+    status, after, _ = request("GET", f"{API}/runs/artifact-storage")
+    require(status == 200 and before["used_bytes"] == after["used_bytes"],
+            "quota verification changed retained experiment evidence")
+    return {"status": "PASS", "exhausted_status": 507, "usage_bytes_after_cleanup": after["used_bytes"]}
+
+
+def finish_additional_campaign(config):
+    status, item, _ = request("POST", f"{API}/campaigns", config)
+    require(status == 201, "repeat campaign creation failed")
+    url = f"{API}/campaigns/{item['id']}"
+    status, _, _ = request("POST", url + "/approve", {"digest": item["digest"]})
+    require(status == 200, "repeat campaign approval failed")
+    status, _, _ = request("POST", url + "/start")
+    require(status == 202, "repeat campaign start failed")
+    for _ in range(100):
+        status, item, _ = request("GET", url)
+        require(status == 200, "repeat campaign retrieval failed")
+        if item["state"] != "RUNNING":
+            require(item["state"] == "COMPLETED" and len(item["candidates"]) == 2,
+                    "repeat campaign lacked both measured probes")
+            return item["id"]
+        time.sleep(0.25)
+    raise RuntimeError("Repeat campaign did not finish")
+
+
 def main() -> int:
     if len(TOKEN) != 43:
         raise RuntimeError("Set PERF_OPERATOR_TOKEN to the one-time token printed by configure_operator.py")
@@ -346,6 +394,7 @@ def main() -> int:
     plan = compilation["test_plan"]
     records["checks"]["deterministic_compilation"] = "PASS"
 
+    mark_stage("fixed-load")
     healthy = run_experiment(plan, "normal", duplicate=True)
     require(healthy["result"]["threshold_status"] == "PASS", "healthy fixture did not meet the approved thresholds")
     degraded = run_experiment(plan, "db_latency")
@@ -375,6 +424,8 @@ def main() -> int:
     records["checks"]["unauthorized_target_rejection"] = "PASS"
 
     records["checks"]["resource_admission"] = verify_resource_admission(plan)
+    records["checks"]["artifact_quota"] = verify_storage_admission(plan)
+    mark_stage("adaptive-campaign")
 
     campaign_config = {"target": TARGET, "min_vus": 1, "max_vus": 2, "tolerance": 1,
                        "max_experiments": 2, "time_budget_s": 30,
@@ -431,6 +482,20 @@ def main() -> int:
     records["cancelled_campaign_id"] = cancellation["id"]
     records["checks"]["cancellation"] = "PASS"
 
+    mark_stage("extended-fixed-load")
+    extended = run_experiment({**plan, "duration": "15s"}, "normal")
+    require(extended["result"]["threshold_status"] == "PASS", "extended controlled workload failed")
+    mark_stage("adaptive-campaign")
+    repeated = finish_additional_campaign(campaign_config)
+    mark_stage("fixed-load")
+    repeat_fixed = run_experiment({**plan, "duration": "5s"}, "normal")
+    require(repeat_fixed["result"]["threshold_status"] == "PASS", "repeated fixed workload failed")
+    records["operational_stability"] = {
+        "extended_fixed": extended, "repeat_fixed": repeat_fixed, "repeat_campaign_id": repeated,
+        "sequence_is_continuous_soak": False,
+    }
+
+    mark_stage("recovery")
     controls = verify_docker_controls()
     records["checks"]["subprocess_tree_cleanup"] = "PASS"
     records["checks"]["container_resource_and_network_controls"] = controls
