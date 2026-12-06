@@ -1,0 +1,154 @@
+{
+  "mode": "normal",
+  "plan": {
+    "objective_type": "fixed_load",
+    "test_type": "baseline",
+    "target_vus": 5,
+    "duration": "5s",
+    "selected_endpoints": [
+      "/products"
+    ],
+    "thresholds": {
+      "p95_latency_ms": 50,
+      "error_rate": 0.01
+    }
+  },
+  "result": {
+    "run_id": "7e641e73e4f442c2b83a4cfbd7161424",
+    "metrics": {
+      "p50_ms": 1.1799,
+      "p75_ms": 2.1085,
+      "p90_ms": 2.7726800000000003,
+      "p95_ms": 3.44506,
+      "p99_ms": 3.9471,
+      "average_ms": 1.4582928,
+      "max_ms": 4.115,
+      "rps": 24.720514803731966,
+      "total_requests": 125,
+      "failed_requests": 0,
+      "error_rate": 0,
+      "duration_s": 5.562999999849126,
+      "per_endpoint": [
+        {
+          "endpoint": "/products",
+          "method": "GET",
+          "total_requests": 125,
+          "p50_ms": 1.1799,
+          "p95_ms": 3.44506,
+          "p99_ms": 3.9471,
+          "average_ms": 1.4582928,
+          "max_ms": 4.115,
+          "rps": 24.720514803731966,
+          "failed_requests": 0,
+          "error_rate": 0
+        }
+      ],
+      "status_codes": {
+        "200": 125
+      }
+    },
+    "threshold_status": "PASS",
+    "evaluated_at": "2026-12-04T02:44:32.901248",
+    "target_base_url": "http://127.0.0.1:8080",
+    "plan": {
+      "test_type": "baseline",
+      "thresholds": {
+        "p95_latency_ms": 50,
+        "error_rate": 0.01
+      },
+      "selected_endpoints": [
+        "/products"
+      ],
+      "endpoint_weights": null,
+      "payload_strategy": "normal",
+      "assumptions": [],
+      "target_vus": 5,
+      "objective_type": "fixed_load",
+      "duration": "5s"
+    },
+    "threshold_violations": [],
+    "statistics": {
+      "latency": {
+        "p50_ms": 1.1799,
+        "p75_ms": 2.1085,
+        "p90_ms": 2.7726800000000003,
+        "p95_ms": 3.44506,
+        "p99_ms": 3.9471,
+        "average_ms": 1.4582928,
+        "max_ms": 4.115,
+        "tail_latency_ratio": 3.3452834986015763
+      },
+      "throughput": {
+        "total_requests": 125,
+        "requests_per_second": 24.720514803731966,
+        "requests_per_minute": 1483.2308882239179
+      },
+      "errors": {
+        "failed_requests": 0,
+        "error_rate": 0,
+        "success_rate": 1
+      },
+      "status_codes": {
+        "counts": {
+          "200": 125
+        },
+        "percentages": {
+          "200": 100
+        }
+      },
+      "endpoint_rankings": {
+        "highest_p95_latency": [
+          {
+            "endpoint": "/products",
+            "method": "GET",
+            "value": 3.44506
+          }
+        ],
+        "highest_error_rate": [
+          {
+            "endpoint": "/products",
+            "method": "GET",
+            "value": 0
+          }
+        ],
+        "highest_request_volume": [
+          {
+            "endpoint": "/products",
+            "method": "GET",
+            "value": 125
+          }
+        ],
+        "highest_failed_requests": [
+          {
+            "endpoint": "/products",
+            "method": "GET",
+            "value": 0
+          }
+        ]
+      },
+      "endpoint_shares": [
+        {
+          "endpoint": "/products",
+          "method": "GET",
+          "traffic_share": 1,
+          "failure_share": null
+        }
+      ]
+    },
+    "failure_localization": {
+      "overall_status": "PASS",
+      "primary_failure": null,
+      "violations": [],
+      "evidence": null,
+      "load_context": {
+        "objective_type": "fixed_load",
+        "test_type": "baseline",
+        "target_vus": 5,
+        "duration": "5s",
+        "selected_endpoints": [
+          "/products"
+        ]
+      }
+    }
+  }
+}

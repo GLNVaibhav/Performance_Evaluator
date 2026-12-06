@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "engine": "real-k6",
+  "binary_sha256": "1d538ab446cc607214759e9a4507f47e72f6763cd759c1cb22013b26340810f6",
+  "measurement_policy": "k6-summary-ms-requests-per-second-fraction-v1",
+  "request_policy": "allow_private",
+  "methods": {
+    "/products": "GET"
+  },
+  "script_sha256": "8e4ae0fcf4f2bd7f12462e18836fdb615cfe9414e700a265999e26d3efff3bdd",
+  "summary_sha256": "44f4c303a549e89dff8dd87804f20b04cf0ecb3aaaba9c2e893499949b9c5084",
+  "request_config_verified": true
+}

@@ -1,0 +1,228 @@
+{
+  "run_id": "0d52ef3cbb31493e9b8ece80b8e005a1",
+  "input": {
+    "objective": "Controlled local fixed-load check",
+    "test_type": "baseline",
+    "load_profile": {
+      "concurrent_users": 5
+    },
+    "duration": "5s",
+    "target_scope": {
+      "endpoints": [
+        "/products"
+      ]
+    },
+    "success_criteria": {
+      "p95_latency_ms": 1000,
+      "error_rate": 0.01
+    }
+  },
+  "plan": {
+    "test_type": "baseline",
+    "thresholds": {
+      "p95_latency_ms": 1000,
+      "error_rate": 0.01
+    },
+    "selected_endpoints": [
+      "/products"
+    ],
+    "endpoint_weights": null,
+    "payload_strategy": "normal",
+    "assumptions": [],
+    "target_vus": 5,
+    "objective_type": "fixed_load",
+    "duration": "5s"
+  },
+  "result": {
+    "run_id": "0d52ef3cbb31493e9b8ece80b8e005a1",
+    "metrics": {
+      "p50_ms": 0.7597,
+      "p75_ms": 1.5196,
+      "p90_ms": 2.01528,
+      "p95_ms": 2.8117,
+      "p99_ms": 4.3911,
+      "average_ms": 1.1356991999999995,
+      "max_ms": 4.5132,
+      "rps": 24.784912071757116,
+      "total_requests": 125,
+      "failed_requests": 38,
+      "error_rate": 0.304,
+      "duration_s": 5.577999999979511,
+      "per_endpoint": [
+        {
+          "endpoint": "/products",
+          "method": "GET",
+          "total_requests": 125,
+          "p50_ms": 0.7597,
+          "p95_ms": 2.8117,
+          "p99_ms": 4.3911,
+          "average_ms": 1.1356991999999995,
+          "max_ms": 4.5132,
+          "rps": 24.784912071757116,
+          "failed_requests": 38,
+          "error_rate": 0.304
+        }
+      ],
+      "status_codes": {
+        "200": 87,
+        "503": 38
+      }
+    },
+    "threshold_status": "FAIL",
+    "evaluated_at": "2026-12-04T02:25:16.254834",
+    "target_base_url": "http://127.0.0.1:8080",
+    "plan": {
+      "test_type": "baseline",
+      "thresholds": {
+        "p95_latency_ms": 1000,
+        "error_rate": 0.01
+      },
+      "selected_endpoints": [
+        "/products"
+      ],
+      "endpoint_weights": null,
+      "payload_strategy": "normal",
+      "assumptions": [],
+      "target_vus": 5,
+      "objective_type": "fixed_load",
+      "duration": "5s"
+    },
+    "threshold_violations": [
+      {
+        "scope": "overall",
+        "metric": "error_rate",
+        "observed": 0.304,
+        "threshold": 0.01
+      },
+      {
+        "scope": "/products",
+        "metric": "error_rate",
+        "observed": 0.304,
+        "threshold": 0.01
+      }
+    ],
+    "artifacts": {
+      "script_path": "C:\\Users\\DELL\\Documents\\Codex\\2026-09-05\\you-are-continuing-work-as-dev\\rebuild-codex-native\\backend\\artifacts\\phase2\\0d52ef3cbb31493e9b8ece80b8e005a1\\script.js",
+      "results_json_path": "C:\\Users\\DELL\\Documents\\Codex\\2026-09-05\\you-are-continuing-work-as-dev\\rebuild-codex-native\\backend\\artifacts\\phase2\\0d52ef3cbb31493e9b8ece80b8e005a1\\results.json",
+      "stdout_log_path": "C:\\Users\\DELL\\Documents\\Codex\\2026-09-05\\you-are-continuing-work-as-dev\\rebuild-codex-native\\backend\\artifacts\\phase2\\0d52ef3cbb31493e9b8ece80b8e005a1\\stdout.log",
+      "stderr_log_path": "C:\\Users\\DELL\\Documents\\Codex\\2026-09-05\\you-are-continuing-work-as-dev\\rebuild-codex-native\\backend\\artifacts\\phase2\\0d52ef3cbb31493e9b8ece80b8e005a1\\stderr.log"
+    },
+    "statistics": {
+      "latency": {
+        "p50_ms": 0.7597,
+        "p75_ms": 1.5196,
+        "p90_ms": 2.01528,
+        "p95_ms": 2.8117,
+        "p99_ms": 4.3911,
+        "average_ms": 1.1356991999999995,
+        "max_ms": 4.5132,
+        "tail_latency_ratio": 5.780044754508358
+      },
+      "throughput": {
+        "total_requests": 125,
+        "requests_per_second": 24.784912071757116,
+        "requests_per_minute": 1487.094724305427
+      },
+      "errors": {
+        "failed_requests": 38,
+        "error_rate": 0.304,
+        "success_rate": 0.696
+      },
+      "status_codes": {
+        "counts": {
+          "200": 87,
+          "503": 38
+        },
+        "percentages": {
+          "200": 69.6,
+          "503": 30.4
+        }
+      },
+      "endpoint_rankings": {
+        "highest_p95_latency": [
+          {
+            "endpoint": "/products",
+            "method": "GET",
+            "value": 2.8117
+          }
+        ],
+        "highest_error_rate": [
+          {
+            "endpoint": "/products",
+            "method": "GET",
+            "value": 0.304
+          }
+        ],
+        "highest_request_volume": [
+          {
+            "endpoint": "/products",
+            "method": "GET",
+            "value": 125
+          }
+        ],
+        "highest_failed_requests": [
+          {
+            "endpoint": "/products",
+            "method": "GET",
+            "value": 38
+          }
+        ]
+      },
+      "endpoint_shares": [
+        {
+          "endpoint": "/products",
+          "method": "GET",
+          "traffic_share": 1,
+          "failure_share": 1
+        }
+      ]
+    },
+    "failure_localization": {
+      "overall_status": "FAIL",
+      "primary_failure": {
+        "scope": "/products",
+        "metric": "error_rate",
+        "observed": 0.304,
+        "threshold": 0.01
+      },
+      "violations": [
+        {
+          "scope": "overall",
+          "metric": "error_rate",
+          "observed": 0.304,
+          "threshold": 0.01
+        },
+        {
+          "scope": "/products",
+          "metric": "error_rate",
+          "observed": 0.304,
+          "threshold": 0.01
+        }
+      ],
+      "evidence": {
+        "scope": "/products",
+        "total_requests": 125,
+        "error_rate": 0.304,
+        "p95_ms": 2.8117,
+        "status_codes": {}
+      },
+      "load_context": {
+        "objective_type": "fixed_load",
+        "test_type": "baseline",
+        "target_vus": 5,
+        "duration": "5s",
+        "selected_endpoints": [
+          "/products"
+        ]
+      }
+    }
+  },
+  "status": {
+    "run_id": "0d52ef3cbb31493e9b8ece80b8e005a1",
+    "status": "COMPLETED",
+    "created_at": "2026-12-04T02:25:10.501236",
+    "started_at": "2026-12-04T02:25:10.510331",
+    "finished_at": "2026-12-04T02:25:16.258869",
+    "error_message": null
+  }
+}

@@ -1,0 +1,215 @@
+{
+  "baseline_run_id": "64109a0ad29749e291490a4d9ee35e45",
+  "candidate_run_id": "354dd87b7cb9436eb0b77ac2355b87a6",
+  "baseline_condition": {
+    "application_version": null,
+    "build": null,
+    "demo_mode": "normal"
+  },
+  "candidate_condition": {
+    "application_version": null,
+    "build": null,
+    "demo_mode": "checkout_bottleneck"
+  },
+  "comparison_id": "a853f00f0c5745b6b4dfc4e5cbcaac3a",
+  "created_at": "2026-12-04T02:44:46.419970Z",
+  "compatibility": "COMPATIBLE",
+  "findings": [],
+  "classification": "MULTIPLE_REGRESSIONS",
+  "policy_version": "native-regression-v1",
+  "metrics": {
+    "p50_ms": {
+      "unit": "ms",
+      "baseline": 1.3241,
+      "candidate": 403.88685,
+      "absolute": 402.56275,
+      "relative_percent": 30402.745260931955,
+      "percentage_points": null,
+      "finding": "INFORMATIONAL"
+    },
+    "p95_ms": {
+      "unit": "ms",
+      "baseline": 3.38171,
+      "candidate": 813.48152,
+      "absolute": 810.09981,
+      "relative_percent": 23955.33058718814,
+      "percentage_points": null,
+      "finding": "REGRESSION"
+    },
+    "p99_ms": {
+      "unit": "ms",
+      "baseline": 4.458014999999996,
+      "candidate": 813.5888,
+      "absolute": 809.1307850000001,
+      "relative_percent": 18150.023833477473,
+      "percentage_points": null,
+      "finding": "INFORMATIONAL"
+    },
+    "average_ms": {
+      "unit": "ms",
+      "baseline": 1.530083200000001,
+      "candidate": 406.2360559999998,
+      "absolute": 404.7059727999998,
+      "relative_percent": 26449.932448117823,
+      "percentage_points": null,
+      "finding": "INFORMATIONAL"
+    },
+    "max_ms": {
+      "unit": "ms",
+      "baseline": 5.2692,
+      "candidate": 813.5888,
+      "absolute": 808.3196,
+      "relative_percent": 15340.461550140439,
+      "percentage_points": null,
+      "finding": "INFORMATIONAL"
+    },
+    "rps": {
+      "unit": "req/s",
+      "baseline": 48.996600576654714,
+      "candidate": 9.865287915073603,
+      "absolute": -39.13131266158111,
+      "relative_percent": -79.86536249665025,
+      "percentage_points": null,
+      "finding": "REGRESSION"
+    },
+    "total_requests": {
+      "unit": "requests",
+      "baseline": 250,
+      "candidate": 50,
+      "absolute": -200,
+      "relative_percent": -80,
+      "percentage_points": null,
+      "finding": "INFORMATIONAL"
+    },
+    "failed_requests": {
+      "unit": "requests",
+      "baseline": 0,
+      "candidate": 0,
+      "absolute": 0,
+      "relative_percent": null,
+      "percentage_points": null,
+      "finding": "INFORMATIONAL"
+    },
+    "error_rate": {
+      "unit": "fraction",
+      "baseline": 0,
+      "candidate": 0,
+      "absolute": 0,
+      "relative_percent": null,
+      "percentage_points": 0,
+      "finding": "WITHIN_POLICY"
+    }
+  },
+  "endpoints": [
+    {
+      "endpoint": "/checkout",
+      "method": "POST",
+      "metrics": {
+        "p50_ms": {
+          "unit": "ms",
+          "baseline": 1.1052,
+          "candidate": 812.2888,
+          "absolute": 811.1836,
+          "relative_percent": 73396.99601882012,
+          "percentage_points": null,
+          "finding": "INFORMATIONAL"
+        },
+        "p95_ms": {
+          "unit": "ms",
+          "baseline": 2.40096,
+          "candidate": 813.5888,
+          "absolute": 811.18784,
+          "relative_percent": 33785.97894175663,
+          "percentage_points": null,
+          "finding": "REGRESSION"
+        },
+        "p99_ms": {
+          "unit": "ms",
+          "baseline": 4.107012000000004,
+          "candidate": 813.5888,
+          "absolute": 809.481788,
+          "relative_percent": 19709.749764549,
+          "percentage_points": null,
+          "finding": "INFORMATIONAL"
+        },
+        "average_ms": {
+          "unit": "ms",
+          "baseline": 1.2496736000000008,
+          "candidate": 811.1782879999998,
+          "absolute": 809.9286143999998,
+          "relative_percent": 64811.212655848634,
+          "percentage_points": null,
+          "finding": "INFORMATIONAL"
+        },
+        "max_ms": {
+          "unit": "ms",
+          "baseline": 5.2692,
+          "candidate": 813.5888,
+          "absolute": 808.3196,
+          "relative_percent": 15340.461550140439,
+          "percentage_points": null,
+          "finding": "INFORMATIONAL"
+        },
+        "rps": {
+          "unit": "req/s",
+          "baseline": 24.498300288327357,
+          "candidate": 4.9326439575368015,
+          "absolute": -19.565656330790556,
+          "relative_percent": -79.86536249665025,
+          "percentage_points": null,
+          "finding": "REGRESSION"
+        },
+        "total_requests": {
+          "unit": "requests",
+          "baseline": 125,
+          "candidate": 25,
+          "absolute": -100,
+          "relative_percent": -80,
+          "percentage_points": null,
+          "finding": "INFORMATIONAL"
+        },
+        "failed_requests": {
+          "unit": "requests",
+          "baseline": 0,
+          "candidate": 0,
+          "absolute": 0,
+          "relative_percent": null,
+          "percentage_points": null,
+          "finding": "INFORMATIONAL"
+        },
+        "error_rate": {
+          "unit": "fraction",
+          "baseline": 0,
+          "candidate": 0,
+          "absolute": 0,
+          "relative_percent": null,
+          "percentage_points": 0,
+          "finding": "WITHIN_POLICY"
+        }
+      }
+    }
+  ],
+  "http_status_share": {
+    "200": {
+      "unit": "fraction",
+      "baseline": 1,
+      "candidate": 1,
+      "absolute": 0,
+      "relative_percent": 0,
+      "percentage_points": 0,
+      "finding": "INFORMATIONAL"
+    }
+  },
+  "missing_evidence": [],
+  "intentional_differences": [
+    "demo_mode: normal → checkout_bottleneck"
+  ],
+  "limitations": [
+    "Single run per condition. Materiality is an engineering policy, not statistical significance.",
+    "Closed-loop throughput and latency changes may be coupled. Findings do not establish root cause.",
+    "Condition labels are supplied by the operator and do not verify deployed application identity.",
+    "The contract does not capture host resource contention or OS/network differences."
+  ],
+  "baseline_summary_sha256": "5c119e521a32d0bc19072994ce6eade43a9ec1efef50b2c5f80d509e59c92c90",
+  "candidate_summary_sha256": "43cd78126b250529776e2ae2fb923ffadab36a7f1815bf1a8a2f930fe6091100"
+}

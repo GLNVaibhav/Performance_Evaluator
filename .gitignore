@@ -4,18 +4,30 @@ __pycache__/
 .venv/
 venv/
 *.egg-info/
+.pytest_cache/
 
 # Env / secrets
 .env
 .env.*
+!.env.example
 
 # SQLite
 *.db
 *.sqlite3
+*.worker-lock
 
 # k6 / run artifacts
 artifacts/
 *.log
+demo-api/tools/k6/
+.data/
+deploy/runtime-verification.json
+.k6-test-path
+/.phase5a-pytest-tmp/
+/backend/.phase5a-pytest-tmp/
+
+# pytest
+.pytest_cache/
 
 # Node (frontend, later)
 node_modules/
@@ -25,3 +37,10 @@ node_modules/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Browser test outputs (curated evidence is stored separately)
+test-results/
+playwright-report/
+deploy/resource-benchmarks.json
+deploy/measurement-stage.txt
+deploy/image-scan/
