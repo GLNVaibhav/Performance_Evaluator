@@ -2,7 +2,7 @@ name: Local regression gate
 
 on:
   push:
-    branches: [rebuild/codex-native, feature/native-platform-integration]
+    branches: [rebuild/codex-native, feature/native-platform-integration, dev]
   workflow_dispatch:
 
 permissions:
