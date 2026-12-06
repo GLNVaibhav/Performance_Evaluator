@@ -48,6 +48,31 @@ and remove pip afterward. They need no runtime package installer.
 
 [Debian SQLite disposition](https://security-tracker.debian.org/tracker/CVE-2025-7458) · [Debian zlib disposition](https://security-tracker.debian.org/tracker/CVE-2023-45853)
 
+## Final isolated candidate
+
+Workflow 47611431907 built and executed `61cb562418b3fc8eff3391fa6f10399edadcf342`,
+then scanned all three images with Trivy 0.77.0 and the December 6
+01:12:45 UTC database. Targeted Trixie OpenSSL and zstd upgrades cleared
+the remaining high findings with a versioned fix in that database.
+
+| Image | Critical | High | Medium | Low | Unknown |
+|---|---:|---:|---:|---:|---:|
+| Backend | 0 | 47 | 64 | 74 | 13 |
+| Demo | 0 | 47 | 62 | 74 | 12 |
+| Frontend | 0 | 0 | 1 | 0 | 0 |
+
+None of the remaining high findings list a fixed Trixie package version
+in this snapshot. The 47 rows per Python image include repeated source
+advisories across util-linux binary packages, SQLite features the
+application does not expose, and other OS libraries. Preserve these
+records. Both Python services run as unprivileged users with dropped
+capabilities, a read-only root filesystem, and only the trusted local demo
+data and database. This disposition supports isolated engineering use.
+Refresh the scanner database and independently review outstanding
+findings before any broader deployment.
+
+[Final scan and image IDs](evidence/phase6/workflow-47611431907-security.json) · [Ubuntu run](https://github.com/GLNVaibhav/Performance_Evaluator/actions/runs/47611431907)
+
 [First scan evidence](evidence/phase6/workflow-47609890307-security.json) · [Ubuntu run](https://github.com/GLNVaibhav/Performance_Evaluator/actions/runs/47609890307) · [k6 option reference](https://grafana.com/docs/k6/latest/using-k6/k6-options/reference/)
 
 [Trivy database documentation](https://trivy.dev/docs/v0.72/guide/configuration/db/)

@@ -52,3 +52,40 @@ and offline restoration. Comparison
 - [Operations runbook](OPERATIONS_RUNBOOK.md)
 
 Live AI verification remains BLOCKED. Public deployment is NOT AUTHORIZED. Phase 7 requires Phase 6 acceptance and does not grant permission to modify protected or release references.
+
+## Final acceptance
+
+Runtime source `61cb562418b3fc8eff3391fa6f10399edadcf342` was rebuilt from
+the pinned Trixie and Alpine images, installed the targeted TLS and
+compression fixes, and ran the measured real-k6 container gate. The final
+Windows browser suite with k6 2.4.0 passed 30 tests, with 18 actual-service
+and 12 isolated cases. It exited 0 with zero failures or skips. The local
+demo and runner services were stopped and their listeners verified closed.
+
+| Criterion | Result |
+|---|---|
+| Existing Phase 1–5B capabilities | PASS |
+| Independent release audit and defect remediation | PASS |
+| Resource utilization measurement | PASS |
+| Global artifact quota and safe exhaustion | PASS |
+| Container vulnerability scanning and available severe fixes | PASS for isolated use. Unfixed high findings remain documented. |
+| Operational stability | PASS for a bounded discrete workload sequence |
+| AI configuration readiness audit | PASS |
+| Live AI-provider verification | BLOCKED |
+| Full regression suite | PASS |
+| Container runtime regression | PASS |
+| Documentation accuracy | PASS |
+| Public deployment | NOT AUTHORIZED |
+
+The final Ubuntu runner recorded normal PASS
+`ffa2697f05c34aef81e8767a96711ca5`, database-latency FAIL
+`d17a5d338e50417287047a62386495e5`, 15-second PASS
+`1c8a55e38e93491faee43855bd10d71b`, and repeated fixed-load PASS
+`4aa9be4ef470464bb64d6be65679e716`. It exercised completed campaigns
+`1d2c02172a014d0da46a1fb341012ba8` and
+`2dffcba917e34a7ba15dae386e3eeeaf`, and cancelled active campaign
+`d38dc070e18f43a297ed70b875c7c5fb`. The archive records run results,
+raw artifact hashes, physical runtime controls and retrieval after
+restart and snapshot restoration.
+
+[Container and scanner result](https://github.com/GLNVaibhav/Performance_Evaluator/actions/runs/47611431907) · [Final sanitized operational evidence](evidence/phase6/workflow-47611431907-stability.json)

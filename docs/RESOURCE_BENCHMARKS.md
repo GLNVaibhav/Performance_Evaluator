@@ -39,3 +39,31 @@ Startup to healthy was 17.231 s and stop took 0.585 s. Logical database and
 artifact volume growth were 45,056 and 253,633 bytes, respectively.
 
 [Refreshed Ubuntu run](https://github.com/GLNVaibhav/Performance_Evaluator/actions/runs/47610492285)
+
+## Final candidate measurements
+
+Workflow 47611431907 ran on the Ubuntu GitHub runner, using the same
+Compose limits and an authorized local demo. The sampling log contains
+28 container observations and 22 k6 process observations, with zero
+collection errors.
+
+| Observation | Measured value |
+|---|---:|
+| Startup to healthy / stop | 17.276 s / 0.647 s |
+| Idle backend memory and CPU | 68.43–68.81 MiB / 0.17% |
+| Idle demo memory and CPU | 40.25–40.52 MiB / 0.16–0.17% |
+| Idle frontend memory and CPU | 4.89–5.19 MiB / 0.00% |
+| Fixed-load backend observed maxima | 93.57 MiB and 21.16% |
+| Extended fixed-load backend observed maxima | 93.48 MiB and 2.54% |
+| Adaptive backend observed maxima | 92.72 MiB and 7.23% |
+| k6 process observed maxima | 42,472 KiB RSS and 9.091% lifetime-average CPU |
+| Logical SQLite / artifact growth | 45,056 / 253,490 bytes |
+| Backend / frontend / demo image size | 250,414,030 / 67,845,776 / 159,065,814 bytes |
+
+Use the current 1.5-CPU and 1.5-GiB backend cap, 0.5-CPU and 512-MiB demo
+cap, and 0.25-CPU and 128-MiB frontend cap as conservative starting
+allocations for the tested local setup. The samples establish observed
+usage under a short bounded workload. Minimum host specifications and
+production utilization require sustained testing and separate analysis.
+
+[Final sample series](evidence/phase6/workflow-47611431907-resources.json)
