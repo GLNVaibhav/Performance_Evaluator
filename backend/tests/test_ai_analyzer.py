@@ -86,14 +86,17 @@ def test_invalid_claim_shape(payload):
 @pytest.mark.parametrize("case,reason",[
     ("malformed","malformed_response"),("oversized","oversized_response"),
     ("timeout","provider_timeout"),("connection","provider_unavailable"),
-    ("status","provider_unavailable"),("no_key","missing_configuration"),
+    ("server_error","provider_unavailable"),("auth","provider_authentication_rejected"),
+    ("rate_limit","provider_rate_limited"),("no_key","missing_configuration"),
 ])
 def test_provider_failure_is_explicit_and_sanitized(case,reason):
     def handle(request):
         if case=="no_key": pytest.fail("missing key made a request")
         if case=="connection": raise httpx.ConnectError("never-send-token")
         if case=="timeout": raise httpx.ReadTimeout("never-send-token")
-        if case=="status": return httpx.Response(401,text="never-send-token")
+        if case in {"server_error", "auth", "rate_limit"}:
+            return httpx.Response({"server_error": 503, "auth": 401, "rate_limit": 429}[case],
+                                  text="never-send-token")
         return httpx.Response(200,content=b"x"*(70000 if case=="oversized" else 2))
     provider=AIResultAnalyzer(api_key="" if case=="no_key" else "test",
                               http_client=httpx.Client(transport=httpx.MockTransport(handle)))

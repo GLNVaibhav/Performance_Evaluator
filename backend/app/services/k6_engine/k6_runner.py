@@ -119,10 +119,8 @@ def run_k6(
     either log file). Used by app/services/k6_engine/engine.py to pass
     app/services/auth_headers.py::build_auth_env()'s (name, value) pair --
     the k6 script (script_renderer.py) reads it back via k6's own __ENV
-    global at runtime. Omitting `env` (the default) reproduces the exact
-    prior behavior: the subprocess inherits the parent process's
-    environment unchanged, same as passing `env=None` to `subprocess.run`
-    always has."""
+    global at runtime. AI provider settings are excluded from the child
+    environment. Campaigns inherit only the platform allowlist."""
     results_path = artifact_directory / "results.json"
     stdout_path = artifact_directory / "stdout.log"
     stderr_path = artifact_directory / "stderr.log"
@@ -137,7 +135,13 @@ def run_k6(
         str(script_path),
     ]
 
-    subprocess_env = {**os.environ, **env} if env else None
+    provider_in_parent = any(key.upper().startswith("LLM_") for key in os.environ)
+    subprocess_env = None
+    if env or provider_in_parent:
+        subprocess_env = {
+            key: value for key, value in {**os.environ, **(env or {})}.items()
+            if not key.upper().startswith("LLM_")
+        }
     if isolated_campaign:
         config = artifact_directory / "campaign-k6-config.json"
         config.write_text("{}", encoding="utf-8")
@@ -145,7 +149,10 @@ def run_k6(
         platform_keys = {"SYSTEMROOT", "WINDIR", "TEMP", "TMP", "TMPDIR", "PATH"}
         subprocess_env = {key: value for key, value in os.environ.items()
                           if key.upper() in platform_keys}
-        subprocess_env.update(env or {})
+        subprocess_env.update({
+            key: value for key, value in (env or {}).items()
+            if not key.upper().startswith("LLM_")
+        })
 
     started_at = datetime.now(timezone.utc)
     error_message: str | None = None

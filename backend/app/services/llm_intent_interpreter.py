@@ -50,6 +50,7 @@ from app.core.config import LLM_API_KEY, LLM_BASE_URL, LLM_KNOWN_ENDPOINTS, LLM_
 from app.schemas.enums import TestType
 from app.schemas.intent import UniversalPerformanceIntent
 from app.services.intent_interpreter import InterpretationResult, InterpretationStatus
+from app.services.provider_configuration import is_provider_endpoint
 
 _MAX_PROVIDER_BYTES = 64 * 1024
 
@@ -170,7 +171,7 @@ class LLMIntentInterpreter:
         self._api_key = LLM_API_KEY if api_key is None else api_key
         self._model = LLM_MODEL if model is None else model
         self._base_url = (LLM_BASE_URL if base_url is None else base_url).rstrip("/")
-        self._timeout_s = LLM_TIMEOUT_S if timeout_s is None else timeout_s
+        self._timeout_s = min(30, max(0.1, LLM_TIMEOUT_S if timeout_s is None else timeout_s))
         self._available_endpoints = (
             list(LLM_KNOWN_ENDPOINTS) if available_endpoints is None else list(available_endpoints)
         )
@@ -185,8 +186,22 @@ class LLMIntentInterpreter:
                 status=InterpretationStatus.INTERPRETATION_FAILURE,
                 reason="LLM_API_KEY is not configured; live interpretation is unavailable.",
             )
+        if not self._model.strip() or not is_provider_endpoint(self._base_url):
+            return InterpretationResult(
+                status=InterpretationStatus.INTERPRETATION_FAILURE,
+                reason="Configure an HTTPS LLM_BASE_URL without credentials and a nonempty LLM_MODEL.",
+            )
         try:
             raw_content = self._call_provider(user_input)
+        except httpx.HTTPStatusError as exc:
+            status = exc.response.status_code
+            if status in (401, 403):
+                reason = "LLM provider rejected authentication or permission."
+            elif status == 429:
+                reason = "LLM provider rate limit reached."
+            else:
+                reason = "LLM provider is unavailable or rejected the request."
+            return InterpretationResult(status=InterpretationStatus.INTERPRETATION_FAILURE, reason=reason)
         except Exception as exc:  # provider/network/auth/timeout failure -- never a user-intent classification
             return InterpretationResult(
                 status=InterpretationStatus.INTERPRETATION_FAILURE,
@@ -196,6 +211,8 @@ class LLMIntentInterpreter:
 
         try:
             parsed = json.loads(_strip_code_fence(raw_content))
+            if self._api_key in json.dumps(parsed, ensure_ascii=False):
+                raise ValueError("Invalid provider message")
         except (ValueError, RecursionError):
             return InterpretationResult(
                 status=InterpretationStatus.INTERPRETATION_FAILURE,
@@ -210,7 +227,7 @@ class LLMIntentInterpreter:
         return self._to_interpretation_result(parsed)
 
     def _call_provider(self, user_input: str) -> str:
-        client = self._http_client or httpx.Client(timeout=self._timeout_s)
+        client = self._http_client or httpx.Client(timeout=self._timeout_s, trust_env=False)
         owns_client = self._http_client is None
         deadline = monotonic() + self._timeout_s
         try:
@@ -220,6 +237,7 @@ class LLMIntentInterpreter:
                 json={
                     "model": self._model,
                     "temperature": 0,
+                    "max_tokens": 4096,
                     "response_format": {"type": "json_object"},
                     "messages": [
                         {"role": "system", "content": _build_system_prompt(self._available_endpoints)},

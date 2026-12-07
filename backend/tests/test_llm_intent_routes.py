@@ -8,6 +8,27 @@ tests/test_llm_intent_interpreter.py).
 from app.services import interpreter_provider
 from app.services.intent_interpreter import InterpretationResult, InterpretationStatus
 from app.schemas.intent import UniversalPerformanceIntent
+import pytest
+
+
+@pytest.mark.parametrize(
+    "key,url,expected",
+    [
+        ("", "https://provider.example/v1", "missing"),
+        ("sensitive-key", "http://provider.example/v1", "invalid"),
+        ("sensitive-key", "https://user:pass@provider.example/v1", "invalid"),
+        ("sensitive-key", "https://provider.example/v1", "configured"),
+    ],
+)
+def test_provider_configuration_returns_only_static_status(client, monkeypatch, key, url, expected):
+    from app.api import routes_intents
+
+    monkeypatch.setattr(routes_intents, "LLM_API_KEY", key)
+    monkeypatch.setattr(routes_intents, "LLM_BASE_URL", url)
+    monkeypatch.setattr(routes_intents, "LLM_MODEL", "test-model")
+    response = client.get("/api/v1/intents/provider-configuration")
+    assert response.status_code == 200
+    assert response.json() == {"configuration": expected}
 
 
 class _FakeInterpreter:

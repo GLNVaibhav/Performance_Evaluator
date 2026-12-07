@@ -211,8 +211,9 @@ def snapshot(registry: Registry, mode: str, analyzer) -> AnalysisSnapshot:
             validation, source = "accepted", "validated_provider"
         except ProviderFailure as exc:
             reason = str(exc)
-            if reason not in {"missing_configuration", "provider_timeout", "malformed_response",
-                              "oversized_response", "provider_unavailable"}:
+            if reason not in {"missing_configuration", "invalid_configuration", "provider_timeout",
+                              "malformed_response", "oversized_response", "provider_unavailable",
+                              "provider_authentication_rejected", "provider_rate_limited"}:
                 reason = "provider_unavailable"
             validation = "rejected" if reason in {"malformed_response", "oversized_response"} else "unavailable"
         except (ValidationError, ValueError, TypeError):

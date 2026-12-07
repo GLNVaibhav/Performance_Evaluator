@@ -7,6 +7,7 @@ import httpx
 
 from app.core.config import LLM_API_KEY, LLM_BASE_URL, LLM_MODEL, LLM_TIMEOUT_S
 from app.schemas.intelligence import Registry
+from app.services.provider_configuration import is_provider_endpoint
 
 MAX_RESPONSE_BYTES = 64 * 1024
 SYSTEM_PROMPT = (
@@ -32,6 +33,8 @@ class AIResultAnalyzer:
     def analyze(self, registry: Registry) -> object:
         if not self._api_key.strip():
             raise ProviderFailure("missing_configuration")
+        if not self._model.strip() or not is_provider_endpoint(self._base_url):
+            raise ProviderFailure("invalid_configuration")
         # Provider gets only controlled vocabulary, numbers and opaque IDs.
         entries = [
             entry.model_dump(exclude={"path"})
@@ -45,7 +48,7 @@ class AIResultAnalyzer:
                 {"role": "user", "content": json.dumps(entries, allow_nan=False)},
             ],
         }
-        context = nullcontext(self._client) if self._client is not None else httpx.Client()
+        context = nullcontext(self._client) if self._client is not None else httpx.Client(trust_env=False)
         deadline = monotonic() + self._timeout
         try:
             with context as client, client.stream(
@@ -68,7 +71,17 @@ class AIResultAnalyzer:
                 content = content.strip()
                 if content.startswith("\x60\x60\x60json") and content.endswith("\x60\x60\x60"):
                     content = content[7:-3].strip()
-            return json.loads(content)
+            parsed = json.loads(content)
+            if self._api_key in json.dumps(parsed, ensure_ascii=False):
+                raise ProviderFailure("malformed_response")
+            return parsed
+        except httpx.HTTPStatusError as exc:
+            status = exc.response.status_code
+            if status in (401, 403):
+                raise ProviderFailure("provider_authentication_rejected") from None
+            if status == 429:
+                raise ProviderFailure("provider_rate_limited") from None
+            raise ProviderFailure("provider_unavailable") from None
         except httpx.TimeoutException:
             raise ProviderFailure("provider_timeout") from None
         except (KeyError, IndexError, TypeError, ValueError, RecursionError):
