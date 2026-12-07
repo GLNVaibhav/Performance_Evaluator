@@ -13,6 +13,16 @@ class Base(DeclarativeBase):
     pass
 
 
+class ExternalTargetRecord(Base):
+    __tablename__ = "external_targets"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    origin: Mapped[str] = mapped_column(String, unique=True)
+    config_json: Mapped[str] = mapped_column(String)
+    enabled: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+
+
 class TestPlanRecord(Base):
     __tablename__ = "test_plans"
 

@@ -9,6 +9,7 @@ import { RunDetailPage } from "./pages/RunDetailPage";
 import { ArchitecturePage } from "./pages/ArchitecturePage";
 import { ComparisonPage } from "./pages/ComparisonPage";
 import { CampaignPage } from "./pages/CampaignPage";
+import { ExternalTargetsPage } from "./pages/ExternalTargetsPage";
 
 export default function App() {
   const [signedIn, setSignedIn] = useState(() => Boolean(operatorToken()));
@@ -68,6 +69,7 @@ export default function App() {
           <Route path="/architecture" element={<ArchitecturePage />} />
           <Route path="/comparisons" element={<ComparisonPage />} />
           <Route path="/campaigns" element={<CampaignPage />} />
+          <Route path="/targets" element={<ExternalTargetsPage />} />
         </Routes>
       </AppShell>
     </HashRouter>

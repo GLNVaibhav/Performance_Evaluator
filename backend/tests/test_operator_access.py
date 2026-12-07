@@ -32,7 +32,7 @@ def workload():
 
 
 @pytest.mark.parametrize("path", [
-    "/runs", "/campaigns", "/intents/workload-limits", "/intents/provider-configuration",
+    "/runs", "/campaigns", "/intents/workload-limits", "/intents/provider-configuration", "/targets/external",
     "/comparisons/00000000000000000000000000000000",
     "/analyses/00000000000000000000000000000000",
 ])

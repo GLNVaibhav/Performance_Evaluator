@@ -35,6 +35,35 @@ the app alone does not establish hosting-provider permission.
 | Misleading evidence | Keep real k6 rather than synthetic results. Preserve exact target and policy revision with raw artifacts. HTTP metrics characterize requests, while browser rendering and machine telemetry require separate measurements. |
 
 Any external candidate must first have a reviewed staging origin and authorized
-test scope. This increment adds provider hardening and configuration diagnostics.
-It does not add an external enrollment store, public-origin discovery, or external
-execution. The existing demo admission and Compose egress settings remain intact.
+test scope.
+
+## External catalog increment
+
+In the authenticated **External Targets** page, register a named HTTPS origin and
+explicit GET paths using the target owner's approval reference. Keep credentials
+out of the reference and specification. The catalog stores this metadata in the
+local SQLite database. Enablement governs catalog preview and inspection.
+It does not enroll an origin for workload approval.
+
+Paste an OpenAPI 3 JSON document to inspect literal GET paths offline. The
+importer ignores server URLs and external references, labels paths
+specification-derived and unverified, and flags paths outside the existing
+enrollment. Paths are not automatically added to authorization.
+
+The preview reuses the existing deterministic compiler. It only accepts a
+one-VU baseline for enrolled paths for up to five seconds, subject to any lower
+catalog and server limits. The response explicitly disables execution and
+produces no approval or run record. Enrollment and preview require no AI
+provider.
+
+| Local API | Purpose |
+| --- | --- |
+| GET or POST `/api/v1/targets/external` | List or register catalog records. |
+| POST `/api/v1/targets/external/{id}/state` | Enable or disable catalog use. |
+| POST `/api/v1/targets/external/{id}/import-openapi` | Inspect a bounded inline specification without network access. |
+| POST `/api/v1/targets/external/{id}/preview` | Compile and validate a baseline preview without approval. |
+
+Compose hosts the catalog without changes to its network settings. External
+connection enforcement, live discovery, and real external k6 execution remain
+unimplemented. The existing demo admission and Compose egress settings remain
+intact.
