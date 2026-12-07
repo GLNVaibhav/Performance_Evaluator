@@ -34,4 +34,21 @@ request per action and leave retries to explicit operator action, including
 after rate limits or timeouts. No proxy environment or provider redirect is
 used by the default clients.
 
+## OpenRouter free-model verification
+
+The supported selector remains `LLM_MODEL`. On December 7, 2026, the
+OpenRouter catalog listed the models below at zero prompt and completion
+cost with JSON response support. The live checks used the controlled demo
+intent and measurements only.
+
+| Model ID | Intent and deterministic compilation | Evidence-backed analysis |
+| --- | --- | --- |
+| `nvidia/nemotron-3.5-super-vl:free` | Passed | Timed out initially. The retry returned a malformed response and fell back to deterministic analysis. |
+| `particle-ai/particle-1:free` | Passed | Timed out and fell back to deterministic analysis. |
+
+Neither result establishes compatibility for provider analysis. The local
+deterministic analysis path remains available. Check catalog and availability
+again before selecting a free model, and send only data permitted by the
+provider's terms. [OpenRouter model catalog](https://openrouter.ai/models?max_price=0)
+
 The interpreter schema, analyzer timeout and response limits, error sanitization, evidence registry, and execution separation can be audited with deterministic tests. These checks cannot establish a provider's live availability, plan allowance or free-text accuracy.
