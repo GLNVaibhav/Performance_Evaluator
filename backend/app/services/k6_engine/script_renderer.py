@@ -592,7 +592,8 @@ def _redirect_policy_block(target: TargetConfig) -> str:
     )
 
 
-def render_script(plan: TestPlan, target: TargetConfig, spec: NormalizedOpenAPI, *, follow_redirects: bool = True) -> str:
+def render_script(plan: TestPlan, target: TargetConfig, spec: NormalizedOpenAPI, *,
+                  follow_redirects: bool = True, pacing_s: float = 0.2) -> str:
     resolved_endpoints = resolve_selected_endpoints(spec, plan.selected_endpoints)
     endpoint_tags = build_endpoint_tags(plan, spec)
     campaign_grace = "\n      gracefulStop: '0s'," if not follow_redirects else ""
@@ -668,6 +669,6 @@ function recordHttpStatus(res) {{
 {redirect_js}
 export default function () {{
 {dispatch}
-  sleep(0.2);
+  sleep({pacing_s});
 }}
 """

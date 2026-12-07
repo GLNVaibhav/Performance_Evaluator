@@ -58,7 +58,8 @@ class ExternalTargetDraft(BaseModel):
 class ExternalTargetView(ExternalTargetDraft):
     id: str
     enabled: bool
-    execution_enabled: Literal[False] = False
+    execution_enabled: bool = False
+    executable_paths: list[str] = Field(default_factory=list)
 
 
 class ExternalTargetState(BaseModel):
@@ -80,5 +81,5 @@ class ImportedEndpoint(BaseModel):
 class ExternalPlanPreview(BaseModel):
     target_id: str
     origin: str
-    execution_enabled: Literal[False] = False
+    execution_enabled: bool = False
     compilation: IntentCompilationResponse

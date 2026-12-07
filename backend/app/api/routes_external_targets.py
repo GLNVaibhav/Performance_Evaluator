@@ -2,23 +2,23 @@
 
 import json
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db
 from app.schemas.comparison import RunId
-from app.schemas.enums import TestType
 from app.schemas.external_targets import (
-    ExternalPlanPreview, ExternalTargetDraft, ExternalTargetState, ExternalTargetView,
+    ExactPath, ExternalPlanPreview, ExternalTargetDraft, ExternalTargetState, ExternalTargetView,
     ImportedEndpoint, SpecImport, is_exact_path,
 )
 from app.schemas.intent import UniversalPerformanceIntent
-from app.schemas.test_plan import FixedLoadPlan
 from app.services.intent_compiler import compile_intent
-from app.services.workload_limits import parse_duration_seconds
+from app.services.external_egress import GATEWAY_ERROR_STATUS, EgressPolicyError, gateway_key, gateway_origin
+from app.services.external_execution import pin_for, validate_preview
 from app.storage.models import ExternalTargetRecord
 from app.storage.repository import new_id
 
@@ -33,6 +33,15 @@ class ImportedEndpoints(BaseModel):
     endpoints: list[ImportedEndpoint]
 
 
+class DiscoveryCheck(BaseModel):
+    path: ExactPath
+
+
+class DiscoveryResult(ImportedEndpoints):
+    path: str
+    observed_status: int
+
+
 def look_up(db: Session, target_id: str) -> ExternalTargetRecord:
     record = db.get(ExternalTargetRecord, target_id)
     if record is None:
@@ -42,7 +51,14 @@ def look_up(db: Session, target_id: str) -> ExternalTargetRecord:
 
 def view(record: ExternalTargetRecord) -> ExternalTargetView:
     target = ExternalTargetDraft.model_validate_json(record.config_json)
-    return ExternalTargetView(**target.model_dump(), id=record.id, enabled=record.enabled)
+    executable_paths = []
+    if record.enabled:
+        try:
+            executable_paths = sorted(set(target.get_paths) & pin_for(target).paths)
+        except EgressPolicyError:
+            pass
+    return ExternalTargetView(**target.model_dump(), id=record.id, enabled=record.enabled,
+                              execution_enabled=bool(executable_paths), executable_paths=executable_paths)
 
 
 @router.get("", response_model=ExternalTargetList)
@@ -65,21 +81,20 @@ def register(target: ExternalTargetDraft, db: Session = Depends(get_db)) -> Exte
 
 @router.post("/{target_id}/state", response_model=ExternalTargetView)
 def set_state(target_id: RunId, state: ExternalTargetState, db: Session = Depends(get_db)) -> ExternalTargetView:
+    db.execute(text("BEGIN IMMEDIATE"))
     record = look_up(db, target_id)
+    if record.enabled != state.enabled:
+        record.revision = new_id()
     record.enabled = state.enabled
     db.commit()
     return view(record)
 
 
-@router.post("/{target_id}/import-openapi", response_model=ImportedEndpoints)
-def import_openapi(target_id: RunId, spec: SpecImport, db: Session = Depends(get_db)) -> ImportedEndpoints:
-    target = view(look_up(db, target_id))
-    if not target.enabled:
-        raise HTTPException(409, "External target is disabled")
-    if len(spec.document.encode("utf-8")) > 64 * 1024:
-        raise HTTPException(422, "OpenAPI JSON exceeds 64 KiB")
+def inspect_openapi(document: str | bytes, target: ExternalTargetView) -> list[ImportedEndpoint]:
     try:
-        raw = json.loads(spec.document)
+        if len(document if isinstance(document, bytes) else document.encode("utf-8")) > 64 * 1024:
+            raise HTTPException(422, "OpenAPI JSON exceeds 64 KiB")
+        raw = json.loads(document)
     except (ValueError, RecursionError):
         raise HTTPException(422, "Provide a valid OpenAPI JSON document") from None
     paths = raw.get("paths") if isinstance(raw, dict) else None
@@ -87,11 +102,46 @@ def import_openapi(target_id: RunId, spec: SpecImport, db: Session = Depends(get
     if not isinstance(paths, dict) or not isinstance(version, str) or not version.startswith("3."):
         raise HTTPException(422, "An OpenAPI 3 document with a paths object is required")
     enrolled = set(target.get_paths)
-    return ImportedEndpoints(endpoints=[
+    return [
         ImportedEndpoint(path=path, enrolled=path in enrolled)
         for path, item in sorted(paths.items())
         if is_exact_path(path) and isinstance(item, dict) and isinstance(item.get("get"), dict)
-    ])
+    ]
+
+
+@router.post("/{target_id}/import-openapi", response_model=ImportedEndpoints)
+def import_openapi(target_id: RunId, spec: SpecImport, db: Session = Depends(get_db)) -> ImportedEndpoints:
+    target = view(look_up(db, target_id))
+    if not target.enabled:
+        raise HTTPException(409, "External target is disabled")
+    return ImportedEndpoints(endpoints=inspect_openapi(spec.document, target))
+
+
+@router.post("/{target_id}/check", response_model=DiscoveryResult)
+def check_path(target_id: RunId, check: DiscoveryCheck, db: Session = Depends(get_db)) -> DiscoveryResult:
+    target = view(look_up(db, target_id))
+    if check.path not in target.executable_paths:
+        raise HTTPException(422, "This path is outside the active gateway scope")
+    try:
+        pin = pin_for(target)
+        url = f"{gateway_origin()}/targets/{pin.identifier}{check.path}"
+        headers = {"X-Perf-External-Key": gateway_key()}
+        with httpx.stream("GET", url, headers=headers, timeout=8,
+                          trust_env=False, follow_redirects=False) as response:
+            status = response.status_code
+            if status == GATEWAY_ERROR_STATUS:
+                raise HTTPException(502, "Gateway rejected the check or could not reach the approved peer")
+            endpoints = []
+            if check.path == "/openapi.json" and status == 200:
+                body = bytearray()
+                for chunk in response.iter_raw():
+                    if len(body) + len(chunk) > 64 * 1024:
+                        raise HTTPException(422, "OpenAPI JSON exceeds 64 KiB")
+                    body.extend(chunk)
+                endpoints = inspect_openapi(bytes(body), target)
+    except (httpx.HTTPError, EgressPolicyError):
+        raise HTTPException(502, "External gateway unavailable") from None
+    return DiscoveryResult(path=check.path, observed_status=status, endpoints=endpoints)
 
 
 @router.post("/{target_id}/preview", response_model=ExternalPlanPreview)
@@ -102,10 +152,11 @@ def preview(target_id: RunId, intent: UniversalPerformanceIntent,
         raise HTTPException(409, "External target is disabled")
     compilation = compile_intent(intent)
     plan = compilation.test_plan
-    if plan is not None and (
-        not isinstance(plan, FixedLoadPlan) or plan.test_type != TestType.baseline
-        or plan.target_vus != 1 or parse_duration_seconds(plan.duration) > target.max_duration_s
-        or not set(plan.selected_endpoints) <= set(target.get_paths)
-    ):
-        raise HTTPException(422, "Preview requires an enrolled GET path and a one-VU baseline within the duration limit")
-    return ExternalPlanPreview(target_id=target.id, origin=target.origin, compilation=compilation)
+    if plan is not None:
+        try:
+            validate_preview(target, plan)
+        except EgressPolicyError as exc:
+            raise HTTPException(422, str(exc)) from None
+    executable = plan is not None and set(plan.selected_endpoints) <= set(target.executable_paths)
+    return ExternalPlanPreview(target_id=target.id, origin=target.origin, compilation=compilation,
+                               execution_enabled=executable)

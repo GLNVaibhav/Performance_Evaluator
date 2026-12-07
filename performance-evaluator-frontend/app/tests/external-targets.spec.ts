@@ -22,3 +22,27 @@ test("external catalog registers an approved staging description and previews of
   await expect(page.getByRole("button", { name: "Preview one-VU baseline" })).toBeDisabled();
   await expect(page.getByText("External execution is unavailable.", { exact: false })).toBeVisible();
 });
+
+test("external gateway fixture approves and executes a measured baseline from the browser", async ({ page }) => {
+  test.skip(process.env.PERF_BROWSER_EXTERNAL_FIXTURE !== "1", "Requires the dedicated Compose HTTPS fixture");
+  await page.getByRole("link", { name: "External Targets" }).click();
+  await page.getByLabel("Target name").fill("Controlled TLS staging");
+  await page.getByLabel("HTTPS origin").fill("https://tls-fixture.example");
+  await page.getByLabel("Authorization reference").fill("Isolated HTTPS fixture");
+  await page.getByLabel("Allowed GET paths").fill("/health\n/redirect");
+  await page.getByLabel("I have authorization").check();
+  await page.getByRole("button", { name: "Register target" }).click();
+  await expect(page.getByText("Gateway-authorized GET paths:", { exact: false })).toBeVisible();
+  await page.getByLabel("Gateway-authorized path for one live GET").selectOption("/redirect");
+  await page.getByRole("button", { name: "Send one discovery GET" }).click();
+  await expect(page.getByRole("status")).toHaveText(/GET \/redirect returned HTTP 302/);
+  await page.getByRole("button", { name: "Preview one-VU baseline" }).click();
+  await expect(page.getByRole("button", { name: "Execute approved workload" })).toBeDisabled();
+  await page.getByRole("button", { name: "Approve exact workload" }).click();
+  await page.getByRole("button", { name: "Execute approved workload" }).click();
+  await expect(page).toHaveURL(/\/history\/[a-f0-9]{32}$/);
+  await expect(page.getByRole("status")).toHaveText("COMPLETED");
+  await expect(page.getByText("PASS", { exact: true }).first()).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("status")).toHaveText("COMPLETED");
+});

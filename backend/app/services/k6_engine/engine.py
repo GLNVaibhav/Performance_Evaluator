@@ -19,16 +19,19 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from app.core.config import K6_BINARY, K6_EXECUTION_TIMEOUT_S
+from app.schemas.auth import AuthConfig, AuthType
 from app.schemas.test_plan import TargetConfig, TestPlan
 from app.schemas.test_result import EngineExecutionOutcome
 from app.services.artifact_storage import MAX_SCRIPT_BYTES
 from app.services.execution_admission import enrolled_run, probe_bounds
+from app.services.external_egress import GATEWAY_ERROR_STATUS, EgressPolicyError, gateway_key, gateway_origin
+from app.services.external_execution import active_external
 from app.services.auth_headers import build_auth_env, build_auth_headers
 from app.services.k6_engine.comparison_evidence import record_evidence
 from app.services.k6_engine.endpoint_resolver import ResolutionError
 from app.services.k6_engine.k6_runner import run_k6
 from app.services.k6_engine.metrics_parser import MetricsParseError, parse_results
-from app.services.k6_engine.openapi_loader import OpenAPILoadError, load_campaign_openapi, load_normalized
+from app.services.k6_engine.openapi_loader import EndpointSpec, NormalizedOpenAPI, OpenAPILoadError, load_campaign_openapi, load_normalized
 from app.services.k6_engine.payload_generator import UnsupportedSchemaError
 from app.services.k6_engine.script_renderer import build_endpoint_tags, render_script
 from app.services.k6_engine.threshold_evaluator import evaluate_threshold, localize_failures
@@ -39,7 +42,7 @@ from app.services.target_auth_secrets import auth_secret_values
 # be turned into a runnable script" collapses to one execution-failure
 # outcome -- the caller (run_service) doesn't need to distinguish *why*
 # script preparation failed, only that it did, before any k6 process ran.
-_PRE_EXECUTION_ERRORS = (OpenAPILoadError, ResolutionError, UnsupportedSchemaError)
+_PRE_EXECUTION_ERRORS = (OpenAPILoadError, ResolutionError, UnsupportedSchemaError, EgressPolicyError)
 
 
 class RealK6PerformanceEngine:
@@ -54,23 +57,38 @@ class RealK6PerformanceEngine:
 
         bounds = probe_bounds.get()
         enrolled = enrolled_run.get()
+        external = active_external.get()
+        transport_target = target
         if (bounds or enrolled) and shutil.disk_usage(artifact_directory).free < 64 * 1024 * 1024:
             return EngineExecutionOutcome(
                 exit_code=-1, summary_exists=False, started_at=started_at,
                 finished_at=datetime.now(timezone.utc), error_message="Insufficient artifact disk space",
             )
         try:
-            spec = load_campaign_openapi(target.base_url) if bounds else load_normalized(
-                target.base_url,
-                openapi_url=target.openapi_url,
-                headers=build_auth_headers(target.auth),
-                **({"local_only": True} if enrolled else {}),
-            )
+            if external:
+                transport_target = TargetConfig(
+                    base_url=f"{gateway_origin()}/targets/{external.pin.identifier}",
+                    auth=AuthConfig(type=AuthType.api_key_header, header_name="X-Perf-External-Key", api_key=gateway_key()),
+                )
+                spec = NormalizedOpenAPI([
+                    EndpointSpec(path=path, method="get", operation_id=None, request_schema=None)
+                    for path in plan.selected_endpoints
+                ], {})
+            else:
+                spec = load_campaign_openapi(target.base_url) if bounds else load_normalized(
+                    target.base_url,
+                    openapi_url=target.openapi_url,
+                    headers=build_auth_headers(target.auth),
+                    **({"local_only": True} if enrolled else {}),
+                )
             endpoint_tags = build_endpoint_tags(plan, spec)
             if bounds:
                 if {tag.endpoint: tag.method for tag in endpoint_tags} != bounds.methods:
                     raise ResolutionError("Resolved methods differ from approved campaign")
-            script = render_script(plan, target, spec, follow_redirects=False) if bounds or enrolled else render_script(plan, target, spec)
+            if external:
+                script = render_script(plan, transport_target, spec, follow_redirects=False, pacing_s=1.0)
+            else:
+                script = render_script(plan, target, spec, follow_redirects=False) if bounds or enrolled else render_script(plan, target, spec)
         except _PRE_EXECUTION_ERRORS as exc:
             finished_at = datetime.now(timezone.utc)
             # Defense in depth: `exc` originates from an OpenAPI fetch that
@@ -124,7 +142,7 @@ class RealK6PerformanceEngine:
             # written into script.js itself. See
             # app/services/auth_headers.py::build_auth_env() and
             # docs/target_auth_contract.md.
-            env=build_auth_env(target.auth),
+            env=build_auth_env(transport_target.auth),
             **runner_options,
         )
         duration_s = time.monotonic() - wall_start
@@ -151,6 +169,8 @@ class RealK6PerformanceEngine:
             if (bounds or enrolled) and outcome.results_path.stat().st_size > 8 * 1024 * 1024:
                 raise MetricsParseError("k6 summary exceeds the 8 MiB measurement limit")
             metrics = parse_results(outcome.results_path, duration_s, endpoint_tags)
+            if external and (metrics.status_codes.get(str(GATEWAY_ERROR_STATUS)) or metrics.status_codes.get("0")):
+                raise MetricsParseError("External gateway rejected a request or could not reach the approved target")
         except MetricsParseError as exc:
             return EngineExecutionOutcome(
                 exit_code=outcome.exit_code,
@@ -165,7 +185,8 @@ class RealK6PerformanceEngine:
         threshold_status = evaluate_threshold(metrics, plan)
         threshold_violations = localize_failures(metrics, plan)
         try:
-            record_evidence(artifact_directory, K6_BINARY, target, endpoint_tags)
+            policy = {"request_policy": "external-pinned-https-v1:" + external.binding} if external else {}
+            record_evidence(artifact_directory, K6_BINARY, target, endpoint_tags, **policy)
         except OSError:
             # Measurement is still valid. Comparisons will report the missing evidence.
             logging.getLogger(__name__).warning("Could not record comparison evidence")

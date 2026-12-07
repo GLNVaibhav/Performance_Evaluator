@@ -43,7 +43,7 @@ In the authenticated **External Targets** page, register a named HTTPS origin an
 explicit GET paths using the target owner's approval reference. Keep credentials
 out of the reference and specification. The catalog stores this metadata in the
 local SQLite database. Enablement governs catalog preview and inspection.
-It does not enroll an origin for workload approval.
+An independently administered gateway pin is also required for workload approval.
 
 Paste an OpenAPI 3 JSON document to inspect literal GET paths offline. The
 importer ignores server URLs and external references, labels paths
@@ -52,9 +52,9 @@ enrollment. Paths are not automatically added to authorization.
 
 The preview reuses the existing deterministic compiler. It only accepts a
 one-VU baseline for enrolled paths for up to five seconds, subject to any lower
-catalog and server limits. The response explicitly disables execution and
-produces no approval or run record. Enrollment and preview require no AI
-provider.
+catalog and server limits. The response indicates whether a matching gateway
+policy makes it eligible for a separate approval. Preview creates no approval
+or run record. Enrollment and preview require no AI provider.
 
 | Local API | Purpose |
 | --- | --- |
@@ -63,7 +63,8 @@ provider.
 | POST `/api/v1/targets/external/{id}/import-openapi` | Inspect a bounded inline specification without network access. |
 | POST `/api/v1/targets/external/{id}/preview` | Compile and validate a baseline preview without approval. |
 
-Compose hosts the catalog without changes to its network settings. External
-connection enforcement, live discovery, and real external k6 execution remain
-unimplemented. The existing demo admission and Compose egress settings remain
-intact.
+The subsequent opt-in [external baseline profile](EXTERNAL_BASELINE.md)
+adds administrator-pinned HTTPS egress, an explicit single-GET discovery
+action, and real k6 execution for separately approved one-VU baselines.
+The default Compose deployment and its loopback execution boundary remain
+unchanged.

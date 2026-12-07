@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
 import { api } from "../api/client";
+import { runsApi } from "../api/runs";
 import type { IntentCompilationResponse } from "../api/types";
 
 type Target = {
@@ -10,20 +12,27 @@ type Target = {
   get_paths: string[];
   enabled: boolean;
   max_duration_s: number;
+  executable_paths: string[];
+  execution_enabled: boolean;
 };
 type Endpoint = { path: string; enrolled: boolean };
+type Preview = { origin: string; execution_enabled: boolean; compilation: IntentCompilationResponse };
 const catalog = "/targets/external";
 const inputClass = "block w-full rounded border border-[var(--color-hairline)] bg-transparent p-2";
 const buttonClass = "rounded border border-[var(--color-hairline)] px-3 py-2 disabled:opacity-40";
 
 export function ExternalTargetsPage() {
+  const navigate = useNavigate();
   const [targets, setTargets] = useState<Target[]>([]);
   const [selection, setSelection] = useState("");
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
   const [imported, setImported] = useState<Endpoint[] | null>(null);
-  const [preview, setPreview] = useState<IntentCompilationResponse | null>(null);
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [checked, setChecked] = useState<{ path: string; observed_status: number } | null>(null);
+  const [approvalId, setApprovalId] = useState("");
   const selected = targets.find((target) => target.id === selection);
+  const plan = preview?.compilation.test_plan;
 
   useEffect(() => {
     let active = true;
@@ -53,6 +62,8 @@ export function ExternalTargetsPage() {
     setSelection(id);
     setImported(null);
     setPreview(null);
+    setChecked(null);
+    setApprovalId("");
   }
 
   function register(event: FormEvent<HTMLFormElement>) {
@@ -78,8 +89,7 @@ export function ExternalTargetsPage() {
       <header>
         <h1 className="text-2xl font-semibold">External target catalog</h1>
         <p className="mt-2 text-[var(--color-ink-dim)]">
-          Record authorized staging targets, inspect OpenAPI metadata and preview baseline plans.
-          External execution is unavailable.
+          Record authorized staging targets, inspect OpenAPI metadata and approve a bounded baseline.
         </p>
       </header>
       {error && <p role="alert" className="text-[var(--color-danger)]">{error}</p>}
@@ -99,7 +109,8 @@ export function ExternalTargetsPage() {
       </label>
       {selected && (
         <section className="space-y-4" aria-label="Selected target">
-          <p><strong>{selected.origin}</strong> · {selected.enabled ? "Enabled for previews" : "Disabled"} · {selected.authorization_reference}</p>
+          <p><strong>{selected.origin}</strong> · {selected.enabled ? "Enabled" : "Disabled"} · {selected.authorization_reference}</p>
+          <p>{selected.execution_enabled ? "Gateway-authorized GET paths: " + selected.executable_paths.join(", ") : "External execution is unavailable."}</p>
           <button className={buttonClass} disabled={busy} onClick={() => void act(async () => {
             const updated = await api.post<Target>(`${catalog}/${selected.id}/state`, { enabled: !selected.enabled });
             setTargets((current) => current.map((target) => target.id === updated.id ? updated : target));
@@ -124,24 +135,68 @@ export function ExternalTargetsPage() {
               ))}
             </ul>
           ) : <p>No literal GET paths found.</p>)}
-          <form key={`preview-${selected.id}`} className="space-y-2" onSubmit={(event) => {
-            event.preventDefault();
-            const path = new FormData(event.currentTarget).get("path");
-            setPreview(null);
-            void act(async () => {
-              const result = await api.post<{ compilation: IntentCompilationResponse }>(`${catalog}/${selected.id}/preview`, {
-                test_type: "baseline", load_profile: { concurrent_users: 1 },
-                duration: `${selected.max_duration_s}s`, target_scope: { endpoints: [path] },
+          {selected.execution_enabled && (
+            <form key={`check-${selected.id}`} className="space-y-2" onSubmit={(event) => {
+              event.preventDefault();
+              const path = new FormData(event.currentTarget).get("livePath");
+              setChecked(null);
+              void act(async () => {
+                const response = await api.post<{ path: string; observed_status: number; endpoints: Endpoint[] }>(
+                  `${catalog}/${selected.id}/check`, { path },
+                );
+                setChecked(response);
+                if (response.endpoints.length) setImported(response.endpoints);
               });
-              setPreview(result.compilation);
+            }}>
+              <label>Gateway-authorized path for one live GET<select name="livePath" className={inputClass}>
+                {selected.executable_paths.map((path) => <option key={path}>{path}</option>)}
+              </select></label>
+              <button className={buttonClass} disabled={busy}>Send one discovery GET</button>
+            </form>
+          )}
+          {checked && <p role="status">GET {checked.path} returned HTTP {checked.observed_status}. Redirects are disabled.</p>}
+          <form key={`preview-${selected.id}`} className="space-y-2" onChange={() => {
+            setPreview(null);
+            setApprovalId("");
+          }} onSubmit={(event) => {
+            event.preventDefault();
+            const fields = new FormData(event.currentTarget);
+            setPreview(null);
+            setApprovalId("");
+            void act(async () => {
+              const result = await api.post<Preview>(`${catalog}/${selected.id}/preview`, {
+                test_type: "baseline", load_profile: { concurrent_users: 1 },
+                duration: `${fields.get("duration")}s`, target_scope: { endpoints: [fields.get("path")] },
+                success_criteria: {
+                  p95_latency_ms: Number(fields.get("latency")),
+                  error_rate: Number(fields.get("errors")) / 100,
+                },
+              });
+              setPreview(result);
             });
           }}>
             <label>Enrolled GET path<select name="path" className={inputClass}>
               {selected.get_paths.map((path) => <option key={path}>{path}</option>)}
             </select></label>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <label>Duration (seconds)<input name="duration" required type="number" min={1} max={selected.max_duration_s} defaultValue={selected.max_duration_s} className={inputClass} /></label>
+              <label>p95 limit (ms)<input name="latency" required type="number" min={1} defaultValue={1000} className={inputClass} /></label>
+              <label>Error limit (%)<input name="errors" required type="number" min={0} max={100} step={0.1} defaultValue={1} className={inputClass} /></label>
+            </div>
             <button className={buttonClass} disabled={busy || !selected.enabled}>Preview one-VU baseline</button>
           </form>
-          {preview && <pre className="overflow-x-auto rounded border p-3">{JSON.stringify(preview.test_plan ?? preview, null, 2)}</pre>}
+          {preview && <pre className="overflow-x-auto rounded border p-3">{JSON.stringify(plan ?? preview.compilation, null, 2)}</pre>}
+          {preview?.execution_enabled && plan && (
+            <div className="flex gap-3">
+              <button className={buttonClass} disabled={busy || Boolean(approvalId)} onClick={() => void act(async () => {
+                setApprovalId(await runsApi.approve(plan, { base_url: preview.origin }));
+              })}>Approve exact workload</button>
+              <button className={buttonClass} disabled={busy || !approvalId} onClick={() => void act(async () => {
+                const run = await runsApi.submit(plan, { base_url: preview.origin }, approvalId);
+                navigate(`/history/${run.run_id}`);
+              })}>Execute approved workload</button>
+            </div>
+          )}
         </section>
       )}
     </main>

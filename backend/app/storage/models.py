@@ -20,6 +20,7 @@ class ExternalTargetRecord(Base):
     origin: Mapped[str] = mapped_column(String, unique=True)
     config_json: Mapped[str] = mapped_column(String)
     enabled: Mapped[bool] = mapped_column(default=True)
+    revision: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 
 

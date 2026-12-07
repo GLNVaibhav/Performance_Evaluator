@@ -34,6 +34,7 @@ from app.schemas.intelligence import AnalysisRequest, AnalysisSnapshot
 from app.services.intelligence import run_registry, snapshot
 from app.services.ai_analyzer_provider import get_ai_analyzer
 from app.services.engine_provider import get_performance_engine
+from app.services.external_execution import approve_external
 from app.services.target_url_safety import TargetURLSafetyError
 from app.services.target_validation import TargetValidationError
 from app.services.workload_limits import WorkloadLimitExceededError
@@ -56,12 +57,16 @@ class AIAnalysisResponse(BaseModel):
     intelligence: AnalysisSnapshot | None = None
 
 
-def _authorized_plan(request: RunCreateRequest):
+def _authorized_plan(request: RunCreateRequest, db: Session):
     try:
         plan = run_service.resolve_plan(request)
-        validate_enrolled_target(request.target)
-        binding = plan_binding(plan, request.target)
-        return plan, binding
+        external = None
+        if request.target.base_url.startswith("https://"):
+            external = approve_external(db, plan, request.target)
+        else:
+            validate_enrolled_target(request.target)
+        binding = plan_binding(plan, request.target, external_binding=external.binding if external else None)
+        return plan, binding, external
     except run_service.PlanNotFoundError:
         raise HTTPException(404, "Named plan not found") from None
     except (TargetURLSafetyError, WorkloadLimitExceededError) as exc:
@@ -72,9 +77,9 @@ def _authorized_plan(request: RunCreateRequest):
 
 @router.post("/approvals", response_model=RunApprovalResponse, status_code=201)
 def approve_run(request: RunCreateRequest, db: Session = Depends(get_db)):
-    _, binding = _authorized_plan(request)
     now = int(time())
     db.execute(text("BEGIN IMMEDIATE"))
+    _, binding, _ = _authorized_plan(request, db)
     db.execute(delete(RunApprovalRecord).where(
         RunApprovalRecord.expires_at <= now, RunApprovalRecord.run_id.is_(None),
     ))
@@ -103,8 +108,8 @@ def create_run(
 ) -> RunCreateResponse:
     if request.approval_id is None:
         raise HTTPException(409, "Server-side run approval is required")
-    plan, binding = _authorized_plan(request)
     db.execute(text("BEGIN IMMEDIATE"))
+    plan, binding, external = _authorized_plan(request, db)
     approval = db.get(RunApprovalRecord, request.approval_id)
     if approval is None:
         raise HTTPException(404, "Run approval not found")
@@ -123,7 +128,8 @@ def create_run(
         raise HTTPException(429, "Execution queue is full")
     try:
         artifact_storage.require_capacity(pending_runs=pending)
-        run_record = run_service.create_run(db, request, commit=False, approved_plan=plan)
+        run_record = run_service.create_run(db, request, commit=False, approved_plan=plan,
+                                           **({"external": external} if external else {}))
     except artifact_storage.ArtifactStorageError as exc:
         raise HTTPException(507, detail={"code": "ARTIFACT_STORAGE_UNAVAILABLE", "message": str(exc)}) from None
     except run_service.PlanNotFoundError as exc:
