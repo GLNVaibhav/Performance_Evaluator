@@ -1,5 +1,7 @@
 # Cloud deployment and target readiness
 
+The approved budget is ₹0/month. Use the [zero-cost deployment runbook](ZERO_COST_DEPLOYMENT.md) for current provisioning decisions. The paid hosting comparison below is retained for reference.
+
 ## Deployment boundary
 
 Vercel can build and serve the React/Vite application. Use the same repository and set the project root to `performance-evaluator-frontend/app`. The checked-in `vercel.json` uses `npm ci`, `npm run build`, and `dist`. The existing hash routes, such as `/#/history`, fetch `/` on refresh, so no catch-all rewrite is needed. API paths remain reserved for a separately approved ingress. Configure Node 24 and use the lockfile. Suggested project name is `performance-evaluator`. [Vite on Vercel](https://vercel.com/docs/frameworks/frontend/vite#using-vite-to-make-spas)
