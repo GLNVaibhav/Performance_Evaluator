@@ -87,7 +87,22 @@ the candidate with
 
 k6 measures HTTP timing from the executor through the gateway. This includes
 any remaining gateway cooldown, connection and TLS setup, and upstream
-response time. Upstream-only timing is unavailable. The gateway imposes a
+response time. New external k6 summaries also contain these gateway-owned
+measurements for completed upstream responses, including HTTP errors:
+
+| Raw metric | Measurement boundary |
+| --- | --- |
+| `gateway_pacing_ms` | Wall time spent in the forwarding slot before dispatch to satisfy the cooldown. Zero when there is no cooldown. |
+| `upstream_connect_tls_ms` | Wall time for the pinned TCP connection, connected-peer check and TLS handshake. |
+| `upstream_response_ms` | Wall time from TLS establishment through sending the GET and reading the complete bounded response. Includes upstream networking and processing. |
+| `gateway_busy_rejections` | Count of observed 599 replies emitted because the forwarding slot was occupied. Absent when no such response was observed. |
+
+Origin-supplied timing headers are discarded. Phase timings come from the
+gateway's monotonic clock. They describe separate portions of the request and
+must not be subtracted from k6 percentiles to estimate server processing time.
+There is no separate admission queue, and client or worker scheduling delays
+are not published as standalone measurements. Actual application concurrency
+requires fixture or target-side instrumentation. The gateway imposes a
 ceiling of one request start per second, with zero concurrent upstream
 requests beyond the slot holder. This ceiling measures gateway policy.
 The single-slot profile supports baselines only. A new request-policy
@@ -123,6 +138,12 @@ a temporary TLS server and routes the numeric pin inside the test fixture
 only. It verifies the real gateway transport, stale approval rejection,
 measured k6 output, preserved target identity and artifact hash, and
 redirect rejection. It makes no public requests.
+
+The same suite verifies the loopback capacity fixture with two fixed k6
+requests. Its server-side arrival barrier proves the requests overlapped
+before returning one healthy response and one capacity-limited HTTP 503.
+This direct fixture check validates the observer. The pinned gateway
+integration still verifies one upstream request in flight.
 
 The Playwright case tagged `external gateway fixture` requires a dedicated
 Compose TLS fixture and `PERF_BROWSER_EXTERNAL_FIXTURE=1`. For the Windows

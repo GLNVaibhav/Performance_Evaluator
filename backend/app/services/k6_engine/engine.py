@@ -89,7 +89,8 @@ class RealK6PerformanceEngine:
                 if {tag.endpoint: tag.method for tag in endpoint_tags} != bounds.methods:
                     raise ResolutionError("Resolved methods differ from approved campaign")
             if external:
-                script = render_script(plan, transport_target, spec, follow_redirects=False, pacing_s=GATEWAY_PACING_S)
+                script = render_script(plan, transport_target, spec, follow_redirects=False,
+                                       pacing_s=GATEWAY_PACING_S, gateway_metrics=True)
             else:
                 script = render_script(plan, target, spec, follow_redirects=False) if bounds or enrolled else render_script(plan, target, spec)
         except _PRE_EXECUTION_ERRORS as exc:

@@ -108,7 +108,7 @@ def test_gateway_paces_without_queueing_concurrent_requests(admin_policy, monkey
 
     def upstream(*args):
         start_times.append(time.monotonic())
-        return 503, b"controlled upstream error"
+        return external_gateway.UpstreamResponse(503, b"controlled upstream error", 2.0, 10.0)
 
     async def run():
         identifier = next(iter(load_pins()))
@@ -119,9 +119,16 @@ def test_gateway_paces_without_queueing_concurrent_requests(admin_policy, monkey
         await asyncio.wait_for(waiting.checked.wait(), 1)
         unauthorized = GatewayRequest(identifier, key="incorrect")
         assert (await external_gateway.proxy(identifier, "health", unauthorized)).status_code == 599
-        assert (await external_gateway.proxy(identifier, "health", first)).status_code == 599
+        busy = await external_gateway.proxy(identifier, "health", first)
+        assert busy.status_code == 599
+        assert busy.headers["X-Perf-Gateway-Outcome"] == "busy"
         assert len(start_times) == 1
-        assert (await asyncio.wait_for(owner, 1)).status_code == 503
+        paced = await asyncio.wait_for(owner, 1)
+        assert paced.status_code == 503
+        timings = dict(item.split(";dur=") for item in paced.headers["Server-Timing"].split(", "))
+        assert float(timings["gateway_pacing"]) > 0
+        assert float(timings["upstream_connect_tls"]) == 2.0
+        assert float(timings["upstream_response"]) == 10.0
 
     monkeypatch.setattr(external_gateway, "GATEWAY_PACING_S", 0.15)
     monkeypatch.setattr(external_gateway, "fetch", upstream)
@@ -155,7 +162,7 @@ def test_cancelled_handler_holds_slot_until_upstream_finishes(admin_policy, monk
         entered.set()
         if not release.wait(timeout=2):
             raise TimeoutError
-        return 200, b""
+        return external_gateway.UpstreamResponse(200, b"", 0.0, 0.0)
 
     async def run():
         identifier = next(iter(load_pins()))
@@ -197,7 +204,7 @@ def test_upstream_timeout_returns_gateway_error_and_releases_slot(admin_policy, 
 
 @pytest.fixture
 def fixture_behavior():
-    return {"delay": 0, "status": 200}
+    return {"delay": 0, "status": 200, "active": 0, "peak": 0, "observations": []}
 
 
 @pytest.fixture
@@ -212,17 +219,37 @@ def https_target(tmp_path, monkeypatch, fixture_behavior):
                     "-keyout", str(key), "-out", str(cert)],
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=15)
     seen = []
+    measurement_lock = threading.Lock()
 
     class Site(BaseHTTPRequestHandler):
         def do_GET(self):
-            seen.append((self.path, self.headers.get("X-Perf-External-Key"), self.headers.get("Host")))
-            if fixture_behavior["delay"]:
-                time.sleep(fixture_behavior["delay"])
-            self.send_response(302 if self.path == "/redirect" else fixture_behavior["status"])
-            if self.path == "/redirect":
-                self.send_header("Location", "https://outside.example/never")
-            self.send_header("Content-Length", "0")
-            self.end_headers()
+            started = time.perf_counter()
+            with measurement_lock:
+                seen.append((self.path, self.headers.get("X-Perf-External-Key"), self.headers.get("Host")))
+                fixture_behavior["active"] += 1
+                active = fixture_behavior["active"]
+                fixture_behavior["peak"] = max(fixture_behavior["peak"], active)
+            saturated = active > fixture_behavior.get("capacity", float("inf"))
+            status = 503 if saturated else 302 if self.path == "/redirect" else fixture_behavior["status"]
+            try:
+                if (barrier := fixture_behavior.get("arrival_barrier")) is not None:
+                    barrier.wait(timeout=3)
+                if fixture_behavior["delay"]:
+                    time.sleep(fixture_behavior["delay"])
+                self.send_response(status)
+                if self.path == "/redirect":
+                    self.send_header("Location", "https://outside.example/never")
+                self.send_header("Server-Timing", "upstream_response;dur=99999.000")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                with measurement_lock:
+                    fixture_behavior["observations"].append({
+                        "arrived_s": started, "active": active, "processing_s": time.perf_counter() - started,
+                        "status": status, "saturated": saturated,
+                    })
+            finally:
+                with measurement_lock:
+                    fixture_behavior["active"] -= 1
 
         def log_message(self, *_):
             pass
@@ -231,6 +258,7 @@ def https_target(tmp_path, monkeypatch, fixture_behavior):
     tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     tls.load_cert_chain(cert, key)
     upstream.socket = tls.wrap_socket(upstream.socket, server_side=True)
+    fixture_behavior["loopback_port"] = upstream.server_port
     worker = threading.Thread(target=upstream.serve_forever, daemon=True)
     worker.start()
 
@@ -327,9 +355,15 @@ def test_real_approved_k6_baseline_is_persisted_through_gateway(
                    for path, credential, host in https_target)
         assert result["plan"]["endpoint_weights"] == {"/health": 3, "/ready": 1}
         artifacts = Path(result["artifacts"]["results_json_path"])
+        raw = json.loads(artifacts.read_text(encoding="utf-8"))
+        per_phase = raw["metrics"]
+        assert 0 <= per_phase["gateway_pacing_ms"]["max"] <= 1100
+        assert 0 < per_phase["upstream_connect_tls_ms"]["max"] < 2000
+        assert 0 <= per_phase["upstream_response_ms"]["max"] < 3000
+        assert fixture_behavior["peak"] == 1
         evidence = json.loads(artifacts.with_name("comparison-evidence.json").read_text(encoding="utf-8"))
         assert evidence["summary_sha256"] == digest(artifacts)
-        assert evidence["request_policy"].startswith("external-pinned-https-paced-v2:")
+        assert evidence["request_policy"].startswith("external-pinned-https-paced-v3:")
         assert client.post("/api/v1/runs", json={**workload, "approval_id": approval}).json()["run_id"] == run_id
 
         def repeat_and_compare(experiment):
@@ -379,3 +413,45 @@ def test_real_approved_k6_baseline_is_persisted_through_gateway(
     finally:
         server.should_exit = True
         gateway.join(timeout=10)
+
+
+def test_real_k6_loopback_capacity_fixture(tmp_path, admin_policy, https_target, fixture_behavior):
+    k6 = shutil.which(os.getenv("K6_BINARY", "k6"))
+    if k6 is None:
+        pytest.skip("Set K6_BINARY to run the isolated capacity fixture")
+    raw = tmp_path / "capacity-results.json"
+    script = tmp_path / "capacity-fixture.js"
+    fixture_behavior.update(capacity=1, arrival_barrier=threading.Barrier(2))
+    # No configurable host, URL or load. The only destination is this
+    # test-owned loopback HTTPS server with an ephemeral certificate.
+    script.write_text(f"""
+import http from 'k6/http';
+import {{ check }} from 'k6';
+export const options = {{
+    insecureSkipTLSVerify: true,
+    scenarios: {{ fixture: {{ executor: 'per-vu-iterations', vus: 2, iterations: 1, maxDuration: '6s' }} }}
+}};
+export default function () {{
+    const response = http.get('https://127.0.0.1:{fixture_behavior["loopback_port"]}/health',
+                              {{ redirects: 0, timeout: '4s' }});
+    check(response, {{ ['status_' + response.status]: () => true }});
+}}
+""", encoding="utf-8")
+    isolated_env = {key: value for key, value in os.environ.items()
+                    if key.upper() in {"SYSTEMROOT", "WINDIR", "TEMP", "TMP", "PATH"}}
+    subprocess.run([k6, "run", "--address", "127.0.0.1:0", "--summary-export", str(raw), str(script)],
+                   env=isolated_env, capture_output=True, check=True, timeout=15)
+    summary = json.loads(raw.read_text(encoding="utf-8"))
+    observations = fixture_behavior["observations"]
+    assert fixture_behavior["peak"] == 2
+    assert fixture_behavior["active"] == 0
+    assert len(https_target) == summary["metrics"]["http_reqs"]["count"] == 2
+    assert summary["metrics"]["http_req_failed"]["value"] == 0.5
+    assert sorted(item["status"] for item in observations) == [200, 503]
+    assert sum(item["saturated"] for item in observations) == 1
+    assert max(item["arrived_s"] for item in observations) <= min(
+        item["arrived_s"] + item["processing_s"] for item in observations
+    )
+    (tmp_path / "fixture-observations.json").write_text(json.dumps({
+        "peak_upstream_requests": fixture_behavior["peak"], "observations": observations,
+    }, indent=2), encoding="utf-8")

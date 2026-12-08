@@ -592,8 +592,31 @@ def _redirect_policy_block(target: TargetConfig) -> str:
     )
 
 
+_GATEWAY_METRICS_JS = r"""
+const gatewayTimings = {
+  gateway_pacing: new Trend('gateway_pacing_ms', true),
+  upstream_connect_tls: new Trend('upstream_connect_tls_ms', true),
+  upstream_response: new Trend('upstream_response_ms', true),
+};
+const gatewayBusy = new Counter('gateway_busy_rejections');
+function recordGatewayTiming(res) {
+  if (res.status === 599 && res.headers['X-Perf-Gateway-Outcome'] === 'busy') {
+    gatewayBusy.add(1);
+  }
+  for (const field of (res.headers['Server-Timing'] || '').split(',')) {
+    const match = /^(gateway_pacing|upstream_connect_tls|upstream_response);dur=(\d+\.\d+)$/.exec(field.trim());
+    if (match) {
+      const milliseconds = Number(match[2]);
+      if (Number.isFinite(milliseconds)) gatewayTimings[match[1]].add(milliseconds);
+    }
+  }
+}
+"""
+
+
 def render_script(plan: TestPlan, target: TargetConfig, spec: NormalizedOpenAPI, *,
-                  follow_redirects: bool = True, pacing_s: float = 0.2) -> str:
+                  follow_redirects: bool = True, pacing_s: float = 0.2,
+                  gateway_metrics: bool = False) -> str:
     resolved_endpoints = resolve_selected_endpoints(spec, plan.selected_endpoints)
     endpoint_tags = build_endpoint_tags(plan, spec)
     campaign_grace = "\n      gracefulStop: '0s'," if not follow_redirects else ""
@@ -625,10 +648,12 @@ def render_script(plan: TestPlan, target: TargetConfig, spec: NormalizedOpenAPI,
 
     thresholds_lines = _thresholds_js(endpoint_tags)
     thresholds_option = f",\n  thresholds: {{\n{thresholds_lines}\n  }}" if thresholds_lines else ""
+    gateway_import = "\nimport { Counter, Trend } from 'k6/metrics';" if gateway_metrics else ""
+    gateway_record = "\n  recordGatewayTiming(res);" if gateway_metrics else ""
 
     return f"""\
 import http from 'k6/http';
-import {{ check, sleep }} from 'k6';
+import {{ check, sleep }} from 'k6';{gateway_import}
 
 export const options = {{
   scenarios: {{
@@ -662,8 +687,8 @@ const AUTH_HEADERS = AUTH_HEADER_NAME ? {{ [AUTH_HEADER_NAME]: AUTH_HEADER_VALUE
 // the per-endpoint tagged submetrics below), so this is the smallest
 // mechanism that reports EXACTLY the statuses this run actually observed,
 // never a hardcoded/guessed list. Can never fail or affect k6's exit code.
-function recordHttpStatus(res) {{
-  check(res, {{ ['http_status_' + res.status]: () => true }});
+{_GATEWAY_METRICS_JS if gateway_metrics else ""}function recordHttpStatus(res) {{
+  check(res, {{ ['http_status_' + res.status]: () => true }});{gateway_record}
 }}
 
 {redirect_js}

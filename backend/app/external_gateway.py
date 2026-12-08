@@ -6,7 +6,8 @@ import http.client
 import socket
 import ssl
 import threading
-from time import monotonic
+from dataclasses import dataclass
+from time import monotonic, perf_counter
 
 from fastapi import FastAPI, Request, Response
 from starlette.concurrency import run_in_threadpool
@@ -50,11 +51,21 @@ class PinnedConnection(http.client.HTTPSConnection):
             raise
 
 
-def fetch(target: PinnedTarget, path: str) -> tuple[int, bytes]:
+@dataclass(frozen=True)
+class UpstreamResponse:
+    status: int
+    body: bytes
+    connect_tls_ms: float
+    response_ms: float
+
+
+def fetch(target: PinnedTarget, path: str) -> UpstreamResponse:
     conn = PinnedConnection(target)
     # Read timeout protects idle peers. A fixed wall deadline also stops
     # peers that keep a response open by trickling small chunks.
+    started = perf_counter()
     conn.connect()
+    connected = perf_counter()
     peer = conn.sock
 
     def expire() -> None:
@@ -71,7 +82,9 @@ def fetch(target: PinnedTarget, path: str) -> tuple[int, bytes]:
         body = response.read(MAX_RESPONSE_BYTES + 1)
         if len(body) > MAX_RESPONSE_BYTES or response.status >= GATEWAY_ERROR_STATUS:
             raise ValueError("Upstream response exceeded gateway limits")
-        return response.status, body
+        return UpstreamResponse(
+            response.status, body, (connected - started) * 1000, (perf_counter() - connected) * 1000,
+        )
     finally:
         timer.cancel()
         conn.close()
@@ -92,10 +105,12 @@ async def proxy(identifier: str, path: str, request: Request) -> Response:
                 or request.scope.get("raw_path") != expected):
             return Response(status_code=GATEWAY_ERROR_STATUS)
         if not _lock.acquire(blocking=False):
-            return Response(status_code=GATEWAY_ERROR_STATUS)
+            return Response(status_code=GATEWAY_ERROR_STATUS, headers={"X-Perf-Gateway-Outcome": "busy"})
         worker = None
         try:
             deadline = _last_request + GATEWAY_PACING_S
+            wait_started = perf_counter()
+            paced = monotonic() < deadline
             while (remaining := deadline - monotonic()) > 0:
                 if await request.is_disconnected():
                     return Response(status_code=GATEWAY_ERROR_STATUS)
@@ -103,11 +118,12 @@ async def proxy(identifier: str, path: str, request: Request) -> Response:
             if await request.is_disconnected():
                 return Response(status_code=GATEWAY_ERROR_STATUS)
             _last_request = monotonic()
+            pacing_ms = (perf_counter() - wait_started) * 1000 if paced else 0.0
             # A cancelled handler cannot release the forwarding slot while
             # its bounded socket operation is still in progress.
             worker = asyncio.create_task(run_in_threadpool(fetch, target, exact_path))
             worker.add_done_callback(release_slot)
-            status, body = await asyncio.shield(worker)
+            upstream = await asyncio.shield(worker)
         finally:
             if worker is None:
                 _lock.release()
@@ -115,7 +131,15 @@ async def proxy(identifier: str, path: str, request: Request) -> Response:
         return Response(status_code=GATEWAY_ERROR_STATUS)
     # Strip all upstream headers. In particular Location, cookies, and
     # authentication headers cannot affect k6 or be forwarded elsewhere.
-    return Response(body, status_code=status, media_type="application/octet-stream")
+    # Export gateway-owned measurements only. Origin-supplied timing headers
+    # are discarded along with every other upstream header.
+    timing = (
+        f"gateway_pacing;dur={pacing_ms:.3f}, "
+        f"upstream_connect_tls;dur={upstream.connect_tls_ms:.3f}, "
+        f"upstream_response;dur={upstream.response_ms:.3f}"
+    )
+    return Response(upstream.body, status_code=upstream.status, media_type="application/octet-stream",
+                    headers={"Server-Timing": timing})
 
 
 def release_slot(worker: asyncio.Task) -> None:
