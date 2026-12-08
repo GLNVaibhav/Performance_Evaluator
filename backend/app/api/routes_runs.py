@@ -297,7 +297,7 @@ def _gateway_measurements(run_id: str) -> GatewayMeasurements | None:
         manifest = json.loads(_read_run_artifact(run_id, "comparison-evidence.json", limit=16 * 1024))
         if manifest.get("version") != 1 or manifest.get("engine") != "real-k6":
             return None
-        match = re.fullmatch(r"(external-pinned-https-paced-v[34]):[0-9a-f]{64}",
+        match = re.fullmatch(r"(external-pinned-https-paced-v[34]|external-isolated-https-v1):[0-9a-f]{64}",
                              manifest.get("request_policy", ""))
         if match is None:
             return None

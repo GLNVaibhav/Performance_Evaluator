@@ -60,6 +60,7 @@ class ExternalTargetView(ExternalTargetDraft):
     enabled: bool
     execution_enabled: bool = False
     executable_paths: list[str] = Field(default_factory=list)
+    max_baseline_vus: Literal[1, 2] = 1
 
 
 class ExternalTargetState(BaseModel):

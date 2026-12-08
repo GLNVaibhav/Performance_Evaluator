@@ -9,6 +9,7 @@ services:
       PERF_EXTERNAL_GATEWAY_URL: http://external-egress:8090
       PERF_EXTERNAL_EGRESS_KEY: ${PERF_EXTERNAL_EGRESS_KEY:?Required for external gateway}
       PERF_EXTERNAL_PINS: ${PERF_EXTERNAL_PINS:?Required for external gateway}
+      PERF_EXTERNAL_ISOLATED_PROFILE: ${PERF_EXTERNAL_ISOLATED_PROFILE:-0}
   frontend:
     image: performance-evaluator-external-frontend:local
     ports: !override
@@ -23,6 +24,7 @@ services:
     environment:
       PERF_EXTERNAL_EGRESS_KEY: ${PERF_EXTERNAL_EGRESS_KEY:?Required for external gateway}
       PERF_EXTERNAL_PINS: ${PERF_EXTERNAL_PINS:?Required for external gateway}
+      PERF_EXTERNAL_ISOLATED_PROFILE: ${PERF_EXTERNAL_ISOLATED_PROFILE:-0}
     healthcheck:
       disable: true
     networks: [external_control, external_internet]

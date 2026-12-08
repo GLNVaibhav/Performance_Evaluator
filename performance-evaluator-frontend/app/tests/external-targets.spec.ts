@@ -32,6 +32,7 @@ test("external catalog registers an approved staging description and previews of
 
 test("external gateway fixture approves and executes a measured baseline from the browser", async ({ page }) => {
   test.skip(process.env.PERF_BROWSER_EXTERNAL_FIXTURE !== "1", "Requires the dedicated Compose HTTPS fixture");
+  const isolated = process.env.PERF_BROWSER_TWO_SLOTS === "1";
   await page.getByRole("link", { name: "External Targets" }).click();
   await page.getByLabel("Target name").fill("Controlled TLS staging");
   await page.getByLabel("HTTPS origin").fill("https://tls-fixture.example");
@@ -45,7 +46,11 @@ test("external gateway fixture approves and executes a measured baseline from th
   await expect(page.getByRole("status")).toHaveText(/GET \/redirect returned HTTP 302/);
   await page.getByRole("checkbox", { name: "/ready", exact: true }).check();
   await page.getByLabel("Weight for /health").fill("3");
-  await page.getByRole("button", { name: "Preview one-VU baseline" }).click();
+  if (isolated) {
+    await page.getByLabel("Configured virtual users").selectOption("2");
+    await page.getByLabel("Duration (seconds)").fill("3");
+  }
+  await page.getByRole("button", { name: isolated ? "Preview baseline" : "Preview one-VU baseline" }).click();
   await expect(page.locator("pre")).toContainText('"/health": 3');
   await expect(page.getByRole("button", { name: "Execute approved workload" })).toBeDisabled();
   await page.getByRole("button", { name: "Approve exact workload" }).click();
@@ -54,7 +59,7 @@ test("external gateway fixture approves and executes a measured baseline from th
   await expect(page.getByRole("status")).toHaveText("COMPLETED");
   await expect(page.getByText("PASS", { exact: true }).first()).toBeVisible();
   const gateway = page.getByRole("region", { name: "External gateway measurements" });
-  await expect(gateway).toContainText("external-pinned-https-paced-v4");
+  await expect(gateway).toContainText(isolated ? "external-isolated-https-v1" : "external-pinned-https-paced-v4");
   await expect(gateway).toContainText("Upstream TCP/TLS p95");
   await expect(gateway).not.toContainText("Unavailable", { ignoreCase: false });
   await page.reload();

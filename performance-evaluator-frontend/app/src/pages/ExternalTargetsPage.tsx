@@ -12,6 +12,7 @@ type Target = {
   get_paths: string[];
   enabled: boolean;
   max_duration_s: number;
+  max_baseline_vus?: 1 | 2;
   executable_paths: string[];
   execution_enabled: boolean;
 };
@@ -32,6 +33,7 @@ export function ExternalTargetsPage() {
   const [checked, setChecked] = useState<{ path: string; observed_status: number } | null>(null);
   const [approvalId, setApprovalId] = useState("");
   const [missionResult, setMissionResult] = useState<InterpretationResult | null>(null);
+  const [testType, setTestType] = useState<"baseline" | "stress" | "soak">("baseline");
   const selected = targets.find((target) => target.id === selection);
   const plan = preview?.compilation.test_plan;
 
@@ -66,6 +68,7 @@ export function ExternalTargetsPage() {
     setChecked(null);
     setApprovalId("");
     setMissionResult(null);
+    setTestType("baseline");
   }
 
   function register(event: FormEvent<HTMLFormElement>) {
@@ -193,7 +196,10 @@ export function ExternalTargetsPage() {
             }
             void act(async () => {
               const result = await api.post<Preview>(`${catalog}/${selected.id}/preview`, {
-                test_type: "baseline", load_profile: { concurrent_users: 1 },
+                test_type: testType,
+                load_profile: testType === "stress" ? { peak_users: 2 } : {
+                  concurrent_users: testType === "soak" ? 2 : Number(fields.get("users") ?? 1),
+                },
                 duration: `${fields.get("duration")}s`,
                 target_scope: {
                   endpoints: paths,
@@ -220,11 +226,32 @@ export function ExternalTargetsPage() {
               ))}
             </fieldset>
             <div className="grid gap-3 sm:grid-cols-3">
-              <label>Duration (seconds)<input name="duration" required type="number" min={1} max={selected.max_duration_s} defaultValue={selected.max_duration_s} className={inputClass} /></label>
+              {selected.max_baseline_vus === 2 && <label>Testing objective
+                <select className={inputClass} value={testType} onChange={(event) =>
+                  setTestType(event.target.value as typeof testType)}>
+                  <option value="baseline">Baseline</option>
+                  {selected.max_duration_s >= 3 && <option value="stress">Isolated stress</option>}
+                  <option value="soak">Isolated soak</option>
+                </select>
+              </label>}
+              {selected.max_baseline_vus === 2 && testType === "baseline" && <label>Configured virtual users
+                <select name="users" className={inputClass} defaultValue={1}>
+                  <option value={1}>1 (single-slot baseline)</option>
+                  <option value={2}>2 (isolated gateway lease)</option>
+                </select>
+              </label>}
+              {testType !== "baseline" && <p>Configured workload is 2 VUs.</p>}
+              <label>{testType === "stress" ? "Hold (seconds)" : "Duration (seconds)"}
+                <input key={testType} name="duration" required type="number" min={1}
+                  max={selected.max_duration_s - (testType === "stress" ? 2 : 0)}
+                  defaultValue={selected.max_duration_s - (testType === "stress" ? 2 : 0)} className={inputClass} />
+              </label>
               <label>p95 limit (ms)<input name="latency" required type="number" min={1} defaultValue={1000} className={inputClass} /></label>
               <label>Error limit (%)<input name="errors" required type="number" min={0} max={100} step={0.1} defaultValue={1} className={inputClass} /></label>
             </div>
-            <button className={buttonClass} disabled={busy || !selected.enabled}>Preview one-VU baseline</button>
+            <button className={buttonClass} disabled={busy || !selected.enabled}>
+              {selected.max_baseline_vus === 2 ? `Preview ${testType}` : "Preview one-VU baseline"}
+            </button>
           </form>
           {preview && <pre className="overflow-x-auto rounded border p-3">{JSON.stringify(plan ?? preview.compilation, null, 2)}</pre>}
           {preview?.execution_enabled && plan && (

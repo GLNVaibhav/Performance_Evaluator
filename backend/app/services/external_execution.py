@@ -8,12 +8,13 @@ from dataclasses import dataclass
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import MAX_DURATION_S
 from app.schemas.enums import TestType
 from app.schemas.external_targets import ExternalTargetDraft
-from app.schemas.test_plan import FixedLoadPlan, TargetConfig, TestPlan
+from app.schemas.test_plan import BoundarySearchPlan, FixedLoadPlan, TargetConfig, TestPlan
 from app.services.external_egress import (
     EgressPolicyError, GATEWAY_MEASUREMENT_POLICY, GATEWAY_PACING_S,
-    PinnedTarget, gateway_key, gateway_origin, load_pins,
+    ISOLATED_POLICY, PinnedTarget, gateway_key, gateway_origin, isolated_policy, load_pins,
 )
 from app.services.workload_limits import parse_duration_seconds
 from app.storage.models import ExternalTargetRecord
@@ -23,6 +24,7 @@ from app.storage.models import ExternalTargetRecord
 class ExternalExecution:
     pin: PinnedTarget
     binding: str
+    isolated: bool = False
 
 
 active_external: ContextVar[ExternalExecution | None] = ContextVar("active_external", default=None)
@@ -37,13 +39,30 @@ def pin_for(target: ExternalTargetDraft) -> PinnedTarget:
     raise EgressPolicyError("This HTTPS origin has no administrator-approved egress pin")
 
 
+def external_duration(plan: TestPlan) -> float:
+    if isinstance(plan, BoundarySearchPlan):
+        return parse_duration_seconds(plan.ramp_duration) + parse_duration_seconds(plan.hold_duration) + 1
+    return parse_duration_seconds(plan.duration)
+
+
 def validate_preview(target: ExternalTargetDraft, plan: TestPlan) -> None:
-    if (
-        not isinstance(plan, FixedLoadPlan) or plan.test_type != TestType.baseline
-        or plan.target_vus != 1 or parse_duration_seconds(plan.duration) > target.max_duration_s
-        or not set(plan.selected_endpoints) <= set(target.get_paths)
-    ):
-        raise EgressPolicyError("External policy requires an enrolled GET path and a one-VU baseline within the duration limit")
+    if not set(plan.selected_endpoints) <= set(target.get_paths):
+        raise EgressPolicyError("External workload includes a path outside the catalog")
+    seconds = external_duration(plan)
+    if seconds > min(target.max_duration_s, MAX_DURATION_S):
+        raise EgressPolicyError("External workload exceeds the enrolled duration")
+    if isinstance(plan, FixedLoadPlan) and plan.test_type == TestType.baseline and plan.target_vus == 1:
+        return
+    fixed_fixture = isinstance(plan, FixedLoadPlan) and plan.test_type in {TestType.baseline, TestType.soak}
+    ramp_fixture = (isinstance(plan, BoundarySearchPlan) and plan.test_type == TestType.stress
+                    and plan.ramp_duration == "1s")
+    if (fixed_fixture or ramp_fixture) and plan.target_vus == 2 and seconds.is_integer():
+        try:
+            if isolated_policy(pin_for(target)):
+                return
+        except EgressPolicyError:
+            pass
+    raise EgressPolicyError("Workload is outside the authorized external profile")
 
 
 def approve_external(db: Session, plan: TestPlan, target: TargetConfig) -> ExternalExecution:
@@ -55,6 +74,7 @@ def approve_external(db: Session, plan: TestPlan, target: TargetConfig) -> Exter
     pin = pin_for(draft)
     if not set(plan.selected_endpoints) <= pin.paths:
         raise EgressPolicyError("The selected paths are outside the administrator-approved egress policy")
-    frozen = json.dumps([row.id, row.revision, row.config_json, pin.identifier,
-                         GATEWAY_MEASUREMENT_POLICY, GATEWAY_PACING_S])
-    return ExternalExecution(pin, hashlib.sha256(frozen.encode("utf-8")).hexdigest())
+    isolated = isolated_policy(pin) and plan.target_vus == 2
+    policy = ISOLATED_POLICY if isolated else GATEWAY_MEASUREMENT_POLICY
+    frozen = json.dumps([row.id, row.revision, row.config_json, pin.identifier, policy, GATEWAY_PACING_S])
+    return ExternalExecution(pin, hashlib.sha256(frozen.encode("utf-8")).hexdigest(), isolated)

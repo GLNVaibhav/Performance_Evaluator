@@ -13,10 +13,13 @@ results.json. See performance_engine_interface.md.
 from __future__ import annotations
 
 import logging
+import re
 import shutil
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+
+import httpx
 
 from app.core.config import K6_BINARY, K6_EXECUTION_TIMEOUT_S
 from app.schemas.auth import AuthConfig, AuthType
@@ -26,9 +29,9 @@ from app.services.artifact_storage import MAX_SCRIPT_BYTES
 from app.services.execution_admission import enrolled_run, probe_bounds
 from app.services.external_egress import (
     EgressPolicyError, GATEWAY_ERROR_STATUS, GATEWAY_MEASUREMENT_POLICY, GATEWAY_PACING_S,
-    gateway_key, gateway_origin,
+    ISOLATED_PACING_S, ISOLATED_POLICY, GatewayWorkload, gateway_key, gateway_origin,
 )
-from app.services.external_execution import active_external
+from app.services.external_execution import active_external, external_duration
 from app.services.auth_headers import build_auth_env, build_auth_headers
 from app.services.k6_engine.comparison_evidence import record_evidence
 from app.services.k6_engine.endpoint_resolver import ResolutionError
@@ -40,7 +43,7 @@ from app.services.k6_engine.script_renderer import build_endpoint_tags, render_s
 from app.services.k6_engine.threshold_evaluator import evaluate_threshold, localize_failures
 from app.services.secret_redaction import redact_secrets
 from app.services.target_auth_secrets import auth_secret_values
-from app.services.workload_limits import parse_duration_seconds
+from app.services.run_approval import plan_binding
 
 # Every failure mode above this line that means "the plan could not even
 # be turned into a runnable script" collapses to one execution-failure
@@ -92,7 +95,9 @@ class RealK6PerformanceEngine:
                     raise ResolutionError("Resolved methods differ from approved campaign")
             if external:
                 script = render_script(plan, transport_target, spec, follow_redirects=False,
-                                       pacing_s=GATEWAY_PACING_S, gateway_metrics=True)
+                                       pacing_s=ISOLATED_PACING_S if external.isolated else GATEWAY_PACING_S,
+                                       gateway_metrics=True,
+                                       isolated_ramp_down=external.isolated)
             else:
                 script = render_script(plan, target, spec, follow_redirects=False) if bounds or enrolled else render_script(plan, target, spec)
         except _PRE_EXECUTION_ERRORS as exc:
@@ -126,7 +131,7 @@ class RealK6PerformanceEngine:
         timeout = K6_EXECUTION_TIMEOUT_S
         runner_options = {"isolated_campaign": True} if enrolled or external else {}
         if external:
-            timeout = min(timeout, parse_duration_seconds(plan.duration) + 8)
+            timeout = min(timeout, external_duration(plan) + 8)
         if bounds:
             pending_cancel = bounds.cancelled()
             remaining = bounds.deadline - time.monotonic()
@@ -140,19 +145,43 @@ class RealK6PerformanceEngine:
             runner_options["isolated_campaign"] = True
             runner_options["campaign_deadline"] = bounds.deadline
             runner_options["minimum_remaining_s"] = bounds.duration + 1
-        outcome = run_k6(
-            script_path=script_path,
-            artifact_directory=artifact_directory,
-            k6_binary=K6_BINARY,
-            timeout_s=timeout,
-            # The ONLY place target.auth's real secret reaches the k6
-            # process -- as a subprocess environment variable, never
-            # written into script.js itself. See
-            # app/services/auth_headers.py::build_auth_env() and
-            # docs/target_auth_contract.md.
-            env=build_auth_env(transport_target.auth),
-            **runner_options,
-        )
+        env = build_auth_env(transport_target.auth)
+        lease = None
+        lease_url = None
+        service_headers = {}
+        if external and external.isolated:
+            lease_url = f"{gateway_origin()}/workload"
+            service_headers = {"X-Perf-External-Key": gateway_key()}
+            request = GatewayWorkload(
+                pin=external.pin.identifier, paths=plan.selected_endpoints,
+                duration_s=int(external_duration(plan)),
+                approval_binding=plan_binding(plan, target, external_binding=external.binding),
+            )
+            try:
+                response = httpx.post(lease_url, json=request.model_dump(), headers=service_headers,
+                                      timeout=2, trust_env=False)
+                response.raise_for_status()
+                lease = response.json()["lease"]
+                if not isinstance(lease, str) or not re.fullmatch(r"[A-Za-z0-9_-]{43}", lease):
+                    raise ValueError("Invalid workload lease")
+                env = build_auth_env(AuthConfig(
+                    type=AuthType.api_key_header, header_name="X-Perf-External-Key", api_key=lease,
+                ))
+            except (httpx.HTTPError, ValueError, TypeError, KeyError):
+                return EngineExecutionOutcome(
+                    exit_code=-1, summary_exists=False, started_at=started_at,
+                    finished_at=datetime.now(timezone.utc), error_message="Isolated gateway admission denied",
+                )
+        try:
+            outcome = run_k6(script_path=script_path, artifact_directory=artifact_directory,
+                             k6_binary=K6_BINARY, timeout_s=timeout, env=env, **runner_options)
+        finally:
+            if lease is not None:
+                try:
+                    httpx.delete(lease_url, headers={**service_headers, "X-Perf-Lease": lease},
+                                 timeout=2, trust_env=False)
+                except httpx.HTTPError:
+                    pass  # Gateway expiration still bounds the lease.
         duration_s = time.monotonic() - wall_start
 
         # BLOCKER 2 fix: exit_code != 0 is an execution failure regardless
@@ -193,7 +222,8 @@ class RealK6PerformanceEngine:
         threshold_status = evaluate_threshold(metrics, plan)
         threshold_violations = localize_failures(metrics, plan)
         try:
-            policy = {"request_policy": f"{GATEWAY_MEASUREMENT_POLICY}:{external.binding}",
+            profile = ISOLATED_POLICY if external and external.isolated else GATEWAY_MEASUREMENT_POLICY
+            policy = {"request_policy": f"{profile}:{external.binding}",
                       "ignore_ambient_k6_overrides": True} if external else {}
             record_evidence(artifact_directory, K6_BINARY, target, endpoint_tags, **policy)
         except OSError:

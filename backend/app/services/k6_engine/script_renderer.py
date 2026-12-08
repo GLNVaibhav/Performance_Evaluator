@@ -616,7 +616,7 @@ function recordGatewayTiming(res) {
 
 def render_script(plan: TestPlan, target: TargetConfig, spec: NormalizedOpenAPI, *,
                   follow_redirects: bool = True, pacing_s: float = 0.2,
-                  gateway_metrics: bool = False) -> str:
+                  gateway_metrics: bool = False, isolated_ramp_down: bool = False) -> str:
     resolved_endpoints = resolve_selected_endpoints(spec, plan.selected_endpoints)
     endpoint_tags = build_endpoint_tags(plan, spec)
     campaign_grace = "\n      gracefulStop: '0s'," if not follow_redirects else ""
@@ -650,6 +650,9 @@ def render_script(plan: TestPlan, target: TargetConfig, spec: NormalizedOpenAPI,
     thresholds_option = f",\n  thresholds: {{\n{thresholds_lines}\n  }}" if thresholds_lines else ""
     gateway_import = "\nimport { Counter, Trend } from 'k6/metrics';" if gateway_metrics else ""
     gateway_record = "\n  recordGatewayTiming(res);" if gateway_metrics else ""
+    stages = _stages_js(plan)
+    if isolated_ramp_down and plan.objective_type == ObjectiveType.boundary_search:
+        stages += "\n        { duration: '1s', target: 0 },"
 
     return f"""\
 import http from 'k6/http';
@@ -661,7 +664,7 @@ export const options = {{
       executor: 'ramping-vus',
       startVUs: {0 if plan.objective_type == ObjectiveType.boundary_search else plan.target_vus},
       stages: [
-        {_stages_js(plan)}
+        {stages}
       ],
       gracefulRampDown: '0s',{campaign_grace}
     }},

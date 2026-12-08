@@ -6,12 +6,34 @@ import json
 import os
 import re
 from dataclasses import dataclass
+from typing import Literal
 
-from app.schemas.external_targets import ExternalTargetDraft, is_exact_path
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.schemas.external_targets import ExactPath, ExternalTargetDraft, is_exact_path
 
 GATEWAY_ERROR_STATUS = 599
 GATEWAY_PACING_S = 1.0
 GATEWAY_MEASUREMENT_POLICY = "external-pinned-https-paced-v4"
+ISOLATED_ORIGIN = "https://tls-fixture.example"
+ISOLATED_ADDRESS = "93.184.222.34"
+ISOLATED_POLICY = "external-isolated-https-v1"
+ISOLATED_REQUESTS_PER_SECOND = 10
+ISOLATED_PACING_S = 0.2
+
+
+class GatewayWorkload(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    pin: str = Field(pattern=r"^[0-9a-f]{64}$")
+    approval_binding: str = Field(pattern=r"^[0-9a-f]{64}$")
+    paths: list[ExactPath] = Field(min_length=1, max_length=16)
+    duration_s: Literal[1, 2, 3, 4, 5]
+
+
+def isolated_policy(target: "PinnedTarget") -> bool:
+    return (os.getenv("PERF_EXTERNAL_ISOLATED_PROFILE") == "1"
+            and target.origin == ISOLATED_ORIGIN and target.address == ISOLATED_ADDRESS)
 
 
 class EgressPolicyError(ValueError):

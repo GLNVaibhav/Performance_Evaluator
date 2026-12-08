@@ -19,7 +19,7 @@ from app.schemas.intent import UniversalPerformanceIntent
 from app.services.intent_compiler import compile_intent
 from app.services.intent_interpreter import InterpretationResult, InterpretationStatus
 from app.services.interpreter_provider import get_scoped_intent_interpreter
-from app.services.external_egress import GATEWAY_ERROR_STATUS, EgressPolicyError, gateway_key, gateway_origin
+from app.services.external_egress import GATEWAY_ERROR_STATUS, EgressPolicyError, gateway_key, gateway_origin, isolated_policy
 from app.services.external_execution import pin_for, validate_preview
 from app.storage.models import ExternalTargetRecord
 from app.storage.repository import new_id
@@ -63,13 +63,17 @@ def look_up(db: Session, target_id: str) -> ExternalTargetRecord:
 def view(record: ExternalTargetRecord) -> ExternalTargetView:
     target = ExternalTargetDraft.model_validate_json(record.config_json)
     executable_paths = []
+    max_baseline_vus = 1
     if record.enabled:
         try:
-            executable_paths = sorted(set(target.get_paths) & pin_for(target).paths)
+            pin = pin_for(target)
+            executable_paths = sorted(set(target.get_paths) & pin.paths)
+            max_baseline_vus = 2 if isolated_policy(pin) else 1
         except EgressPolicyError:
             pass
     return ExternalTargetView(**target.model_dump(), id=record.id, enabled=record.enabled,
-                              execution_enabled=bool(executable_paths), executable_paths=executable_paths)
+                              execution_enabled=bool(executable_paths), executable_paths=executable_paths,
+                              max_baseline_vus=max_baseline_vus)
 
 
 @router.get("", response_model=ExternalTargetList)
@@ -158,7 +162,8 @@ def check_path(target_id: RunId, check: DiscoveryCheck, db: Session = Depends(ge
 def preview_for(target: ExternalTargetView, intent: UniversalPerformanceIntent) -> ExternalPlanPreview:
     if not target.enabled:
         raise HTTPException(409, "External target is disabled")
-    compilation = compile_intent(intent)
+    compilation = (compile_intent(intent, stress_ramp_duration="1s", isolated_ramp_down=True)
+                   if target.max_baseline_vus == 2 else compile_intent(intent))
     plan = compilation.test_plan
     if plan is not None:
         try:

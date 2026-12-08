@@ -3,23 +3,89 @@
 import asyncio
 import hmac
 import http.client
+import secrets
 import socket
 import ssl
 import threading
 from dataclasses import dataclass
+from pathlib import Path
 from time import monotonic, perf_counter
 
-from fastapi import FastAPI, Request, Response
+from fastapi import FastAPI, HTTPException, Request, Response
 from starlette.concurrency import run_in_threadpool
 
 from app.services.external_egress import (
-    EgressPolicyError, GATEWAY_ERROR_STATUS, GATEWAY_PACING_S, PinnedTarget, gateway_key, load_pins,
+    EgressPolicyError, GATEWAY_ERROR_STATUS, GATEWAY_PACING_S, GatewayWorkload, ISOLATED_REQUESTS_PER_SECOND, PinnedTarget,
+    gateway_key, isolated_policy, load_pins,
 )
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 _lock = threading.Lock()
 _last_request = float("-inf")
 MAX_RESPONSE_BYTES = 1024 * 1024
+
+
+@dataclass
+class WorkloadLease:
+    request: GatewayWorkload
+    token: str
+    expires_at: float
+    remaining: int
+    in_flight: int = 0
+    next_start: float = 0.0
+    deadline_started: bool = False
+
+
+_workload: WorkloadLease | None = None
+_dispatch = asyncio.Lock()
+
+
+def isolated_network() -> bool:
+    """Fail closed outside a Linux network namespace with no IPv4 default route."""
+    try:
+        rows = Path("/proc/net/route").read_text(encoding="ascii").splitlines()[1:]
+        routes = [row.split() for row in rows if row.strip()]
+        return bool(routes) and all(route[1] != "00000000" and route[2] == "00000000" for route in routes)
+    except (OSError, UnicodeError, IndexError):
+        return False
+
+
+def active_workload() -> WorkloadLease | None:
+    global _workload
+    if _workload and not _workload.in_flight and monotonic() >= _workload.expires_at:
+        _workload = None
+    return _workload
+
+
+@app.post("/workload", status_code=201)
+async def open_workload(workload: GatewayWorkload, request: Request) -> dict[str, str]:
+    global _workload
+    try:
+        require_key(request, gateway_key())
+        target = load_pins().get(workload.pin)
+        if (target is None or not isolated_policy(target) or not isolated_network()
+                or not set(workload.paths) <= target.paths):
+            raise EgressPolicyError("Outside the isolated workload policy")
+    except EgressPolicyError:
+        raise HTTPException(403, "Workload gateway policy rejected the request") from None
+    if active_workload() or _lock.locked():
+        raise HTTPException(409, "An external request or workload is already active")
+    token = secrets.token_urlsafe(32)
+    _workload = WorkloadLease(workload, token, monotonic() + 5, ISOLATED_REQUESTS_PER_SECOND * workload.duration_s)
+    return {"lease": token}
+
+
+@app.delete("/workload", status_code=204)
+async def close_workload(request: Request) -> Response:
+    try:
+        require_key(request, gateway_key())
+    except EgressPolicyError:
+        raise HTTPException(403, "Workload gateway policy rejected the request") from None
+    current = active_workload()
+    if current and hmac.compare_digest(request.headers.get("x-perf-lease", "").encode(), current.token.encode()):
+        current.expires_at = monotonic()
+        active_workload()
+    return Response(status_code=204)
 
 
 def dial(address: str) -> socket.socket:
@@ -94,6 +160,9 @@ def fetch(target: PinnedTarget, path: str) -> UpstreamResponse:
 async def proxy(identifier: str, path: str, request: Request) -> Response:
     global _last_request
     try:
+        current = active_workload()
+        if current is not None:
+            return await proxy_workload(current, identifier, path, request)
         target, exact_path = authorize_get(identifier, path, request)
         if not _lock.acquire(blocking=False):
             return Response(status_code=GATEWAY_ERROR_STATUS, headers={"X-Perf-Gateway-Outcome": "busy"})
@@ -123,11 +192,52 @@ async def proxy(identifier: str, path: str, request: Request) -> Response:
     return upstream_response(upstream, pacing_ms)
 
 
-def authorize_get(identifier: str, path: str, request: Request) -> tuple[PinnedTarget, str]:
-    key = gateway_key().encode("ascii")
+async def proxy_workload(current: WorkloadLease, identifier: str, path: str, request: Request) -> Response:
+    target, exact_path = authorize_get(identifier, path, request, key=current.token)
+    if (identifier != current.request.pin or exact_path not in current.request.paths
+            or not isolated_policy(target) or not isolated_network()):
+        raise EgressPolicyError("Outside the approved workload scope")
+    if current.in_flight >= 2:
+        return Response(status_code=GATEWAY_ERROR_STATUS, headers={"X-Perf-Gateway-Outcome": "busy"})
+    current.in_flight += 1
+    worker = None
+    began = perf_counter()
+    try:
+        async with _dispatch:
+            while (remaining := current.next_start - monotonic()) > 0:
+                await asyncio.sleep(remaining)
+            if (await request.is_disconnected() or monotonic() >= current.expires_at
+                    or current.remaining == 0):
+                raise EgressPolicyError("Workload request budget or deadline exhausted")
+            started = monotonic()
+            if not current.deadline_started:
+                current.expires_at = started + current.request.duration_s
+                current.deadline_started = True
+            current.remaining -= 1
+            current.next_start = started + 1 / ISOLATED_REQUESTS_PER_SECOND
+            pacing = (perf_counter() - began) * 1000
+            worker = asyncio.create_task(run_in_threadpool(fetch, target, exact_path))
+            worker.add_done_callback(lambda task: release_workload(current, task))
+        return upstream_response(await asyncio.shield(worker), pacing)
+    finally:
+        if worker is None:
+            current.in_flight -= 1
+
+
+def release_workload(current: WorkloadLease, worker: asyncio.Task) -> None:
+    current.in_flight -= 1
+    if not worker.cancelled():
+        worker.exception()
+
+
+def require_key(request: Request, key: str) -> None:
     supplied = request.headers.get("x-perf-external-key", "").encode("utf-8")
-    if not hmac.compare_digest(supplied, key):
+    if not hmac.compare_digest(supplied, key.encode("ascii")):
         raise EgressPolicyError("Invalid gateway credential")
+
+
+def authorize_get(identifier: str, path: str, request: Request, *, key: str | None = None) -> tuple[PinnedTarget, str]:
+    require_key(request, gateway_key() if key is None else key)
     target = load_pins().get(identifier)
     exact_path = "/" + path
     expected = f"/targets/{identifier}{exact_path}".encode("utf-8")
