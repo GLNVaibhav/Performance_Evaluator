@@ -109,6 +109,17 @@ The single-slot profile supports baselines only. A new request-policy
 version prevents older measurements with different pacing behavior from
 being treated as directly comparable.
 
+External baselines run with the same isolated k6 subprocess controls as
+controlled campaigns. k6 ignores ambient proxy and k6 settings, uses a
+clean configuration, and has an execution timeout of the configured
+duration plus eight seconds or the lower operator-configured timeout.
+Gateway policy and pacing are bound into approval validation.
+
+Completed run details show the gateway timings when the stored execution
+manifest identifies the supported gateway policy and the raw summary
+matches its recorded SHA-256. Missing or mismatched artifacts leave
+gateway measurements unavailable while preserving the stored result.
+
 The UCIF candidate starts with an empty pin policy. For the first staging
 acceptance, confirm Vercel approval for the exact hostname, source, schedule,
 and rate, then confirm `GET /` is read-only on that deployment. After

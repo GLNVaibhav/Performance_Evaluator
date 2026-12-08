@@ -53,6 +53,11 @@ test("external gateway fixture approves and executes a measured baseline from th
   await expect(page).toHaveURL(/\/history\/[a-f0-9]{32}$/);
   await expect(page.getByRole("status")).toHaveText("COMPLETED");
   await expect(page.getByText("PASS", { exact: true }).first()).toBeVisible();
+  const gateway = page.getByRole("region", { name: "External gateway measurements" });
+  await expect(gateway).toContainText("external-pinned-https-paced-v4");
+  await expect(gateway).toContainText("Upstream TCP/TLS p95");
+  await expect(gateway).not.toContainText("Unavailable", { ignoreCase: false });
   await page.reload();
   await expect(page.getByRole("status")).toHaveText("COMPLETED");
+  await expect(gateway).toBeVisible();
 });

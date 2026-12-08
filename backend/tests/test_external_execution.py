@@ -314,6 +314,7 @@ def test_real_approved_k6_baseline_is_persisted_through_gateway(
     if k6 is None:
         pytest.skip("Set K6_BINARY to run the real external gateway fixture")
     monkeypatch.setattr(engine, "K6_BINARY", k6)
+    monkeypatch.setenv("K6_OUT", "not-a-real-k6-output")
     with socket.socket() as port:
         port.bind(("127.0.0.1", 8090))
     server = uvicorn.Server(uvicorn.Config(external_gateway.app, host="127.0.0.1", port=8090,
@@ -373,7 +374,14 @@ def test_real_approved_k6_baseline_is_persisted_through_gateway(
         assert fixture_behavior["peak"] == 1
         evidence = json.loads(artifacts.with_name("comparison-evidence.json").read_text(encoding="utf-8"))
         assert evidence["summary_sha256"] == digest(artifacts)
-        assert evidence["request_policy"].startswith("external-pinned-https-paced-v3:")
+        assert evidence["request_policy"].startswith("external-pinned-https-paced-v4:")
+        assert evidence["request_config_verified"]
+        assert result["gateway_measurements"] == {
+            "policy": "external-pinned-https-paced-v4",
+            "pacing_p95_ms": per_phase["gateway_pacing_ms"]["p(95)"],
+            "connect_tls_p95_ms": per_phase["upstream_connect_tls_ms"]["p(95)"],
+            "upstream_response_p95_ms": per_phase["upstream_response_ms"]["p(95)"],
+        }
         assert client.post("/api/v1/runs", json={**workload, "approval_id": approval}).json()["run_id"] == run_id
 
         def repeat_and_compare(experiment):
@@ -420,6 +428,10 @@ def test_real_approved_k6_baseline_is_persisted_through_gateway(
         assert https_target[-1][0] == "/redirect"
         assert len(https_target) == request_count + 1
         assert client.post(base + "/check", json={"path": "/never"}).status_code == 422
+        artifacts.write_bytes(artifacts.read_bytes() + b" ")
+        tampered = client.get(f"/api/v1/runs/{run_id}/result").json()
+        assert tampered["gateway_measurements"] is None
+        assert tampered["metrics"] == result["metrics"]
     finally:
         server.should_exit = True
         gateway.join(timeout=10)

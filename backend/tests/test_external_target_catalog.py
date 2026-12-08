@@ -107,8 +107,9 @@ def test_external_mission_reuses_catalog_paths_and_preserves_weights(client, mon
             return InterpretationResult(status=InterpretationStatus.COMPLETE,
                                         intent=UniversalPerformanceIntent.model_validate(compiled_intent))
 
-    def scoped(paths):
+    def scoped(paths, max_duration_s):
         assert paths == ["/score", "/ready"]
+        assert max_duration_s == 5
         return Interpreter()
 
     monkeypatch.setattr(routes_external_targets, "get_scoped_intent_interpreter", scoped)

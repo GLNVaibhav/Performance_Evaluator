@@ -15,7 +15,8 @@ def digest(path: Path) -> str:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def record_evidence(directory, binary, target, endpoint_tags, *, request_policy=TARGET_SSRF_POLICY):
+def record_evidence(directory, binary, target, endpoint_tags, *, request_policy=TARGET_SSRF_POLICY,
+                    ignore_ambient_k6_overrides=False):
     # Auth values are intentionally ephemeral. An authenticated request cannot
     # be proven equivalent by comparing its generated script.
     executable = shutil.which(binary)
@@ -33,7 +34,8 @@ def record_evidence(directory, binary, target, endpoint_tags, *, request_policy=
         "script_sha256": digest(directory / "script.js"),
         "summary_sha256": digest(directory / "results.json"),
         "request_config_verified": not (
-            (target.auth and target.auth.type.value != "none") or target.openapi_url or overrides
+            (target.auth and target.auth.type.value != "none") or target.openapi_url
+            or (overrides and not ignore_ambient_k6_overrides)
         ),
     }
     (directory / MANIFEST).write_text(json.dumps(manifest), encoding="utf-8")

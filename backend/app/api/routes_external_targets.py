@@ -187,7 +187,7 @@ def interpret_preview(target_id: RunId, request: ExternalMission,
         raise HTTPException(422, "Enter a mission")
     # No target I/O and no approval here. The provider receives the supplied
     # text and enrolled paths, not origin, pin, reference or gateway key.
-    result = get_scoped_intent_interpreter(target.get_paths).interpret(mission)
+    result = get_scoped_intent_interpreter(target.get_paths, target.max_duration_s).interpret(mission)
     plan = None
     if result.status == InterpretationStatus.COMPLETE and result.intent is not None:
         plan = preview_for(target, result.intent)

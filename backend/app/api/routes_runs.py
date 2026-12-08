@@ -1,3 +1,6 @@
+import hashlib
+import json
+import re
 from pathlib import Path
 from time import time
 
@@ -24,6 +27,7 @@ from app.schemas.run import (
 from app.schemas.test_result import (
     AIAnalysis,
     ArtifactRefs,
+    GatewayMeasurements,
     TestResult,
     build_failure_localization,
     build_statistics,
@@ -258,6 +262,7 @@ def get_run_result(run_id: str, db: Session = Depends(get_db)) -> TestResult:
             "target_base_url": run_record.target_base_url,
             "plan": plan,
             "artifacts": artifacts,
+            "gateway_measurements": _gateway_measurements(run_record.id),
             # Additive (Session 5): assembled fresh from the same
             # already-persisted result.metrics -- see
             # app/schemas/test_result.py::build_statistics()'s docstring
@@ -272,6 +277,49 @@ def get_run_result(run_id: str, db: Session = Depends(get_db)) -> TestResult:
     )
 
 
+def _read_run_artifact(run_id: str, filename: str, *, limit: int = 8 * 1024 * 1024) -> bytes:
+    directory = ARTIFACTS_DIR / run_id
+    path = directory / filename
+    try:
+        if directory.resolve(strict=True) != directory or path.resolve(strict=True) != path or not path.is_file():
+            raise HTTPException(404, "Artifact not found")
+        with path.open("rb") as stream:
+            body = stream.read(limit + 1)
+    except (OSError, RuntimeError):
+        raise HTTPException(404, "Artifact not found") from None
+    if len(body) > limit:
+        raise HTTPException(413, "Artifact exceeds download size limit")
+    return body
+
+
+def _gateway_measurements(run_id: str) -> GatewayMeasurements | None:
+    try:
+        manifest = json.loads(_read_run_artifact(run_id, "comparison-evidence.json", limit=16 * 1024))
+        if manifest.get("version") != 1 or manifest.get("engine") != "real-k6":
+            return None
+        match = re.fullmatch(r"(external-pinned-https-paced-v[34]):[0-9a-f]{64}",
+                             manifest.get("request_policy", ""))
+        if match is None:
+            return None
+        raw = _read_run_artifact(run_id, "results.json")
+        if hashlib.sha256(raw).hexdigest() != manifest.get("summary_sha256"):
+            return None
+        metrics = json.loads(raw)["metrics"]
+
+        def p95(metric: str) -> float | None:
+            record = metrics.get(metric, {})
+            value = record.get("p(95)") if isinstance(record, dict) else None
+            return value if type(value) in (int, float) else None
+
+        return GatewayMeasurements(
+            policy=match[1], pacing_p95_ms=p95("gateway_pacing_ms"),
+            connect_tls_p95_ms=p95("upstream_connect_tls_ms"),
+            upstream_response_p95_ms=p95("upstream_response_ms"),
+        )
+    except (HTTPException, ValueError, TypeError, AttributeError, KeyError, RecursionError):
+        return None
+
+
 @router.get("/{run_id}/artifacts/{filename}")
 def read_artifact(run_id: RunId, filename: str, db: Session = Depends(get_db)):
     media_types = {"results.json": "application/json", "script.js": "text/plain",
@@ -279,17 +327,7 @@ def read_artifact(run_id: RunId, filename: str, db: Session = Depends(get_db)):
     run = repository.get_run(db, run_id)
     if run is None or filename not in media_types:
         raise HTTPException(404, "Artifact not found")
-    directory = ARTIFACTS_DIR / run_id
-    path = directory / filename
-    try:
-        if directory.resolve(strict=True) != directory or path.resolve(strict=True) != path or not path.is_file():
-            raise HTTPException(404, "Artifact not found")
-        with path.open("rb") as stream:
-            body = stream.read(8 * 1024 * 1024 + 1)
-    except (OSError, RuntimeError):
-        raise HTTPException(404, "Artifact not found") from None
-    if len(body) > 8 * 1024 * 1024:
-        raise HTTPException(413, "Artifact exceeds download size limit")
+    body = _read_run_artifact(run_id, filename)
     return Response(body, media_type=media_types[filename], headers={
         "Content-Disposition": f'attachment; filename="{filename}"',
         "Cache-Control": "no-store",

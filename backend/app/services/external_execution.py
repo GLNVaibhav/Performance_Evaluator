@@ -11,7 +11,10 @@ from sqlalchemy.orm import Session
 from app.schemas.enums import TestType
 from app.schemas.external_targets import ExternalTargetDraft
 from app.schemas.test_plan import FixedLoadPlan, TargetConfig, TestPlan
-from app.services.external_egress import EgressPolicyError, PinnedTarget, gateway_key, gateway_origin, load_pins
+from app.services.external_egress import (
+    EgressPolicyError, GATEWAY_MEASUREMENT_POLICY, GATEWAY_PACING_S,
+    PinnedTarget, gateway_key, gateway_origin, load_pins,
+)
 from app.services.workload_limits import parse_duration_seconds
 from app.storage.models import ExternalTargetRecord
 
@@ -52,5 +55,6 @@ def approve_external(db: Session, plan: TestPlan, target: TargetConfig) -> Exter
     pin = pin_for(draft)
     if not set(plan.selected_endpoints) <= pin.paths:
         raise EgressPolicyError("The selected paths are outside the administrator-approved egress policy")
-    frozen = json.dumps([row.id, row.revision, row.config_json, pin.address, sorted(pin.paths)])
+    frozen = json.dumps([row.id, row.revision, row.config_json, pin.identifier,
+                         GATEWAY_MEASUREMENT_POLICY, GATEWAY_PACING_S])
     return ExternalExecution(pin, hashlib.sha256(frozen.encode("utf-8")).hexdigest())

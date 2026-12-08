@@ -40,6 +40,7 @@ from app.services.k6_engine.script_renderer import build_endpoint_tags, render_s
 from app.services.k6_engine.threshold_evaluator import evaluate_threshold, localize_failures
 from app.services.secret_redaction import redact_secrets
 from app.services.target_auth_secrets import auth_secret_values
+from app.services.workload_limits import parse_duration_seconds
 
 # Every failure mode above this line that means "the plan could not even
 # be turned into a runnable script" collapses to one execution-failure
@@ -62,7 +63,8 @@ class RealK6PerformanceEngine:
         enrolled = enrolled_run.get()
         external = active_external.get()
         transport_target = target
-        if (bounds or enrolled) and shutil.disk_usage(artifact_directory).free < 64 * 1024 * 1024:
+        constrained = bounds or enrolled or external
+        if constrained and shutil.disk_usage(artifact_directory).free < 64 * 1024 * 1024:
             return EngineExecutionOutcome(
                 exit_code=-1, summary_exists=False, started_at=started_at,
                 finished_at=datetime.now(timezone.utc), error_message="Insufficient artifact disk space",
@@ -113,7 +115,7 @@ class RealK6PerformanceEngine:
 
         script_path = artifact_directory / "script.js"
         script_bytes = script.encode("utf-8")
-        if (bounds or enrolled) and len(script_bytes) > MAX_SCRIPT_BYTES:
+        if constrained and len(script_bytes) > MAX_SCRIPT_BYTES:
             return EngineExecutionOutcome(
                 exit_code=-1, summary_exists=False, started_at=started_at,
                 finished_at=datetime.now(timezone.utc), error_message="Rendered script exceeds artifact size budget",
@@ -122,7 +124,9 @@ class RealK6PerformanceEngine:
 
         wall_start = time.monotonic()
         timeout = K6_EXECUTION_TIMEOUT_S
-        runner_options = {"isolated_campaign": True} if enrolled else {}
+        runner_options = {"isolated_campaign": True} if enrolled or external else {}
+        if external:
+            timeout = min(timeout, parse_duration_seconds(plan.duration) + 8)
         if bounds:
             pending_cancel = bounds.cancelled()
             remaining = bounds.deadline - time.monotonic()
@@ -170,7 +174,7 @@ class RealK6PerformanceEngine:
             )
 
         try:
-            if (bounds or enrolled) and outcome.results_path.stat().st_size > 8 * 1024 * 1024:
+            if constrained and outcome.results_path.stat().st_size > 8 * 1024 * 1024:
                 raise MetricsParseError("k6 summary exceeds the 8 MiB measurement limit")
             metrics = parse_results(outcome.results_path, duration_s, endpoint_tags)
             if external and (metrics.status_codes.get(str(GATEWAY_ERROR_STATUS)) or metrics.status_codes.get("0")):
@@ -189,7 +193,8 @@ class RealK6PerformanceEngine:
         threshold_status = evaluate_threshold(metrics, plan)
         threshold_violations = localize_failures(metrics, plan)
         try:
-            policy = {"request_policy": f"{GATEWAY_MEASUREMENT_POLICY}:{external.binding}"} if external else {}
+            policy = {"request_policy": f"{GATEWAY_MEASUREMENT_POLICY}:{external.binding}",
+                      "ignore_ambient_k6_overrides": True} if external else {}
             record_evidence(artifact_directory, K6_BINARY, target, endpoint_tags, **policy)
         except OSError:
             # Measurement is still valid. Comparisons will report the missing evidence.
