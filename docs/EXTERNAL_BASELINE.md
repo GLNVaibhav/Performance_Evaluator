@@ -109,6 +109,33 @@ The single-slot profile supports baselines only. A new request-policy
 version prevents older measurements with different pacing behavior from
 being treated as directly comparable.
 
+The isolated gateway additionally requires `PERF_EXTERNAL_ISOLATED_PROFILE=1`
+and a Linux namespace with directly attached routes only. Set the same
+`PERF_EXTERNAL_ISOLATED_POLICIES` JSON map on the backend and gateway.
+Each key is an enrolled `.example` origin and each value declares the
+administrator-pinned `address`, `max_duration_s` (1–15), and
+`starts_per_second` (1–10). The pin and approved GET paths are configured
+independently. The existing isolated TLS fixture profile remains the
+default when the map is absent. The public baseline remains at five
+seconds and one slot. Leave the isolated profile off in the public-target
+candidate.
+
+An isolated campaign approval freezes the catalog revision, destination,
+paths, policy, thresholds, time limit and both request ceilings. Its
+aggregate limit is enforced by the frozen number of probes and the
+gateway's independent per-probe budget. Isolated probes run for two to
+five seconds with at most two experiments and two VUs. A policy change
+invalidates the approval. Gateway-limited or insufficiently measured
+probes cannot establish a passing or failing bracket.
+
+Isolated leases allow bounded response drain on termination. The
+`gateway-accounting.json` artifact records dispatches, complete upstream
+responses, transport failures, policy rejections and pending requests.
+The raw k6 summary separately records completed HTTP samples and
+application HTTP status codes. Only an upstream observer can establish
+when a request arrived at the application. A completed isolated run
+requires matching dispatch, upstream response and k6 sample counts.
+
 External baselines run with the same isolated k6 subprocess controls as
 controlled campaigns. k6 ignores ambient proxy and k6 settings, uses a
 clean configuration, and has an execution timeout of the configured

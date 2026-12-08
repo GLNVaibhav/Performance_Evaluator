@@ -10,6 +10,16 @@ Live verification is BLOCKED until an owner authorizes and executes real provide
 
 ## Windows native process configuration
 
+For external acceptance, enroll the isolated fixture's literal GET paths
+on the native loopback app. Use a one-user, five-second baseline mission
+that names an enrolled path. Review the interpretation and compiled plan
+without executing it from the provider-enabled process. Repeat with an
+underspecified mission and an unsupported objective. Restore a verified
+isolated Docker snapshot into a separate native database and artifact
+directory, then request analysis of its completed measured run. Check
+the analysis mode, claim references, values and units. Any subsequent
+manual execution stays in the isolated Docker project.
+
 In PowerShell 7, open a dedicated backend terminal. Use the commands below
 before launching Uvicorn as documented in [local startup](LOCAL_STARTUP.md).
 These variables apply to that terminal and its children. The existing

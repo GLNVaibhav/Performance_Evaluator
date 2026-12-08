@@ -297,7 +297,7 @@ def _gateway_measurements(run_id: str) -> GatewayMeasurements | None:
         manifest = json.loads(_read_run_artifact(run_id, "comparison-evidence.json", limit=16 * 1024))
         if manifest.get("version") != 1 or manifest.get("engine") != "real-k6":
             return None
-        match = re.fullmatch(r"(external-pinned-https-paced-v[34]|external-isolated-https-v1):[0-9a-f]{64}",
+        match = re.fullmatch(r"(external-pinned-https-paced-v[34]|external-isolated-https-v[12]):[0-9a-f]{64}",
                              manifest.get("request_policy", ""))
         if match is None:
             return None
@@ -323,7 +323,7 @@ def _gateway_measurements(run_id: str) -> GatewayMeasurements | None:
 @router.get("/{run_id}/artifacts/{filename}")
 def read_artifact(run_id: RunId, filename: str, db: Session = Depends(get_db)):
     media_types = {"results.json": "application/json", "script.js": "text/plain",
-                   "comparison-evidence.json": "application/json"}
+                   "comparison-evidence.json": "application/json", "gateway-accounting.json": "application/json"}
     run = repository.get_run(db, run_id)
     if run is None or filename not in media_types:
         raise HTTPException(404, "Artifact not found")

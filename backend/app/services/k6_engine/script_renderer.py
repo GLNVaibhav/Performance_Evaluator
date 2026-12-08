@@ -619,7 +619,10 @@ def render_script(plan: TestPlan, target: TargetConfig, spec: NormalizedOpenAPI,
                   gateway_metrics: bool = False, isolated_ramp_down: bool = False) -> str:
     resolved_endpoints = resolve_selected_endpoints(spec, plan.selected_endpoints)
     endpoint_tags = build_endpoint_tags(plan, spec)
-    campaign_grace = "\n      gracefulStop: '0s'," if not follow_redirects else ""
+    campaign_grace = (
+        "\n      gracefulStop: '7s'," if isolated_ramp_down else
+        "\n      gracefulStop: '0s'," if not follow_redirects else ""
+    )
     redirect_js = _redirect_policy_block(target)
     if not follow_redirects:
         redirect_js = redirect_js.replace("const MAX_REDIRECTS = 3;", "const MAX_REDIRECTS = 0;")
@@ -666,7 +669,7 @@ export const options = {{
       stages: [
         {stages}
       ],
-      gracefulRampDown: '0s',{campaign_grace}
+      gracefulRampDown: '{7 if isolated_ramp_down else 0}s',{campaign_grace}
     }},
   }}{thresholds_option}
 }};

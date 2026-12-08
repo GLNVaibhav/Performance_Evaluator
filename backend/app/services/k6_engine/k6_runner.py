@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from time import monotonic, sleep
-from typing import Dict, Optional
+from typing import Callable, Dict, Optional
 
 _LOG_LIMIT = 1024 * 1024
 _SUMMARY_LIMIT = 8 * 1024 * 1024
@@ -57,7 +57,7 @@ def _stop_process(process: subprocess.Popen) -> None:
     process.wait()
 
 
-def _run_isolated(cmd, directory, env, timeout, stdout_path, stderr_path, results_path):
+def _run_isolated(cmd, directory, env, timeout, stdout_path, stderr_path, results_path, cancelled=None):
     deadline = monotonic() + timeout
     error = None
     with stdout_path.open("wb") as out, stderr_path.open("wb") as err:
@@ -69,6 +69,9 @@ def _run_isolated(cmd, directory, env, timeout, stdout_path, stderr_path, result
         ) as process:
             try:
                 while process.poll() is None:
+                    if cancelled is not None and cancelled():
+                        error = "k6 execution cancelled"
+                        break
                     if monotonic() >= deadline:
                         error = f"k6 execution timed out after {timeout}s"
                         break
@@ -112,6 +115,7 @@ def run_k6(
     isolated_campaign: bool = False,
     campaign_deadline: float | None = None,
     minimum_remaining_s: float = 0,
+    cancelled: Callable[[], bool] | None = None,
 ) -> K6RunOutcome:
     """`env`, if given, is merged ON TOP OF the current process environment
     for the k6 subprocess only (never written to disk, never part of
@@ -168,6 +172,7 @@ def run_k6(
         if isolated_campaign:
             exit_code, stdout, stderr, error_message = _run_isolated(
                 cmd, artifact_directory, subprocess_env, timeout_s, stdout_path, stderr_path, results_path,
+                cancelled,
             )
         else:
             proc = subprocess.run(

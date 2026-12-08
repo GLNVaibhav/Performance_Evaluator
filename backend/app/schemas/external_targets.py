@@ -32,7 +32,7 @@ class ExternalTargetDraft(BaseModel):
     authorization_reference: str = Field(min_length=1, max_length=160)
     authorization_attested: Literal[True]
     get_paths: list[ExactPath] = Field(min_length=1, max_length=16)
-    max_duration_s: int = Field(default=5, ge=1, le=5, strict=True)
+    max_duration_s: int = Field(default=5, ge=1, le=15, strict=True)
 
     @field_validator("origin")
     @classmethod

@@ -64,14 +64,19 @@ def view(record: ExternalTargetRecord) -> ExternalTargetView:
     target = ExternalTargetDraft.model_validate_json(record.config_json)
     executable_paths = []
     max_baseline_vus = 1
+    max_duration_s = min(5, target.max_duration_s)
     if record.enabled:
         try:
             pin = pin_for(target)
             executable_paths = sorted(set(target.get_paths) & pin.paths)
-            max_baseline_vus = 2 if isolated_policy(pin) else 1
+            profile = isolated_policy(pin)
+            if profile:
+                max_baseline_vus = 2
+                max_duration_s = min(profile.max_duration_s, target.max_duration_s)
         except EgressPolicyError:
             pass
-    return ExternalTargetView(**target.model_dump(), id=record.id, enabled=record.enabled,
+    return ExternalTargetView(**{**target.model_dump(), "max_duration_s": max_duration_s},
+                              id=record.id, enabled=record.enabled,
                               execution_enabled=bool(executable_paths), executable_paths=executable_paths,
                               max_baseline_vus=max_baseline_vus)
 
@@ -84,7 +89,15 @@ def list_targets(db: Session = Depends(get_db)) -> ExternalTargetList:
 
 @router.post("", status_code=201, response_model=ExternalTargetView)
 def register(target: ExternalTargetDraft, db: Session = Depends(get_db)) -> ExternalTargetView:
-    record = ExternalTargetRecord(id=new_id(), origin=target.origin, config_json=target.model_dump_json())
+    if target.max_duration_s > 5:
+        try:
+            policy = isolated_policy(pin_for(target))
+        except EgressPolicyError:
+            policy = None
+        if not policy or target.max_duration_s > policy.max_duration_s:
+            raise HTTPException(422, "Duration exceeds the administrator-approved isolated profile")
+    record = ExternalTargetRecord(id=new_id(), origin=target.origin, config_json=target.model_dump_json(),
+                                  revision=new_id())
     db.add(record)
     try:
         db.commit()
@@ -192,7 +205,7 @@ def interpret_preview(target_id: RunId, request: ExternalMission,
         raise HTTPException(422, "Enter a mission")
     # No target I/O and no approval here. The provider receives the supplied
     # text and enrolled paths, not origin, pin, reference or gateway key.
-    result = get_scoped_intent_interpreter(target.get_paths, target.max_duration_s).interpret(mission)
+    result = get_scoped_intent_interpreter(target.get_paths, min(5, target.max_duration_s)).interpret(mission)
     plan = None
     if result.status == InterpretationStatus.COMPLETE and result.intent is not None:
         plan = preview_for(target, result.intent)

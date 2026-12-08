@@ -82,6 +82,7 @@ export function ExternalTargetsPage() {
         authorization_reference: values.get("authorization"),
         authorization_attested: values.has("attested"),
         get_paths: String(values.get("paths")).split(/\r?\n/).map((path) => path.trim()).filter(Boolean),
+        max_duration_s: Number(values.get("maxDuration") ?? 5),
       });
       setTargets((current) => [target, ...current]);
       choose(target.id);
@@ -103,6 +104,8 @@ export function ExternalTargetsPage() {
         <label>HTTPS origin<input required name="origin" type="url" placeholder="https://staging.example.com" className={inputClass} /></label>
         <label>Authorization reference<input required name="authorization" placeholder="Ticket or approval reference, no credentials" maxLength={160} className={inputClass} /></label>
         <label>Allowed GET paths, one per line<textarea required name="paths" placeholder="/" className={inputClass} /></label>
+        <label>Maximum duration (seconds)<input name="maxDuration" type="number" min={1} max={15}
+          defaultValue={5} required className={inputClass} /></label>
         <label className="sm:col-span-2"><input required type="checkbox" name="attested" /> I have authorization for this target and these paths.</label>
         <div><button disabled={busy} className={buttonClass}>Register target</button></div>
       </form>

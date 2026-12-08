@@ -6,7 +6,6 @@ import json
 import os
 import re
 from dataclasses import dataclass
-from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -17,7 +16,7 @@ GATEWAY_PACING_S = 1.0
 GATEWAY_MEASUREMENT_POLICY = "external-pinned-https-paced-v4"
 ISOLATED_ORIGIN = "https://tls-fixture.example"
 ISOLATED_ADDRESS = "93.184.222.34"
-ISOLATED_POLICY = "external-isolated-https-v1"
+ISOLATED_POLICY = "external-isolated-https-v2"
 ISOLATED_REQUESTS_PER_SECOND = 10
 ISOLATED_PACING_S = 0.2
 
@@ -28,12 +27,39 @@ class GatewayWorkload(BaseModel):
     pin: str = Field(pattern=r"^[0-9a-f]{64}$")
     approval_binding: str = Field(pattern=r"^[0-9a-f]{64}$")
     paths: list[ExactPath] = Field(min_length=1, max_length=16)
-    duration_s: Literal[1, 2, 3, 4, 5]
+    duration_s: int = Field(ge=1, le=15)
+    slots: int = Field(default=2, ge=1, le=2)
+    starts_per_second: int = Field(default=10, ge=1, le=10)
 
 
-def isolated_policy(target: "PinnedTarget") -> bool:
-    return (os.getenv("PERF_EXTERNAL_ISOLATED_PROFILE") == "1"
-            and target.origin == ISOLATED_ORIGIN and target.address == ISOLATED_ADDRESS)
+class GatewayAccounting(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    dispatched: int = Field(ge=0, le=150)
+    upstream_responses: int = Field(ge=0, le=150)
+    transport_failures: int = Field(ge=0, le=150)
+    pending: int = Field(ge=0, le=2)
+    rejected: int = Field(ge=0)
+
+
+class IsolatedPolicy(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
+    address: str
+    max_duration_s: int = Field(default=5, ge=1, le=15)
+    starts_per_second: int = Field(default=ISOLATED_REQUESTS_PER_SECOND, ge=1, le=10)
+
+
+def isolated_policy(target: "PinnedTarget") -> IsolatedPolicy | None:
+    if os.getenv("PERF_EXTERNAL_ISOLATED_PROFILE") != "1" or not target.origin.endswith(".example"):
+        return None
+    try:
+        profiles = json.loads(os.getenv("PERF_EXTERNAL_ISOLATED_POLICIES") or
+                              json.dumps({ISOLATED_ORIGIN: {"address": ISOLATED_ADDRESS}}))
+        if not isinstance(profiles, dict) or len(profiles) > 16:
+            return None
+        policy = IsolatedPolicy.model_validate(profiles.get(target.origin))
+        return policy if policy.address == target.address else None
+    except (ValueError, TypeError, RecursionError):
+        return None
 
 
 class EgressPolicyError(ValueError):

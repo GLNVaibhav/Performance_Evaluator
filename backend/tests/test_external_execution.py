@@ -495,8 +495,8 @@ def test_approved_k6_overlap_through_fixture_gateway(
 
     # This exact test plan and private gateway exist only in pytest. The
     # production policy has no switch for raising the external limits.
-    def validate_fixture(draft, approved):
-        if draft.origin != fixture_origin or draft.get_paths != ["/health"] or approved != plan:
+    def validate_fixture(draft, approved, *, campaign=False):
+        if campaign or draft.origin != fixture_origin or draft.get_paths != ["/health"] or approved != plan:
             raise EgressPolicyError("Plan is outside the isolated fixture policy")
 
     monkeypatch.setattr(external_execution, "validate_preview", validate_fixture)

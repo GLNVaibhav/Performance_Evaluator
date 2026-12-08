@@ -10,6 +10,7 @@ services:
       PERF_EXTERNAL_EGRESS_KEY: ${PERF_EXTERNAL_EGRESS_KEY:?Required for external gateway}
       PERF_EXTERNAL_PINS: ${PERF_EXTERNAL_PINS:?Required for external gateway}
       PERF_EXTERNAL_ISOLATED_PROFILE: ${PERF_EXTERNAL_ISOLATED_PROFILE:-0}
+      PERF_EXTERNAL_ISOLATED_POLICIES: ${PERF_EXTERNAL_ISOLATED_POLICIES:-}
   frontend:
     image: performance-evaluator-external-frontend:local
     ports: !override
@@ -25,8 +26,12 @@ services:
       PERF_EXTERNAL_EGRESS_KEY: ${PERF_EXTERNAL_EGRESS_KEY:?Required for external gateway}
       PERF_EXTERNAL_PINS: ${PERF_EXTERNAL_PINS:?Required for external gateway}
       PERF_EXTERNAL_ISOLATED_PROFILE: ${PERF_EXTERNAL_ISOLATED_PROFILE:-0}
+      PERF_EXTERNAL_ISOLATED_POLICIES: ${PERF_EXTERNAL_ISOLATED_POLICIES:-}
     healthcheck:
-      disable: true
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/health', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 8
     networks: [external_control, external_internet]
     init: true
     read_only: true

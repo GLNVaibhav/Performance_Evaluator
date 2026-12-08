@@ -3,6 +3,7 @@
 import asyncio
 import hmac
 import http.client
+import os
 import secrets
 import socket
 import ssl
@@ -15,7 +16,7 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from starlette.concurrency import run_in_threadpool
 
 from app.services.external_egress import (
-    EgressPolicyError, GATEWAY_ERROR_STATUS, GATEWAY_PACING_S, GatewayWorkload, ISOLATED_REQUESTS_PER_SECOND, PinnedTarget,
+    EgressPolicyError, GATEWAY_ERROR_STATUS, GATEWAY_PACING_S, GatewayWorkload, IsolatedPolicy, PinnedTarget,
     gateway_key, isolated_policy, load_pins,
 )
 
@@ -31,9 +32,15 @@ class WorkloadLease:
     token: str
     expires_at: float
     remaining: int
+    policy: IsolatedPolicy
     in_flight: int = 0
     next_start: float = 0.0
     deadline_started: bool = False
+    dispatched: int = 0
+    responses: int = 0
+    transport_failures: int = 0
+    rejected: int = 0
+    closing: bool = False
 
 
 _workload: WorkloadLease | None = None
@@ -50,9 +57,17 @@ def isolated_network() -> bool:
         return False
 
 
+@app.get("/health")
+async def health() -> Response:
+    if os.getenv("PERF_EXTERNAL_ISOLATED_PROFILE") == "1" and not isolated_network():
+        return Response(status_code=503)
+    return Response(status_code=200)
+
+
 def active_workload() -> WorkloadLease | None:
     global _workload
-    if _workload and not _workload.in_flight and monotonic() >= _workload.expires_at:
+    if (_workload and not _workload.closing and not _workload.in_flight
+            and monotonic() >= _workload.expires_at + 8):
         _workload = None
     return _workload
 
@@ -63,7 +78,9 @@ async def open_workload(workload: GatewayWorkload, request: Request) -> dict[str
     try:
         require_key(request, gateway_key())
         target = load_pins().get(workload.pin)
-        if (target is None or not isolated_policy(target) or not isolated_network()
+        profile = isolated_policy(target) if target else None
+        if (profile is None or workload.duration_s > profile.max_duration_s
+                or workload.starts_per_second != profile.starts_per_second or not isolated_network()
                 or not set(workload.paths) <= target.paths):
             raise EgressPolicyError("Outside the isolated workload policy")
     except EgressPolicyError:
@@ -71,21 +88,36 @@ async def open_workload(workload: GatewayWorkload, request: Request) -> dict[str
     if active_workload() or _lock.locked():
         raise HTTPException(409, "An external request or workload is already active")
     token = secrets.token_urlsafe(32)
-    _workload = WorkloadLease(workload, token, monotonic() + 5, ISOLATED_REQUESTS_PER_SECOND * workload.duration_s)
+    _workload = WorkloadLease(workload, token, monotonic() + 5,
+                              profile.starts_per_second * workload.duration_s, profile)
     return {"lease": token}
 
 
-@app.delete("/workload", status_code=204)
-async def close_workload(request: Request) -> Response:
+@app.delete("/workload")
+async def close_workload(request: Request) -> dict[str, int]:
+    global _workload
     try:
         require_key(request, gateway_key())
     except EgressPolicyError:
         raise HTTPException(403, "Workload gateway policy rejected the request") from None
     current = active_workload()
-    if current and hmac.compare_digest(request.headers.get("x-perf-lease", "").encode(), current.token.encode()):
-        current.expires_at = monotonic()
-        active_workload()
-    return Response(status_code=204)
+    if not current or not hmac.compare_digest(request.headers.get("x-perf-lease", "").encode(), current.token.encode()):
+        raise HTTPException(404, "Workload lease unavailable")
+    current.expires_at = monotonic()
+    current.closing = True
+    try:
+        deadline = monotonic() + 8
+        while current.in_flight and monotonic() < deadline:
+            await asyncio.sleep(0.025)
+        return {
+            "dispatched": current.dispatched, "upstream_responses": current.responses,
+            "transport_failures": current.transport_failures, "rejected": current.rejected,
+            "pending": current.dispatched - current.responses - current.transport_failures,
+        }
+    finally:
+        if not current.in_flight and _workload is current:
+            _workload = None
+        current.closing = False
 
 
 def dial(address: str) -> socket.socket:
@@ -195,9 +227,10 @@ async def proxy(identifier: str, path: str, request: Request) -> Response:
 async def proxy_workload(current: WorkloadLease, identifier: str, path: str, request: Request) -> Response:
     target, exact_path = authorize_get(identifier, path, request, key=current.token)
     if (identifier != current.request.pin or exact_path not in current.request.paths
-            or not isolated_policy(target) or not isolated_network()):
+            or isolated_policy(target) != current.policy or not isolated_network()):
         raise EgressPolicyError("Outside the approved workload scope")
-    if current.in_flight >= 2:
+    if current.in_flight >= current.request.slots:
+        current.rejected += 1
         return Response(status_code=GATEWAY_ERROR_STATUS, headers={"X-Perf-Gateway-Outcome": "busy"})
     current.in_flight += 1
     worker = None
@@ -208,13 +241,15 @@ async def proxy_workload(current: WorkloadLease, identifier: str, path: str, req
                 await asyncio.sleep(remaining)
             if (await request.is_disconnected() or monotonic() >= current.expires_at
                     or current.remaining == 0):
+                current.rejected += 1
                 raise EgressPolicyError("Workload request budget or deadline exhausted")
             started = monotonic()
             if not current.deadline_started:
                 current.expires_at = started + current.request.duration_s
                 current.deadline_started = True
             current.remaining -= 1
-            current.next_start = started + 1 / ISOLATED_REQUESTS_PER_SECOND
+            current.dispatched += 1
+            current.next_start = started + 1 / current.policy.starts_per_second
             pacing = (perf_counter() - began) * 1000
             worker = asyncio.create_task(run_in_threadpool(fetch, target, exact_path))
             worker.add_done_callback(lambda task: release_workload(current, task))
@@ -226,8 +261,10 @@ async def proxy_workload(current: WorkloadLease, identifier: str, path: str, req
 
 def release_workload(current: WorkloadLease, worker: asyncio.Task) -> None:
     current.in_flight -= 1
-    if not worker.cancelled():
-        worker.exception()
+    if worker.cancelled() or worker.exception() is not None:
+        current.transport_failures += 1
+    else:
+        current.responses += 1
 
 
 def require_key(request: Request, key: str) -> None:

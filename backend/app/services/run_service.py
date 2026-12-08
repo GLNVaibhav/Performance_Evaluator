@@ -166,8 +166,14 @@ def _execute_run(run_id: str, engine: PerformanceEngine) -> None:
 
         try:
             external = None
-            if approval is not None or execution_admission.probe_bounds.get() is not None:
+            bounds = execution_admission.probe_bounds.get()
+            if approval is not None or bounds is not None:
                 artifact_storage.require_capacity()
+            if bounds is not None and bounds.external is not None:
+                external = approve_external(db, plan, target, campaign=True)
+                if external != bounds.external:
+                    repository.mark_run_execution_error(db, run_id, "Approved campaign gateway policy changed")
+                    return
             if approval is not None:
                 if target.base_url.startswith("https://"):
                     external = approve_external(db, plan, target)

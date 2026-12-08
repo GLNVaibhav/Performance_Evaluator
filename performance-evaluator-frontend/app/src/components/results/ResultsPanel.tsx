@@ -158,11 +158,11 @@ export function ResultsPanel({ result }: { result: TestResult }) {
 
       <MetricCard label="Failed requests" value={result.metrics.failed_requests.toLocaleString()} />
       {result.plan && <p>Configured workload: {result.plan.target_vus} VUs for {result.plan.duration ??
-        `${result.plan.ramp_duration} ramp + ${result.plan.hold_duration} hold${gateway?.policy === "external-isolated-https-v1" ? " + 1s ramp-down" : ""}`}. These are planned parameters, not measured concurrency.</p>}
+        `${result.plan.ramp_duration} ramp + ${result.plan.hold_duration} hold${gateway?.policy.startsWith("external-isolated-https-") ? " + 1s ramp-down" : ""}`}. These are planned parameters, not measured concurrency.</p>}
       {gateway && (
         <section aria-label="External gateway measurements" className="space-y-3 rounded-lg border p-4">
           <h2 className="font-semibold">External gateway measurements</h2>
-          <p>{gateway.policy === "external-isolated-https-v1" ? "Isolated two-slot policy" : "Single-slot baseline policy"} · <code>{gateway.policy}</code></p>
+          <p>{gateway.policy.startsWith("external-isolated-https-") ? "Isolated gateway policy" : "Single-slot baseline policy"} · <code>{gateway.policy}</code></p>
           <div className="grid gap-3 sm:grid-cols-3">
             {([
               ["Gateway pacing p95", gateway.pacing_p95_ms],

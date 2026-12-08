@@ -38,4 +38,7 @@ def record_evidence(directory, binary, target, endpoint_tags, *, request_policy=
             or (overrides and not ignore_ambient_k6_overrides)
         ),
     }
+    accounting = directory / "gateway-accounting.json"
+    if accounting.is_file():
+        manifest["gateway_accounting_sha256"] = digest(accounting)
     (directory / MANIFEST).write_text(json.dumps(manifest), encoding="utf-8")

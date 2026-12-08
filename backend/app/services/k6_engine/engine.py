@@ -13,6 +13,7 @@ results.json. See performance_engine_interface.md.
 from __future__ import annotations
 
 import logging
+import json
 import re
 import shutil
 import time
@@ -29,7 +30,7 @@ from app.services.artifact_storage import MAX_SCRIPT_BYTES
 from app.services.execution_admission import enrolled_run, probe_bounds
 from app.services.external_egress import (
     EgressPolicyError, GATEWAY_ERROR_STATUS, GATEWAY_MEASUREMENT_POLICY, GATEWAY_PACING_S,
-    ISOLATED_PACING_S, ISOLATED_POLICY, GatewayWorkload, gateway_key, gateway_origin,
+    ISOLATED_PACING_S, ISOLATED_POLICY, GatewayAccounting, GatewayWorkload, gateway_key, gateway_origin,
 )
 from app.services.external_execution import active_external, external_duration
 from app.services.auth_headers import build_auth_env, build_auth_headers
@@ -141,12 +142,15 @@ class RealK6PerformanceEngine:
                     finished_at=datetime.now(timezone.utc),
                     error_message="Campaign cancelled or budget exhausted before subprocess launch",
                 )
-            timeout = min(timeout, bounds.duration + 4, remaining)
+            timeout = min(timeout, bounds.duration + (8 if external else 4), remaining)
             runner_options["isolated_campaign"] = True
             runner_options["campaign_deadline"] = bounds.deadline
             runner_options["minimum_remaining_s"] = bounds.duration + 1
+            if external:
+                runner_options["cancelled"] = bounds.cancelled
         env = build_auth_env(transport_target.auth)
         lease = None
+        accounting = None
         lease_url = None
         service_headers = {}
         if external and external.isolated:
@@ -155,6 +159,8 @@ class RealK6PerformanceEngine:
             request = GatewayWorkload(
                 pin=external.pin.identifier, paths=plan.selected_endpoints,
                 duration_s=int(external_duration(plan)),
+                slots=plan.target_vus,
+                starts_per_second=external.policy.starts_per_second,
                 approval_binding=plan_binding(plan, target, external_binding=external.binding),
             )
             try:
@@ -178,9 +184,14 @@ class RealK6PerformanceEngine:
         finally:
             if lease is not None:
                 try:
-                    httpx.delete(lease_url, headers={**service_headers, "X-Perf-Lease": lease},
-                                 timeout=2, trust_env=False)
-                except httpx.HTTPError:
+                    closure = httpx.delete(lease_url, headers={**service_headers, "X-Perf-Lease": lease},
+                                          timeout=9, trust_env=False)
+                    closure.raise_for_status()
+                    accounting = GatewayAccounting.model_validate(closure.json())
+                    (artifact_directory / "gateway-accounting.json").write_text(
+                        json.dumps(accounting.model_dump()), encoding="utf-8",
+                    )
+                except (httpx.HTTPError, ValueError):
                     pass  # Gateway expiration still bounds the lease.
         duration_s = time.monotonic() - wall_start
 
@@ -206,6 +217,16 @@ class RealK6PerformanceEngine:
             if constrained and outcome.results_path.stat().st_size > 8 * 1024 * 1024:
                 raise MetricsParseError("k6 summary exceeds the 8 MiB measurement limit")
             metrics = parse_results(outcome.results_path, duration_s, endpoint_tags)
+            if lease is not None:
+                if accounting is None:
+                    raise MetricsParseError("Isolated gateway accounting unavailable")
+                if accounting.rejected:
+                    raise MetricsParseError("Isolated gateway policy limited the workload")
+                if accounting.transport_failures:
+                    raise MetricsParseError("Isolated upstream transport failed")
+                if (accounting.pending or accounting.dispatched != accounting.upstream_responses
+                        or accounting.upstream_responses != metrics.total_requests):
+                    raise MetricsParseError("Incomplete isolated gateway measurements")
             if external and (metrics.status_codes.get(str(GATEWAY_ERROR_STATUS)) or metrics.status_codes.get("0")):
                 raise MetricsParseError("External gateway rejected a request or could not reach the approved target")
         except MetricsParseError as exc:
