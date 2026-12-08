@@ -45,14 +45,27 @@ def test_success_and_private_boundaries(fenced):
         assert "never-send" not in request.content.decode()
         assert "private.example" not in request.content.decode()
         assert "secret-key" not in request.content.decode()
-        assert "tools" not in json.loads(request.content)
-        entries = json.loads(json.loads(request.content)["messages"][1]["content"])
-        assert any(e["endpoint"] == "endpoint_1" for e in entries)
-        assert all("path" not in e for e in entries)
-        return response({"claims":[claim(opaque_entries(registry).entries[2])]}, fenced)
+        payload = json.loads(request.content)
+        assert "tools" not in payload
+        assert payload["response_format"] == {"type": "json_object"}
+        assert payload["reasoning"] == {"exclude": True}
+        assert payload["max_tokens"] == 7000
+        assert request.extensions["timeout"]["read"] == 45
+        assert request.extensions["timeout"]["connect"] == 10
+        entries = json.loads(payload["messages"][1]["content"])
+        assert any(e.get("endpoint") == "endpoint_1" for e in entries)
+        assert all(not {"path", "source_id", "id"} & e.keys() for e in entries)
+        selected = next(e for e in entries if e["metric"] == "total_requests" and "endpoint" not in e)
+        return response({"claims":[{"ref": selected["ref"], "value": 100}]}, fenced)
     client = httpx.Client(transport=httpx.MockTransport(handle))
-    out = snapshot(registry,"provider",AIResultAnalyzer(api_key="secret-key",http_client=client))
+    out = snapshot(registry, "provider", AIResultAnalyzer(
+        api_key="secret-key", base_url="https://openrouter.ai/api/v1",
+        timeout_s=45, max_tokens=7000, http_client=client,
+    ))
     assert out.mode == "validated_provider" and out.validation_status == "accepted"
+    assert out.provider_evidence_ids == [
+        entry.id for entry in registry.entries if entry.path == "metrics.total_requests"
+    ]
 
 
 @pytest.mark.parametrize("key,value",[
@@ -67,25 +80,55 @@ def test_unsupported_claim_is_rejected(key,value):
     builder.add("metrics.error_rate.percentage_points","error_rate",30.4,"pp","derived",signed=True)
     entry=opaque_entries(builder.registry).entries[1]
     good=claim(entry)
-    analyzer=AIResultAnalyzer(api_key="test",http_client=httpx.Client(
-        transport=httpx.MockTransport(lambda _:response({"claims":[{**good,key:value}]}))))
-    out=snapshot(builder.registry,"provider",analyzer)
+    class Stub:
+        def analyze(self, _):
+            return {"claims": [{**good, key: value}]}
+
+    out=snapshot(builder.registry,"provider",Stub())
     assert out.mode=="deterministic" and out.validation_status=="rejected"
-    assert out.fallback_reason=="claims_rejected"
+    assert out.fallback_reason == (
+        "schema_validation_failure"
+        if key in {"category", "text", "capacity", "statistical_significance"}
+        else "evidence_validation_rejection"
+    )
 
 
 @pytest.mark.parametrize("payload",[
     {"claims":[]}, {"claims":[{}]}, {"claims":[{"claim":"unsupported"}]}, {"summary":"injected"},
+    {"claims":[{"ref":"e1", "value":"COMPLETED", "cause":"private-body-marker"}]},
+    {"claims":[{"ref":"e1", "value":"COMPLETED"}] * 7},
 ])
 def test_invalid_claim_shape(payload):
     analyzer=AIResultAnalyzer(api_key="test",http_client=httpx.Client(
         transport=httpx.MockTransport(lambda _:response(payload))))
-    assert snapshot(fixture(),"provider",analyzer).fallback_reason=="claims_rejected"
+    out = snapshot(fixture(), "provider", analyzer)
+    assert out.fallback_reason == "schema_validation_failure"
+    assert "private-body-marker" not in out.model_dump_json()
+
+
+@pytest.mark.parametrize("selection", [
+    {"ref": "e1", "value": "invented"},
+    {"ref": "e999", "value": "COMPLETED"},
+    {"ref": "e1", "value": 14},
+])
+def test_compact_claim_must_equal_its_evidence(selection):
+    provider = AIResultAnalyzer(api_key="test", http_client=httpx.Client(
+        transport=httpx.MockTransport(lambda _: response({"claims": [selection]})),
+    ))
+    out = snapshot(fixture(), "provider", provider)
+    assert out.mode == "deterministic"
+    assert out.fallback_reason == "evidence_validation_rejection"
+    assert out.provider_evidence_ids == []
 
 
 @pytest.mark.parametrize("case,reason",[
     ("malformed","malformed_response"),("oversized","oversized_response"),
-    ("timeout","provider_timeout"),("connection","provider_unavailable"),
+    ("timeout","provider_response_timeout"),("connection","provider_unavailable"),
+    ("connect_timeout","provider_connection_timeout"),("credits","provider_insufficient_credits"),
+    ("format","provider_unsupported_response_format"),("unknown_400","provider_request_rejected"),
+    ("embedded_rate_limit","provider_rate_limited"),("empty","provider_empty_response"),
+    ("truncated","provider_token_exhaustion"),("invalid_json","malformed_response"),
+    ("forbidden","provider_access_rejected"),
     ("server_error","provider_unavailable"),("auth","provider_authentication_rejected"),
     ("rate_limit","provider_rate_limited"),("no_key","missing_configuration"),
 ])
@@ -94,9 +137,20 @@ def test_provider_failure_is_explicit_and_sanitized(case,reason):
         if case=="no_key": pytest.fail("missing key made a request")
         if case=="connection": raise httpx.ConnectError("never-send-token")
         if case=="timeout": raise httpx.ReadTimeout("never-send-token")
-        if case in {"server_error", "auth", "rate_limit"}:
-            return httpx.Response({"server_error": 503, "auth": 401, "rate_limit": 429}[case],
-                                  text="never-send-token")
+        if case=="connect_timeout": raise httpx.ConnectTimeout("never-send-token")
+        statuses = {"server_error": 503, "auth": 401, "rate_limit": 429, "credits": 402,
+                    "unknown_400": 400, "forbidden": 403}
+        if case in statuses:
+            return httpx.Response(statuses[case], text="never-send-token")
+        if case == "format":
+            return httpx.Response(400, json={"error": {"message": "response_format is unsupported never-send-token"}})
+        if case == "embedded_rate_limit":
+            return httpx.Response(200, json={"error": {"code": 429, "message": "never-send-token"}})
+        if case in {"empty", "truncated", "invalid_json"}:
+            return httpx.Response(200, json={"choices": [{
+                "finish_reason": "length" if case == "truncated" else "stop",
+                "message": {"content": "{" if case != "empty" else None, "reasoning": "never-send-token"},
+            }]})
         return httpx.Response(200,content=b"x"*(70000 if case=="oversized" else 2))
     provider=AIResultAnalyzer(api_key="" if case=="no_key" else "test",
                               http_client=httpx.Client(transport=httpx.MockTransport(handle)))

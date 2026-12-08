@@ -121,7 +121,7 @@ def test_analyze_rejects_legacy_unstructured_contradictory_provider_response(cli
     body = resp.json()
     assert body["available"] is False
     assert body["analysis"] is None
-    assert body["intelligence"]["fallback_reason"] == "claims_rejected"
+    assert body["intelligence"]["fallback_reason"] == "schema_validation_failure"
     assert body["intelligence"]["summary"].endswith("PASS.")
 
 
