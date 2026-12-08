@@ -94,16 +94,7 @@ def fetch(target: PinnedTarget, path: str) -> UpstreamResponse:
 async def proxy(identifier: str, path: str, request: Request) -> Response:
     global _last_request
     try:
-        key = gateway_key().encode("ascii")
-        supplied = request.headers.get("x-perf-external-key", "").encode("utf-8")
-        if not hmac.compare_digest(supplied, key):
-            return Response(status_code=GATEWAY_ERROR_STATUS)
-        target = load_pins().get(identifier)
-        exact_path = "/" + path
-        expected = f"/targets/{identifier}{exact_path}".encode("utf-8")
-        if (target is None or exact_path not in target.paths or request.scope.get("query_string")
-                or request.scope.get("raw_path") != expected):
-            return Response(status_code=GATEWAY_ERROR_STATUS)
+        target, exact_path = authorize_get(identifier, path, request)
         if not _lock.acquire(blocking=False):
             return Response(status_code=GATEWAY_ERROR_STATUS, headers={"X-Perf-Gateway-Outcome": "busy"})
         worker = None
@@ -129,6 +120,24 @@ async def proxy(identifier: str, path: str, request: Request) -> Response:
                 _lock.release()
     except (EgressPolicyError, ssl.SSLError, OSError, http.client.HTTPException, ValueError):
         return Response(status_code=GATEWAY_ERROR_STATUS)
+    return upstream_response(upstream, pacing_ms)
+
+
+def authorize_get(identifier: str, path: str, request: Request) -> tuple[PinnedTarget, str]:
+    key = gateway_key().encode("ascii")
+    supplied = request.headers.get("x-perf-external-key", "").encode("utf-8")
+    if not hmac.compare_digest(supplied, key):
+        raise EgressPolicyError("Invalid gateway credential")
+    target = load_pins().get(identifier)
+    exact_path = "/" + path
+    expected = f"/targets/{identifier}{exact_path}".encode("utf-8")
+    if (target is None or exact_path not in target.paths or request.scope.get("query_string")
+            or request.scope.get("raw_path") != expected):
+        raise EgressPolicyError("Invalid gateway destination")
+    return target, exact_path
+
+
+def upstream_response(upstream: UpstreamResponse, pacing_ms: float) -> Response:
     # Strip all upstream headers. In particular Location, cookies, and
     # authentication headers cannot affect k6 or be forwarded elsewhere.
     # Export gateway-owned measurements only. Origin-supplied timing headers

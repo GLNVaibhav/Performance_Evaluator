@@ -14,11 +14,15 @@ from pathlib import Path
 
 import httpx
 import pytest
+from fastapi import FastAPI, Request, Response
 from fastapi.testclient import TestClient
+from starlette.concurrency import run_in_threadpool
 import uvicorn
 
 from app import external_gateway
+from app.schemas.test_plan import FixedLoadPlan
 from app.services.external_egress import EgressPolicyError, PinnedTarget, load_pins
+from app.services import external_execution
 from app.services.k6_engine import engine
 from app.services.k6_engine.comparison_evidence import digest
 
@@ -28,8 +32,8 @@ FIXTURE_PIN = "93.184.216.34"
 KEY = "a" * 43
 
 
-def pins(address=FIXTURE_PIN):
-    return json.dumps({ORIGIN: {"address": address, "paths": ["/", "/health", "/ready", "/redirect"]}})
+def pins(address=FIXTURE_PIN, origin=ORIGIN):
+    return json.dumps({origin: {"address": address, "paths": ["/", "/health", "/ready", "/redirect"]}})
 
 
 @pytest.mark.parametrize("address", [
@@ -208,14 +212,20 @@ def fixture_behavior():
 
 
 @pytest.fixture
-def https_target(tmp_path, monkeypatch, fixture_behavior):
+def fixture_origin(request):
+    return getattr(request, "param", ORIGIN)
+
+
+@pytest.fixture
+def https_target(tmp_path, monkeypatch, fixture_behavior, fixture_origin):
     openssl = os.getenv("PERF_TEST_OPENSSL") or shutil.which("openssl")
     if openssl is None:
         pytest.skip("OpenSSL is needed to create an ephemeral fixture certificate")
     cert = tmp_path / "tls.crt"
     key = tmp_path / "tls.key"
+    host = fixture_origin.removeprefix("https://")
     subprocess.run([openssl, "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
-                    "-subj", "/CN=tls-fixture.example", "-addext", "subjectAltName=DNS:tls-fixture.example",
+                    "-subj", f"/CN={host}", "-addext", f"subjectAltName=DNS:{host}",
                     "-keyout", str(key), "-out", str(cert)],
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=15)
     seen = []
@@ -290,8 +300,8 @@ def https_target(tmp_path, monkeypatch, fixture_behavior):
 
 
 @pytest.fixture
-def admin_policy(monkeypatch):
-    monkeypatch.setenv("PERF_EXTERNAL_PINS", pins())
+def admin_policy(monkeypatch, fixture_origin):
+    monkeypatch.setenv("PERF_EXTERNAL_PINS", pins(origin=fixture_origin))
     monkeypatch.setenv("PERF_EXTERNAL_EGRESS_KEY", KEY)
     monkeypatch.setenv("PERF_EXTERNAL_GATEWAY_URL", "http://127.0.0.1:8090")
     monkeypatch.setattr(external_gateway, "_last_request", float("-inf"))
@@ -455,3 +465,141 @@ export default function () {{
     (tmp_path / "fixture-observations.json").write_text(json.dumps({
         "peak_upstream_requests": fixture_behavior["peak"], "observations": observations,
     }, indent=2), encoding="utf-8")
+
+
+@pytest.mark.parametrize("fixture_origin", ["https://capacity-fixture.example"], indirect=True)
+def test_approved_k6_overlap_through_fixture_gateway(
+    client, admin_policy, https_target, fixture_behavior, fixture_origin, monkeypatch, tmp_path,
+):
+    k6 = shutil.which(os.getenv("K6_BINARY", "k6"))
+    if k6 is None:
+        pytest.skip("Set K6_BINARY to run the isolated gateway fixture")
+    monkeypatch.setattr(engine, "K6_BINARY", k6)
+    fixture_behavior.update(capacity=1, arrival_barrier=threading.Barrier(2))
+    pin = next(iter(load_pins().values()))
+    assert pin.origin == fixture_origin and pin.address == FIXTURE_PIN
+    plan = FixedLoadPlan(test_type="baseline", duration="1s", target_vus=2,
+                         selected_endpoints=["/health"], thresholds={"p95_latency_ms": 1000, "error_rate": 0})
+
+    # This exact test plan and private gateway exist only in pytest. The
+    # production policy has no switch for raising the external limits.
+    def validate_fixture(draft, approved):
+        if draft.origin != fixture_origin or draft.get_paths != ["/health"] or approved != plan:
+            raise EgressPolicyError("Plan is outside the isolated fixture policy")
+
+    monkeypatch.setattr(external_execution, "validate_preview", validate_fixture)
+    monkeypatch.setattr(engine, "GATEWAY_MEASUREMENT_POLICY", "isolated-capacity-fixture-v1")
+    fixture_app = FastAPI()
+    dispatch_lock = asyncio.Lock()
+    starts = []
+    active = in_flight = peak = 0
+    interval = 0.1
+
+    def release(worker):
+        nonlocal active, in_flight
+        active -= 1
+        in_flight -= 1
+        if not worker.cancelled():
+            worker.exception()
+
+    @fixture_app.get("/targets/{identifier}/{path:path}")
+    async def forward(identifier: str, path: str, request: Request):
+        nonlocal active, in_flight, peak
+        try:
+            target, exact_path = external_gateway.authorize_get(identifier, path, request)
+        except EgressPolicyError:
+            return Response(status_code=599)
+        if target != pin or exact_path != "/health":
+            return Response(status_code=599)
+        if len(starts) >= 2:
+            return Response(status_code=599, headers={"X-Perf-Gateway-Outcome": "budget"})
+        if active >= 2:
+            return Response(status_code=599, headers={"X-Perf-Gateway-Outcome": "busy"})
+        active += 1
+        worker = None
+        accepted_at = time.perf_counter()
+        try:
+            async with dispatch_lock:
+                if len(starts) == 2:
+                    return Response(status_code=599)
+                if starts:
+                    while (remaining := starts[-1] + interval - time.perf_counter()) > 0:
+                        await asyncio.sleep(remaining)
+                    if time.perf_counter() - starts[0] >= 1:
+                        return Response(status_code=599)
+                if await request.is_disconnected():
+                    return Response(status_code=599)
+                dispatched_at = time.perf_counter()
+                starts.append(dispatched_at)
+                in_flight += 1
+                peak = max(peak, in_flight)
+                worker = asyncio.create_task(run_in_threadpool(external_gateway.fetch, target, exact_path))
+                worker.add_done_callback(release)
+            upstream = await asyncio.shield(worker)
+            return external_gateway.upstream_response(upstream, (dispatched_at - accepted_at) * 1000)
+        finally:
+            if worker is None:
+                active -= 1
+
+    listener = socket.socket()
+    listener.bind(("127.0.0.1", 8090))
+    listener.listen()
+    server = uvicorn.Server(uvicorn.Config(fixture_app, log_level="warning", lifespan="off"))
+    gateway = threading.Thread(target=server.run, kwargs={"sockets": [listener]}, daemon=True)
+    gateway.start()
+    try:
+        for _ in range(40):
+            if server.started:
+                break
+            time.sleep(0.05)
+        assert server.started
+        assert client.post("/api/v1/targets/external", json={
+            "name": "Concurrent TLS fixture", "origin": fixture_origin, "authorization_attested": True,
+            "authorization_reference": "Local fixture only", "get_paths": ["/health"],
+        }).status_code == 201
+        request = {"target": {"base_url": fixture_origin}, "plan": plan.model_dump(mode="json")}
+        approval = client.post("/api/v1/runs/approvals", json=request)
+        assert approval.status_code == 201, approval.json()
+        approval_id = approval.json()["approval_id"]
+        assert not https_target
+        changed = {**request, "plan": {**request["plan"], "duration": "2s"}}
+        assert client.post("/api/v1/runs/approvals", json=changed).status_code == 422
+        run = client.post("/api/v1/runs", json={**request, "approval_id": approval_id})
+        assert run.status_code == 201, run.json()
+        run_id = run.json()["run_id"]
+        result = client.get(f"/api/v1/runs/{run_id}/result")
+        assert result.status_code == 200, client.get(f"/api/v1/runs/{run_id}").json()
+        data = result.json()
+        assert data["metrics"]["total_requests"] == len(https_target) == 2
+        assert data["metrics"]["status_codes"] == {"200": 1, "503": 1}
+        assert data["threshold_status"] == "FAIL"
+        replay = client.post("/api/v1/runs", json={**request, "approval_id": approval_id})
+        assert replay.status_code == 201 and replay.json()["run_id"] == run_id
+        assert all(credential is None and host == pin.origin.removeprefix("https://")
+                   for _, credential, host in https_target)
+        assert fixture_behavior["peak"] == peak == 2 and active == fixture_behavior["active"] == 0
+        assert interval <= starts[1] - starts[0] < 1
+        with httpx.Client(base_url="http://127.0.0.1:8090", trust_env=False) as gateway_client:
+            base = f"/targets/{pin.identifier}"
+            assert gateway_client.get(base + "/health").status_code == 599
+            header = {"X-Perf-External-Key": KEY}
+            assert gateway_client.get(base + "/ready", headers=header).status_code == 599
+            assert gateway_client.get(base + "/health?x=1", headers=header).status_code == 599
+            assert gateway_client.get("/targets/invalid/health", headers=header).status_code == 599
+            excess = gateway_client.get(base + "/health", headers=header)
+            assert excess.status_code == 599 and excess.headers["X-Perf-Gateway-Outcome"] == "budget"
+        assert len(https_target) == 2
+        raw = Path(data["artifacts"]["results_json_path"])
+        proof = json.loads(raw.with_name("comparison-evidence.json").read_text(encoding="utf-8"))
+        assert proof["summary_sha256"] == digest(raw)
+        (tmp_path / "gateway-capacity-evidence.json").write_text(json.dumps({
+            "run_id": run_id, "approved_vus": plan.target_vus, "approved_fixture_slots": 2,
+            "gateway_peak": peak, "fixture_peak": fixture_behavior["peak"],
+            "gateway_start_gap_s": starts[1] - starts[0], "gateway_budget_rejections": 1,
+            "threshold_status": data["threshold_status"], "metrics": data["metrics"],
+            "fixture_observations": fixture_behavior["observations"], "raw_sha256": proof["summary_sha256"],
+        }, indent=2), encoding="utf-8")
+    finally:
+        server.should_exit = True
+        gateway.join(timeout=10)
+        listener.close()

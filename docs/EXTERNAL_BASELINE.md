@@ -145,6 +145,16 @@ before returning one healthy response and one capacity-limited HTTP 503.
 This direct fixture check validates the observer. The pinned gateway
 integration still verifies one upstream request in flight.
 
+A separate pytest-only gateway test submits an exact two-VU, one-second
+plan through the approval API and runs it through the canonical k6 engine.
+The test substitutes a fixture validator and forwarding policy for this
+single plan. It reuses the gateway's authentication, destination validation,
+pinned TLS transport and timing response. The fixture policy permits two
+starts with at least 100 ms between them and verifies that a third request
+is refused. The gateway and HTTPS fixture each observe peak concurrency
+independently. The fixture policy is only available inside pytest. The
+deployable gateway remains on its single-slot baseline policy.
+
 The Playwright case tagged `external gateway fixture` requires a dedicated
 Compose TLS fixture and `PERF_BROWSER_EXTERNAL_FIXTURE=1`. For the Windows
 verification, both gateway networks were internal and the pinned address
