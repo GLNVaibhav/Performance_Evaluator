@@ -24,7 +24,10 @@ from app.schemas.test_plan import TargetConfig, TestPlan
 from app.schemas.test_result import EngineExecutionOutcome
 from app.services.artifact_storage import MAX_SCRIPT_BYTES
 from app.services.execution_admission import enrolled_run, probe_bounds
-from app.services.external_egress import GATEWAY_ERROR_STATUS, EgressPolicyError, gateway_key, gateway_origin
+from app.services.external_egress import (
+    EgressPolicyError, GATEWAY_ERROR_STATUS, GATEWAY_MEASUREMENT_POLICY, GATEWAY_PACING_S,
+    gateway_key, gateway_origin,
+)
 from app.services.external_execution import active_external
 from app.services.auth_headers import build_auth_env, build_auth_headers
 from app.services.k6_engine.comparison_evidence import record_evidence
@@ -86,7 +89,7 @@ class RealK6PerformanceEngine:
                 if {tag.endpoint: tag.method for tag in endpoint_tags} != bounds.methods:
                     raise ResolutionError("Resolved methods differ from approved campaign")
             if external:
-                script = render_script(plan, transport_target, spec, follow_redirects=False, pacing_s=1.0)
+                script = render_script(plan, transport_target, spec, follow_redirects=False, pacing_s=GATEWAY_PACING_S)
             else:
                 script = render_script(plan, target, spec, follow_redirects=False) if bounds or enrolled else render_script(plan, target, spec)
         except _PRE_EXECUTION_ERRORS as exc:
@@ -185,7 +188,7 @@ class RealK6PerformanceEngine:
         threshold_status = evaluate_threshold(metrics, plan)
         threshold_violations = localize_failures(metrics, plan)
         try:
-            policy = {"request_policy": "external-pinned-https-v1:" + external.binding} if external else {}
+            policy = {"request_policy": f"{GATEWAY_MEASUREMENT_POLICY}:{external.binding}"} if external else {}
             record_evidence(artifact_directory, K6_BINARY, target, endpoint_tags, **policy)
         except OSError:
             # Measurement is still valid. Comparisons will report the missing evidence.

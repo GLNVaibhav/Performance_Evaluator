@@ -90,3 +90,34 @@ def test_catalog_inspection_and_preview_cannot_contact_or_approve_target(client,
     assert client.post(base + "/preview", json=intent()).status_code == 409
     assert client.post(base + "/import-openapi", json={"document": json.dumps(spec)}).status_code == 409
     assert client.post(base + "/state", json={"enabled": True}).json()["enabled"] is True
+
+
+def test_external_mission_reuses_catalog_paths_and_preserves_weights(client, monkeypatch):
+    from app.api import routes_external_targets
+    from app.schemas.intent import UniversalPerformanceIntent
+    from app.services.intent_interpreter import InterpretationResult, InterpretationStatus
+
+    row = client.post(CATALOG, json=draft(origin="https://mission.example", get_paths=["/score", "/ready"])).json()
+    compiled_intent = intent(target_scope={"endpoints": ["/score", "/ready"],
+                                          "endpoint_weights": {"/score": 3, "/ready": 1}})
+
+    class Interpreter:
+        def interpret(self, text):
+            assert text == "Compare the staging GET paths with one user"
+            return InterpretationResult(status=InterpretationStatus.COMPLETE,
+                                        intent=UniversalPerformanceIntent.model_validate(compiled_intent))
+
+    def scoped(paths):
+        assert paths == ["/score", "/ready"]
+        return Interpreter()
+
+    monkeypatch.setattr(routes_external_targets, "get_scoped_intent_interpreter", scoped)
+    endpoint = f"{CATALOG}/{row['id']}/interpret-preview"
+    response = client.post(endpoint, json={"mission": "Compare the staging GET paths with one user"})
+    assert response.status_code == 200
+    preview = response.json()["preview"]
+    assert preview["origin"] == "https://mission.example"
+    assert preview["execution_enabled"] is False
+    assert preview["compilation"]["test_plan"]["endpoint_weights"] == {"/score": 3, "/ready": 1}
+    compiled_intent["target_scope"] = {"endpoints": ["/off-policy"]}
+    assert client.post(endpoint, json={"mission": "Compare the staging GET paths with one user"}).status_code == 422

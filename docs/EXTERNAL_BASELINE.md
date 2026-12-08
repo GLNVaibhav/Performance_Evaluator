@@ -24,7 +24,13 @@ gateway routes. Use new approvals after a pin or catalog revision.
 
 IPv6, plain HTTP, custom ports, target authentication, query strings and
 state-changing requests are outside this profile. The gateway permits one
-in-flight request and enforces pacing. k6 runs one fixed-load VU for at most
+forwarding slot across discovery and execution. The slot holder may wait up
+to one second for the cooldown. Other concurrent requests are rejected
+without queuing. A disconnect during the wait prevents dialing. After
+dispatch, an interrupted client leaves the slot reserved until bounded
+upstream I/O finishes. Gateway rejection or transport failure is an
+execution error. An upstream HTTP 503 remains a measured application error.
+k6 runs one fixed-load VU for at most
 five seconds with one second of pacing between iterations. Discovery sends
 one explicit GET to an approved path. If the approved path is
 `/openapi.json`, a bounded response can be classified as specification
@@ -66,22 +72,47 @@ the candidate with
 2. Register the HTTPS origin and the exact authorized GET paths. Review which
    paths the administrator policy enables. For an ordinary page, use its
    exact path. Only send a live discovery GET after confirming authorization.
-3. Make a manual baseline plan with one VU and at most five seconds. Review
-   the displayed origin, path, duration and thresholds. Click **Approve exact
-   workload**, then **Execute approved workload** after approval.
+3. Make a manual baseline plan with one VU and at most five seconds. Select
+   one or more enrolled GET paths and provide positive weights for a path
+   mix. Weights are relative. Small samples may not exercise every path or
+   reflect the requested ratio. If a provider is configured, **Interpret and
+   preview** also accepts a mission and constrains it to the selected target's
+   enrolled paths. Interpretation creates no approval or traffic to the
+   target. Keep credentials and authorization details out of mission text.
+   Review the displayed origin, paths, duration and thresholds. Click
+   **Approve exact workload**, then **Execute approved workload**.
 4. Verify the run in History, inspect `results.json`, and compare runs only
    when their measurement and gateway policy evidence is compatible.
    Deterministic analysis remains available without an AI provider.
 
-k6 measures HTTP timing from the executor through the gateway. The numbers
-include gateway and network overhead. They do not establish browser render
-time, infrastructure utilization, exact capacity, or root causes. The
-profile does not enable external stress, soak, or adaptive campaigns.
+k6 measures HTTP timing from the executor through the gateway. This includes
+any remaining gateway cooldown, connection and TLS setup, and upstream
+response time. Upstream-only timing is unavailable. The gateway imposes a
+ceiling of one request start per second, with zero concurrent upstream
+requests beyond the slot holder. This ceiling measures gateway policy.
+The single-slot profile supports baselines only. A new request-policy
+version prevents older measurements with different pacing behavior from
+being treated as directly comparable.
 
-The UCIF candidate has not received discovery or workload traffic. Confirm
-its owner authorization and Vercel restrictions before configuring its
-origin or approving traffic. The first acceptance is a read-only one-VU
-baseline. It does not include a 25-VU test.
+The UCIF candidate starts with an empty pin policy. For the first staging
+acceptance, confirm Vercel approval for the exact hostname, source, schedule,
+and rate, then confirm `GET /` is read-only on that deployment. After
+authorization, review the public A record against the hosting configuration
+before adding its IPv4 address and literal path to the candidate policy.
+Use a one-VU, five-second plan and approve the rendered plan before
+executing. If deployment protection denies access, record the observed
+status and use a separately authorized staging deployment. See the
+[Vercel load-testing policy](https://vercel.com/kb/guide/what-s-vercel-s-policy-regarding-load-testing-deployments).
+
+## Requirements for capacity measurements
+
+Establish upstream concurrency first on an isolated fixture with a known
+capacity and observed in-flight counts. Any broader staging profile would
+need independently reviewed per-target ceilings, an overall request budget,
+and bounded resource admission. Preserve the origin, pin, TLS and path
+checks. Capture gateway admission and upstream timing independently. Treat
+gateway saturation as a measurement limitation and stop the experiment at
+that boundary. Keep the current single-slot profile for external baselines.
 
 ## Controlled verification
 

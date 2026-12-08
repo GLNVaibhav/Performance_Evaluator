@@ -1,5 +1,6 @@
 """Private Compose sidecar that forwards bounded GETs to administrator pins."""
 
+import asyncio
 import hmac
 import http.client
 import socket
@@ -8,8 +9,11 @@ import threading
 from time import monotonic
 
 from fastapi import FastAPI, Request, Response
+from starlette.concurrency import run_in_threadpool
 
-from app.services.external_egress import GATEWAY_ERROR_STATUS, EgressPolicyError, PinnedTarget, gateway_key, load_pins
+from app.services.external_egress import (
+    EgressPolicyError, GATEWAY_ERROR_STATUS, GATEWAY_PACING_S, PinnedTarget, gateway_key, load_pins,
+)
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 _lock = threading.Lock()
@@ -74,7 +78,7 @@ def fetch(target: PinnedTarget, path: str) -> tuple[int, bytes]:
 
 
 @app.get("/targets/{identifier}/{path:path}")
-def proxy(identifier: str, path: str, request: Request) -> Response:
+async def proxy(identifier: str, path: str, request: Request) -> Response:
     global _last_request
     try:
         key = gateway_key().encode("ascii")
@@ -89,16 +93,32 @@ def proxy(identifier: str, path: str, request: Request) -> Response:
             return Response(status_code=GATEWAY_ERROR_STATUS)
         if not _lock.acquire(blocking=False):
             return Response(status_code=GATEWAY_ERROR_STATUS)
+        worker = None
         try:
-            now = monotonic()
-            if now - _last_request < 0.95:
+            deadline = _last_request + GATEWAY_PACING_S
+            while (remaining := deadline - monotonic()) > 0:
+                if await request.is_disconnected():
+                    return Response(status_code=GATEWAY_ERROR_STATUS)
+                await asyncio.sleep(min(0.05, remaining))
+            if await request.is_disconnected():
                 return Response(status_code=GATEWAY_ERROR_STATUS)
-            _last_request = now
-            status, body = fetch(target, exact_path)
+            _last_request = monotonic()
+            # A cancelled handler cannot release the forwarding slot while
+            # its bounded socket operation is still in progress.
+            worker = asyncio.create_task(run_in_threadpool(fetch, target, exact_path))
+            worker.add_done_callback(release_slot)
+            status, body = await asyncio.shield(worker)
         finally:
-            _lock.release()
+            if worker is None:
+                _lock.release()
     except (EgressPolicyError, ssl.SSLError, OSError, http.client.HTTPException, ValueError):
         return Response(status_code=GATEWAY_ERROR_STATUS)
     # Strip all upstream headers. In particular Location, cookies, and
     # authentication headers cannot affect k6 or be forwarded elsewhere.
     return Response(body, status_code=status, media_type="application/octet-stream")
+
+
+def release_slot(worker: asyncio.Task) -> None:
+    _lock.release()
+    if not worker.cancelled():
+        worker.exception()

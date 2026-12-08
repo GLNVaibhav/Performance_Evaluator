@@ -1,5 +1,6 @@
 """Approved k6 runs through the real gateway and a test-owned HTTPS server."""
 
+import asyncio
 import json
 import os
 import shutil
@@ -7,6 +8,7 @@ import socket
 import ssl
 import subprocess
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -16,7 +18,7 @@ from fastapi.testclient import TestClient
 import uvicorn
 
 from app import external_gateway
-from app.services.external_egress import EgressPolicyError, load_pins
+from app.services.external_egress import EgressPolicyError, PinnedTarget, load_pins
 from app.services.k6_engine import engine
 from app.services.k6_engine.comparison_evidence import digest
 
@@ -27,7 +29,7 @@ KEY = "a" * 43
 
 
 def pins(address=FIXTURE_PIN):
-    return json.dumps({ORIGIN: {"address": address, "paths": ["/", "/health", "/redirect"]}})
+    return json.dumps({ORIGIN: {"address": address, "paths": ["/", "/health", "/ready", "/redirect"]}})
 
 
 @pytest.mark.parametrize("address", [
@@ -40,7 +42,8 @@ def test_administrator_pin_rejects_non_public_destinations(monkeypatch, address)
         load_pins()
 
 
-def test_pin_dials_the_numeric_peer_without_dns(monkeypatch):
+@pytest.mark.parametrize("peer_matches", [True, False])
+def test_pin_checks_the_numeric_peer_without_dns(monkeypatch, peer_matches):
     calls = []
 
     class FakeSocket:
@@ -51,15 +54,23 @@ def test_pin_dials_the_numeric_peer_without_dns(monkeypatch):
             calls.append(peer)
 
         def getpeername(self):
-            return (FIXTURE_PIN, 443)
+            return (FIXTURE_PIN if peer_matches else "127.0.0.1", 443)
+
+        def close(self):
+            calls.append("closed")
 
     def no_dns(*args, **kwargs):
         pytest.fail("Pinned dial attempted name resolution")
 
     monkeypatch.setattr(socket, "getaddrinfo", no_dns)
     monkeypatch.setattr(socket, "socket", lambda family, kind: FakeSocket())
-    external_gateway.dial(FIXTURE_PIN)
-    assert calls == [(FIXTURE_PIN, 443)]
+    if peer_matches:
+        external_gateway.dial(FIXTURE_PIN)
+        assert calls == [(FIXTURE_PIN, 443)]
+    else:
+        with pytest.raises(OSError, match="Connected peer does not match"):
+            external_gateway.dial(FIXTURE_PIN)
+        assert calls == [(FIXTURE_PIN, 443), "closed"]
 
 
 def test_gateway_refuses_unauthorized_routes_before_dial(monkeypatch):
@@ -80,8 +91,117 @@ def test_gateway_refuses_unauthorized_routes_before_dial(monkeypatch):
         assert client.post(base + "/health", headers=headers).status_code == 405
 
 
+class GatewayRequest:
+    def __init__(self, identifier, *, key=KEY):
+        self.headers = {"x-perf-external-key": key}
+        self.scope = {"raw_path": f"/targets/{identifier}/health".encode(), "query_string": b""}
+        self.disconnected = False
+        self.checked = asyncio.Event()
+
+    async def is_disconnected(self):
+        self.checked.set()
+        return self.disconnected
+
+
+def test_gateway_paces_without_queueing_concurrent_requests(admin_policy, monkeypatch):
+    start_times = []
+
+    def upstream(*args):
+        start_times.append(time.monotonic())
+        return 503, b"controlled upstream error"
+
+    async def run():
+        identifier = next(iter(load_pins()))
+        first = GatewayRequest(identifier)
+        assert (await external_gateway.proxy(identifier, "health", first)).status_code == 503
+        waiting = GatewayRequest(identifier)
+        owner = asyncio.create_task(external_gateway.proxy(identifier, "health", waiting))
+        await asyncio.wait_for(waiting.checked.wait(), 1)
+        unauthorized = GatewayRequest(identifier, key="incorrect")
+        assert (await external_gateway.proxy(identifier, "health", unauthorized)).status_code == 599
+        assert (await external_gateway.proxy(identifier, "health", first)).status_code == 599
+        assert len(start_times) == 1
+        assert (await asyncio.wait_for(owner, 1)).status_code == 503
+
+    monkeypatch.setattr(external_gateway, "GATEWAY_PACING_S", 0.15)
+    monkeypatch.setattr(external_gateway, "fetch", upstream)
+    asyncio.run(run())
+    assert start_times[1] - start_times[0] >= 0.14
+
+
+def test_disconnect_while_pacing_releases_slot_without_forwarding(admin_policy, monkeypatch):
+    async def run():
+        identifier = next(iter(load_pins()))
+        first = GatewayRequest(identifier)
+        monkeypatch.setattr(external_gateway, "_last_request", time.monotonic())
+        waiting = asyncio.create_task(external_gateway.proxy(identifier, "health", first))
+        await asyncio.wait_for(first.checked.wait(), 1)
+        first.disconnected = True
+        assert (await asyncio.wait_for(waiting, 1)).status_code == 599
+        assert not external_gateway._lock.locked()
+
+    def no_fetch(*args):
+        pytest.fail("A disconnected request was forwarded")
+
+    monkeypatch.setattr(external_gateway, "fetch", no_fetch)
+    asyncio.run(run())
+
+
+def test_cancelled_handler_holds_slot_until_upstream_finishes(admin_policy, monkeypatch):
+    entered = threading.Event()
+    release = threading.Event()
+
+    def upstream(*args):
+        entered.set()
+        if not release.wait(timeout=2):
+            raise TimeoutError
+        return 200, b""
+
+    async def run():
+        identifier = next(iter(load_pins()))
+        request = GatewayRequest(identifier)
+        active = asyncio.create_task(external_gateway.proxy(identifier, "health", request))
+        assert await asyncio.to_thread(entered.wait, 1)
+        active.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await active
+        assert (await external_gateway.proxy(identifier, "health", request)).status_code == 599
+        release.set()
+        for _ in range(40):
+            if not external_gateway._lock.locked():
+                return
+            await asyncio.sleep(0.025)
+        pytest.fail("Gateway forwarding slot was not released")
+
+    monkeypatch.setattr(external_gateway, "fetch", upstream)
+    try:
+        asyncio.run(run())
+    finally:
+        release.set()
+
+
+def test_upstream_timeout_returns_gateway_error_and_releases_slot(admin_policy, monkeypatch):
+    def upstream(*args):
+        raise TimeoutError("private upstream detail")
+
+    async def run():
+        identifier = next(iter(load_pins()))
+        response = await external_gateway.proxy(identifier, "health", GatewayRequest(identifier))
+        assert response.status_code == 599
+        assert response.body == b""
+        assert not external_gateway._lock.locked()
+
+    monkeypatch.setattr(external_gateway, "fetch", upstream)
+    asyncio.run(run())
+
+
 @pytest.fixture
-def https_target(tmp_path, monkeypatch):
+def fixture_behavior():
+    return {"delay": 0, "status": 200}
+
+
+@pytest.fixture
+def https_target(tmp_path, monkeypatch, fixture_behavior):
     openssl = os.getenv("PERF_TEST_OPENSSL") or shutil.which("openssl")
     if openssl is None:
         pytest.skip("OpenSSL is needed to create an ephemeral fixture certificate")
@@ -96,7 +216,9 @@ def https_target(tmp_path, monkeypatch):
     class Site(BaseHTTPRequestHandler):
         def do_GET(self):
             seen.append((self.path, self.headers.get("X-Perf-External-Key"), self.headers.get("Host")))
-            self.send_response(302 if self.path == "/redirect" else 200)
+            if fixture_behavior["delay"]:
+                time.sleep(fixture_behavior["delay"])
+            self.send_response(302 if self.path == "/redirect" else fixture_behavior["status"])
             if self.path == "/redirect":
                 self.send_header("Location", "https://outside.example/never")
             self.send_header("Content-Length", "0")
@@ -128,6 +250,10 @@ def https_target(tmp_path, monkeypatch):
 
     monkeypatch.setattr(external_gateway, "PinnedConnection", trust_test_certificate)
     try:
+        wrong_host = PinnedTarget("https://other-fixture.example", FIXTURE_PIN, frozenset({"/health"}))
+        with pytest.raises(ssl.SSLCertVerificationError, match="[Hh]ostname mismatch"):
+            external_gateway.fetch(wrong_host, "/health")
+        assert not seen
         yield seen
     finally:
         upstream.shutdown()
@@ -143,7 +269,9 @@ def admin_policy(monkeypatch):
     monkeypatch.setattr(external_gateway, "_last_request", float("-inf"))
 
 
-def test_real_approved_k6_baseline_is_persisted_through_gateway(client, admin_policy, https_target, monkeypatch):
+def test_real_approved_k6_baseline_is_persisted_through_gateway(
+    client, admin_policy, https_target, fixture_behavior, monkeypatch,
+):
     k6 = shutil.which(os.getenv("K6_BINARY", "k6"))
     if k6 is None:
         pytest.skip("Set K6_BINARY to run the real external gateway fixture")
@@ -155,7 +283,6 @@ def test_real_approved_k6_baseline_is_persisted_through_gateway(client, admin_po
     gateway = threading.Thread(target=server.run, daemon=True)
     gateway.start()
     try:
-        import time
         for _ in range(40):
             if server.started:
                 break
@@ -163,7 +290,7 @@ def test_real_approved_k6_baseline_is_persisted_through_gateway(client, admin_po
         assert server.started
         response = client.post("/api/v1/targets/external", json={
             "name": "TLS fixture", "origin": ORIGIN, "authorization_attested": True,
-            "authorization_reference": "Local integration fixture", "get_paths": ["/health", "/redirect"],
+            "authorization_reference": "Local integration fixture", "get_paths": ["/health", "/ready", "/redirect"],
         })
         assert response.status_code == 201
         row = response.json()
@@ -171,7 +298,10 @@ def test_real_approved_k6_baseline_is_persisted_through_gateway(client, admin_po
         base = f"/api/v1/targets/external/{row['id']}"
         preview = client.post(base + "/preview", json={
             "test_type": "baseline", "load_profile": {"concurrent_users": 1},
-            "duration": "3s", "target_scope": {"endpoints": ["/health"]},
+            "duration": "3s", "success_criteria": {"p95_latency_ms": 250, "error_rate": 0.01},
+            "target_scope": {
+                "endpoints": ["/health", "/ready"], "endpoint_weights": {"/health": 3, "/ready": 1},
+            },
         }).json()
         assert preview["execution_enabled"]
         workload = {"target": {"base_url": ORIGIN}, "plan": preview["compilation"]["test_plan"]}
@@ -193,17 +323,58 @@ def test_real_approved_k6_baseline_is_persisted_through_gateway(client, admin_po
         assert 1 <= result["metrics"]["total_requests"] <= 4
         assert len(https_target) == result["metrics"]["total_requests"]
         assert result["metrics"]["status_codes"] == {"200": len(https_target)}
-        assert all(item == ("/health", None, "tls-fixture.example") for item in https_target)
+        assert all(path in {"/health", "/ready"} and credential is None and host == "tls-fixture.example"
+                   for path, credential, host in https_target)
+        assert result["plan"]["endpoint_weights"] == {"/health": 3, "/ready": 1}
         artifacts = Path(result["artifacts"]["results_json_path"])
         evidence = json.loads(artifacts.with_name("comparison-evidence.json").read_text(encoding="utf-8"))
         assert evidence["summary_sha256"] == digest(artifacts)
-        assert evidence["request_policy"].startswith("external-pinned-https-v1:")
+        assert evidence["request_policy"].startswith("external-pinned-https-paced-v2:")
         assert client.post("/api/v1/runs", json={**workload, "approval_id": approval}).json()["run_id"] == run_id
+
+        def repeat_and_compare(experiment):
+            # k6's hard duration can end during a request. Allow that bounded
+            # operation and its cooldown to finish before the next experiment.
+            idle_deadline = time.monotonic() + 5
+            while (external_gateway._lock.locked()
+                   or time.monotonic() < external_gateway._last_request + external_gateway.GATEWAY_PACING_S):
+                assert time.monotonic() < idle_deadline, "Gateway did not go idle between experiments"
+                time.sleep(0.025)
+            repeat_approval = client.post("/api/v1/runs/approvals", json=experiment).json()["approval_id"]
+            repeat = client.post("/api/v1/runs", json={**experiment, "approval_id": repeat_approval})
+            assert repeat.status_code == 201
+            repeat_id = repeat.json()["run_id"]
+            replay = client.get(f"/api/v1/runs/{repeat_id}/result")
+            assert replay.status_code == 200, client.get(f"/api/v1/runs/{repeat_id}").json()
+            comparison = client.post("/api/v1/comparisons", json={
+                "baseline_run_id": run_id, "candidate_run_id": repeat_id,
+            })
+            assert comparison.status_code == 201
+            return replay.json(), comparison.json()
+
+        repeat, comparison = repeat_and_compare(workload)
+        assert repeat["threshold_status"] == "PASS"
+        assert comparison["compatibility"] == "COMPATIBLE", comparison["findings"]
+        fixture_behavior.update(delay=0.4)
+        degraded, comparison = repeat_and_compare(workload)
+        assert degraded["threshold_status"] == "FAIL"
+        assert degraded["metrics"]["p95_ms"] >= 400
+        assert comparison["compatibility"] == "COMPATIBLE", comparison["findings"]
+        fixture_behavior.update(delay=0, status=503)
+        errors, comparison = repeat_and_compare(workload)
+        assert errors["threshold_status"] == "FAIL"
+        assert errors["metrics"]["error_rate"] == 1.0
+        assert errors["metrics"]["status_codes"] == {"503": errors["metrics"]["total_requests"]}
+        assert comparison["compatibility"] == "COMPATIBLE", comparison["findings"]
+        fixture_behavior.update(status=200)
+        _, comparison = repeat_and_compare({**workload, "plan": {**workload["plan"], "duration": "2s"}})
+        assert comparison["compatibility"] == "INCOMPATIBLE", comparison["findings"]
+        request_count = len(https_target)
         monkeypatch.setattr(external_gateway, "_last_request", float("-inf"))
         check = client.post(base + "/check", json={"path": "/redirect"})
         assert check.json() == {"path": "/redirect", "observed_status": 302, "endpoints": []}
         assert https_target[-1][0] == "/redirect"
-        assert len(https_target) == result["metrics"]["total_requests"] + 1
+        assert len(https_target) == request_count + 1
         assert client.post(base + "/check", json={"path": "/never"}).status_code == 422
     finally:
         server.should_exit = True

@@ -10,6 +10,8 @@ from dataclasses import dataclass
 from app.schemas.external_targets import ExternalTargetDraft, is_exact_path
 
 GATEWAY_ERROR_STATUS = 599
+GATEWAY_PACING_S = 1.0
+GATEWAY_MEASUREMENT_POLICY = "external-pinned-https-paced-v2"
 
 
 class EgressPolicyError(ValueError):

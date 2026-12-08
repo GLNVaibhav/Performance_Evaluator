@@ -4,7 +4,7 @@ import json
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -17,6 +17,8 @@ from app.schemas.external_targets import (
 )
 from app.schemas.intent import UniversalPerformanceIntent
 from app.services.intent_compiler import compile_intent
+from app.services.intent_interpreter import InterpretationResult, InterpretationStatus
+from app.services.interpreter_provider import get_scoped_intent_interpreter
 from app.services.external_egress import GATEWAY_ERROR_STATUS, EgressPolicyError, gateway_key, gateway_origin
 from app.services.external_execution import pin_for, validate_preview
 from app.storage.models import ExternalTargetRecord
@@ -40,6 +42,15 @@ class DiscoveryCheck(BaseModel):
 class DiscoveryResult(ImportedEndpoints):
     path: str
     observed_status: int
+
+
+class ExternalMission(BaseModel):
+    mission: str = Field(min_length=1, max_length=2048)
+
+
+class InterpretedExternalPreview(BaseModel):
+    interpretation: InterpretationResult
+    preview: ExternalPlanPreview | None = None
 
 
 def look_up(db: Session, target_id: str) -> ExternalTargetRecord:
@@ -144,10 +155,7 @@ def check_path(target_id: RunId, check: DiscoveryCheck, db: Session = Depends(ge
     return DiscoveryResult(path=check.path, observed_status=status, endpoints=endpoints)
 
 
-@router.post("/{target_id}/preview", response_model=ExternalPlanPreview)
-def preview(target_id: RunId, intent: UniversalPerformanceIntent,
-            db: Session = Depends(get_db)) -> ExternalPlanPreview:
-    target = view(look_up(db, target_id))
+def preview_for(target: ExternalTargetView, intent: UniversalPerformanceIntent) -> ExternalPlanPreview:
     if not target.enabled:
         raise HTTPException(409, "External target is disabled")
     compilation = compile_intent(intent)
@@ -160,3 +168,27 @@ def preview(target_id: RunId, intent: UniversalPerformanceIntent,
     executable = plan is not None and set(plan.selected_endpoints) <= set(target.executable_paths)
     return ExternalPlanPreview(target_id=target.id, origin=target.origin, compilation=compilation,
                                execution_enabled=executable)
+
+
+@router.post("/{target_id}/preview", response_model=ExternalPlanPreview)
+def preview(target_id: RunId, intent: UniversalPerformanceIntent,
+            db: Session = Depends(get_db)) -> ExternalPlanPreview:
+    return preview_for(view(look_up(db, target_id)), intent)
+
+
+@router.post("/{target_id}/interpret-preview", response_model=InterpretedExternalPreview)
+def interpret_preview(target_id: RunId, request: ExternalMission,
+                      db: Session = Depends(get_db)) -> InterpretedExternalPreview:
+    target = view(look_up(db, target_id))
+    if not target.enabled:
+        raise HTTPException(409, "External target is disabled")
+    mission = request.mission.strip()
+    if not mission:
+        raise HTTPException(422, "Enter a mission")
+    # No target I/O and no approval here. The provider receives the supplied
+    # text and enrolled paths, not origin, pin, reference or gateway key.
+    result = get_scoped_intent_interpreter(target.get_paths).interpret(mission)
+    plan = None
+    if result.status == InterpretationStatus.COMPLETE and result.intent is not None:
+        plan = preview_for(target, result.intent)
+    return InterpretedExternalPreview(interpretation=result, preview=plan)
