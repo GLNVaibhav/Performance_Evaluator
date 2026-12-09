@@ -126,6 +126,7 @@ function FailureLocalizationPanel({ result }: { result: TestResult }) {
 export function ResultsPanel({ result }: { result: TestResult }) {
   const pass = result.threshold_status === "PASS";
   const insight = buildInsight(result);
+  const gateway = result.gateway_measurements;
 
   return (
     <div className="space-y-6">
@@ -156,7 +157,26 @@ export function ResultsPanel({ result }: { result: TestResult }) {
       </div>
 
       <MetricCard label="Failed requests" value={result.metrics.failed_requests.toLocaleString()} />
-      {result.plan && <p>Configured workload: {result.plan.target_vus} VUs for {result.plan.duration ?? `${result.plan.ramp_duration} ramp + ${result.plan.hold_duration} hold`}. These are planned parameters, not measured concurrency.</p>}
+      {result.plan && <p>Configured workload: {result.plan.target_vus} VUs for {result.plan.duration ??
+        `${result.plan.ramp_duration} ramp + ${result.plan.hold_duration} hold${gateway?.policy.startsWith("external-isolated-https-") ? " + 1s ramp-down" : ""}`}. These are planned parameters, not measured concurrency.</p>}
+      {gateway && (
+        <section aria-label="External gateway measurements" className="space-y-3 rounded-lg border p-4">
+          <h2 className="font-semibold">External gateway measurements</h2>
+          <p>{gateway.policy.startsWith("external-isolated-https-") ? "Isolated gateway policy" : "Single-slot baseline policy"} · <code>{gateway.policy}</code></p>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {([
+              ["Gateway pacing p95", gateway.pacing_p95_ms],
+              ["Upstream TCP/TLS p95", gateway.connect_tls_p95_ms],
+              ["Upstream response p95", gateway.upstream_response_p95_ms],
+            ] as const).map(([label, value]) => {
+              const measured = typeof value === "number" && Number.isFinite(value) && value >= 0;
+              return <MetricCard key={label} label={label}
+                value={measured ? value.toFixed(2) : "Unavailable"} unit={measured ? "ms" : undefined} />;
+            })}
+          </div>
+          <p className="text-sm">Each p95 summarizes its own samples. Overall latency measures the path through the gateway. Application concurrency is unavailable.</p>
+        </section>
+      )}
       <LatencyDetail result={result} />
       <StatusCodes result={result} />
 

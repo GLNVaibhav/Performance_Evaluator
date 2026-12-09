@@ -1,0 +1,48 @@
+# Opt-in. Use a separate Compose project and reviewed administrator pins.
+services:
+  demo:
+    image: performance-evaluator-external-demo:local
+    networks: [isolated, external_control]
+  backend:
+    image: performance-evaluator-external-backend:local
+    environment:
+      PERF_EXTERNAL_GATEWAY_URL: http://external-egress:8090
+      PERF_EXTERNAL_EGRESS_KEY: ${PERF_EXTERNAL_EGRESS_KEY:?Required for external gateway}
+      PERF_EXTERNAL_PINS: ${PERF_EXTERNAL_PINS:?Required for external gateway}
+      PERF_EXTERNAL_ISOLATED_PROFILE: ${PERF_EXTERNAL_ISOLATED_PROFILE:-0}
+      PERF_EXTERNAL_ISOLATED_POLICIES: ${PERF_EXTERNAL_ISOLATED_POLICIES:-}
+  frontend:
+    image: performance-evaluator-external-frontend:local
+    ports: !override
+      - "127.0.0.1:5175:8080"
+  external-egress:
+    image: performance-evaluator-external-backend:local
+    pull_policy: never
+    depends_on:
+      backend:
+        condition: service_healthy
+    command: [uvicorn, app.external_gateway:app, --host, 0.0.0.0, --port, "8090", --workers, "1", --no-access-log, --no-proxy-headers, --limit-concurrency, "8"]
+    environment:
+      PERF_EXTERNAL_EGRESS_KEY: ${PERF_EXTERNAL_EGRESS_KEY:?Required for external gateway}
+      PERF_EXTERNAL_PINS: ${PERF_EXTERNAL_PINS:?Required for external gateway}
+      PERF_EXTERNAL_ISOLATED_PROFILE: ${PERF_EXTERNAL_ISOLATED_PROFILE:-0}
+      PERF_EXTERNAL_ISOLATED_POLICIES: ${PERF_EXTERNAL_ISOLATED_POLICIES:-}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/health', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 8
+    networks: [external_control, external_internet]
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    mem_limit: 192m
+    cpus: 0.25
+    pids_limit: 48
+networks:
+  external_control:
+    internal: true
+  external_internet: {}

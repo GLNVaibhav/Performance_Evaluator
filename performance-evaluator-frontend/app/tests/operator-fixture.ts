@@ -1,6 +1,6 @@
 import { test as base, expect } from "@playwright/test";
 
-const appOrigin = "http://127.0.0.1:5173";
+const appOrigin = process.env.PERF_BROWSER_APP_URL ?? "http://127.0.0.1:5173";
 const apiPrefix = "http://127.0.0.1:8000/api/v1/";
 
 export const test = base.extend({

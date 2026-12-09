@@ -14,6 +14,7 @@ from app.api.routes_health import router as health_router
 from app.api.routes_intents import router as intents_router
 from app.api.routes_runs import router as runs_router
 from app.api.routes_targets import router as targets_router
+from app.api.routes_external_targets import router as external_targets_router
 from app.core.config import CORS_ALLOWED_ORIGINS
 from app.storage.db import engine, init_db, SessionLocal
 from app.storage.worker_lock import exclusive_worker
@@ -82,6 +83,7 @@ app.include_router(health_router, prefix="/api/v1")
 app.include_router(runs_router, prefix="/api/v1", dependencies=operator_required)
 app.include_router(intents_router, prefix="/api/v1", dependencies=operator_required)
 app.include_router(targets_router, prefix="/api/v1", dependencies=operator_required)
+app.include_router(external_targets_router, prefix="/api/v1", dependencies=operator_required)
 app.include_router(comparisons_router, prefix="/api/v1", dependencies=operator_required)
 
 app.include_router(analyses_router, prefix="/api/v1", dependencies=operator_required)

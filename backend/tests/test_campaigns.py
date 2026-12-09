@@ -1,5 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
+import json
 from threading import Event
 from time import monotonic, time
 
@@ -84,6 +85,38 @@ def test_api_freeze_approval_and_history(client,db_session):
     assert client.post(url+"/cancel").json()["state"]=="CANCELLED"
     assert client.post(url+"/cancel").json()["state"]=="CANCELLED"
     assert client.post(url+"/start").status_code==409
+
+
+def test_isolated_campaign_freezes_target_and_administrator_policy(client, monkeypatch):
+    origin = "https://campaign-authority.example"
+    address = "93.184.222.35"
+    monkeypatch.setenv("PERF_EXTERNAL_ISOLATED_PROFILE", "1")
+    monkeypatch.setenv("PERF_EXTERNAL_GATEWAY_URL", "http://127.0.0.1:8090")
+    monkeypatch.setenv("PERF_EXTERNAL_EGRESS_KEY", "a" * 43)
+    monkeypatch.setenv("PERF_EXTERNAL_PINS", json.dumps({origin: {"address": address, "paths": ["/probe"]}}))
+    monkeypatch.setenv("PERF_EXTERNAL_ISOLATED_POLICIES", json.dumps({origin: {
+        "address": address, "starts_per_second": 8,
+    }}))
+    created = client.post("/api/v1/targets/external", json={
+        "name": "Approval fixture", "origin": origin, "authorization_attested": True,
+        "authorization_reference": "isolated test", "get_paths": ["/probe"],
+    })
+    assert created.status_code == 201
+    plan = {**DATA["plan"], "target_vus": 1, "selected_endpoints": ["/probe"]}
+    payload = {**DATA, "target": origin, "max_vus": 2, "max_experiments": 2, "plan": plan}
+    created_campaign = client.post("/api/v1/campaigns", json=payload)
+    assert created_campaign.status_code == 201, created_campaign.text
+    campaign = created_campaign.json()
+    limits = campaign["external_authority"]
+    assert limits["target_id"] == created.json()["id"]
+    assert limits["per_probe_requests"] == 24 and limits["aggregate_requests"] == 48
+    path = f"/api/v1/campaigns/{campaign['id']}"
+    assert client.post(path + "/approve", json={"digest": campaign["digest"]}).status_code == 200
+    monkeypatch.setenv("PERF_EXTERNAL_ISOLATED_POLICIES", json.dumps({origin: {
+        "address": address, "starts_per_second": 9,
+    }}))
+    assert client.post(path + "/start").json()["detail"]["code"] == "APPROVAL_INVALIDATED"
+    assert client.get(path).json()["candidates"] == []
 
 
 def test_concurrent_start_has_one_worker(db_session):

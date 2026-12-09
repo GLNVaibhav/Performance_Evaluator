@@ -50,6 +50,7 @@ from app.core.config import LLM_API_KEY, LLM_BASE_URL, LLM_KNOWN_ENDPOINTS, LLM_
 from app.schemas.enums import TestType
 from app.schemas.intent import UniversalPerformanceIntent
 from app.services.intent_interpreter import InterpretationResult, InterpretationStatus
+from app.services.provider_configuration import is_provider_endpoint
 
 _MAX_PROVIDER_BYTES = 64 * 1024
 
@@ -80,8 +81,9 @@ Respond with ONLY a single JSON object, no prose, no markdown code fence, matchi
 """
 
 
-def _build_system_prompt(available_endpoints: Optional[List[str]]) -> str:
-    test_types = ", ".join(f'"{t.value}"' for t in TestType)
+def _build_system_prompt(available_endpoints: Optional[List[str]], baseline_duration_limit_s: int | None = None) -> str:
+    supported = list(TestType) if baseline_duration_limit_s is None else [TestType.baseline]
+    test_types = ", ".join(f'"{t.value}"' for t in supported)
     shape = _RESPONSE_JSON_SHAPE % {"test_types": f"[{test_types}]"}
 
     endpoint_rules = (
@@ -94,6 +96,15 @@ def _build_system_prompt(available_endpoints: Optional[List[str]]) -> str:
         if available_endpoints
         else "No known-endpoint list was supplied. Leave target_scope.endpoints null "
         "unless the user's text unambiguously names a literal path."
+    )
+
+    load_rules = (
+        f"Use enrolled GET paths only. The external policy permits one concurrent user, "
+        f"a baseline of at most {baseline_duration_limit_s} seconds, and no peak user setting. "
+        "Return INVALID for an explicit request outside those limits. Never silently reduce the requested workload."
+        if baseline_duration_limit_s is not None else
+        "Use concurrent_users for steady load. For stress, put a single stated user "
+        "count in peak_users. Fill both fields only if the user gives a distinct starting level and peak."
     )
 
     return f"""\
@@ -133,20 +144,7 @@ RULES (follow every one exactly):
      system doesn't support). Set intent to null and explain why in
      reason.
 7. {endpoint_rules}
-8. load_profile has two distinct fields: concurrent_users (a steady/
-   typical load, used by baseline and soak) and peak_users (the ceiling
-   a stress test pushes toward). For test_type "stress" specifically:
-   - If the user states only ONE user/concurrency figure (e.g. "stress
-     checkout with 30 users"), that figure IS the peak being probed --
-     put it in peak_users and leave concurrent_users null. Do not put a
-     stress request's single stated figure in concurrent_users.
-   - Only populate BOTH fields when the wording distinguishes two
-     different figures -- a separate starting/ramp level from a
-     separate target ceiling (e.g. "start with 10 users and stress up
-     to 100 users" -> concurrent_users=10, peak_users=100).
-   This is a classification rule for which field a stated figure
-   belongs in, not license to invent a figure the user never gave --
-   rule 1 still applies in full.
+8. {load_rules}
 
 {shape}
 """
@@ -165,15 +163,17 @@ class LLMIntentInterpreter:
         base_url: Optional[str] = None,
         timeout_s: Optional[float] = None,
         available_endpoints: Optional[List[str]] = None,
+        baseline_duration_limit_s: int | None = None,
         http_client: Optional[httpx.Client] = None,
     ):
         self._api_key = LLM_API_KEY if api_key is None else api_key
         self._model = LLM_MODEL if model is None else model
         self._base_url = (LLM_BASE_URL if base_url is None else base_url).rstrip("/")
-        self._timeout_s = LLM_TIMEOUT_S if timeout_s is None else timeout_s
+        self._timeout_s = min(30, max(0.1, LLM_TIMEOUT_S if timeout_s is None else timeout_s))
         self._available_endpoints = (
             list(LLM_KNOWN_ENDPOINTS) if available_endpoints is None else list(available_endpoints)
         )
+        self._baseline_duration_limit_s = baseline_duration_limit_s
         # Injected in tests via httpx.Client(transport=httpx.MockTransport(...))
         # for fully offline, deterministic testing of the REAL parsing/
         # validation code path -- not a custom test-only abstraction.
@@ -185,8 +185,22 @@ class LLMIntentInterpreter:
                 status=InterpretationStatus.INTERPRETATION_FAILURE,
                 reason="LLM_API_KEY is not configured; live interpretation is unavailable.",
             )
+        if not self._model.strip() or not is_provider_endpoint(self._base_url):
+            return InterpretationResult(
+                status=InterpretationStatus.INTERPRETATION_FAILURE,
+                reason="Configure an HTTPS LLM_BASE_URL without credentials and a nonempty LLM_MODEL.",
+            )
         try:
             raw_content = self._call_provider(user_input)
+        except httpx.HTTPStatusError as exc:
+            status = exc.response.status_code
+            if status in (401, 403):
+                reason = "LLM provider rejected authentication or permission."
+            elif status == 429:
+                reason = "LLM provider rate limit reached."
+            else:
+                reason = "LLM provider is unavailable or rejected the request."
+            return InterpretationResult(status=InterpretationStatus.INTERPRETATION_FAILURE, reason=reason)
         except Exception as exc:  # provider/network/auth/timeout failure -- never a user-intent classification
             return InterpretationResult(
                 status=InterpretationStatus.INTERPRETATION_FAILURE,
@@ -196,6 +210,8 @@ class LLMIntentInterpreter:
 
         try:
             parsed = json.loads(_strip_code_fence(raw_content))
+            if self._api_key in json.dumps(parsed, ensure_ascii=False):
+                raise ValueError("Invalid provider message")
         except (ValueError, RecursionError):
             return InterpretationResult(
                 status=InterpretationStatus.INTERPRETATION_FAILURE,
@@ -210,7 +226,7 @@ class LLMIntentInterpreter:
         return self._to_interpretation_result(parsed)
 
     def _call_provider(self, user_input: str) -> str:
-        client = self._http_client or httpx.Client(timeout=self._timeout_s)
+        client = self._http_client or httpx.Client(timeout=self._timeout_s, trust_env=False)
         owns_client = self._http_client is None
         deadline = monotonic() + self._timeout_s
         try:
@@ -220,9 +236,12 @@ class LLMIntentInterpreter:
                 json={
                     "model": self._model,
                     "temperature": 0,
+                    "max_tokens": 4096,
                     "response_format": {"type": "json_object"},
                     "messages": [
-                        {"role": "system", "content": _build_system_prompt(self._available_endpoints)},
+                        {"role": "system", "content": _build_system_prompt(
+                            self._available_endpoints, self._baseline_duration_limit_s
+                        )},
                         {"role": "user", "content": user_input},
                     ],
                 },

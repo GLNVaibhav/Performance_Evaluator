@@ -542,6 +542,13 @@ class AIAnalysis(BaseModel):
     limitations: List[str] = Field(default_factory=list)
 
 
+class GatewayMeasurements(BaseModel):
+    policy: str
+    pacing_p95_ms: Optional[float] = Field(default=None, ge=0, allow_inf_nan=False)
+    connect_tls_p95_ms: Optional[float] = Field(default=None, ge=0, allow_inf_nan=False)
+    upstream_response_p95_ms: Optional[float] = Field(default=None, ge=0, allow_inf_nan=False)
+
+
 class TestResult(BaseModel):
     run_id: str
     metrics: MetricsSummary
@@ -555,6 +562,7 @@ class TestResult(BaseModel):
     plan: Optional[TestPlan] = None
     threshold_violations: List[ThresholdViolation] = Field(default_factory=list)
     artifacts: Optional[ArtifactRefs] = None
+    gateway_measurements: Optional[GatewayMeasurements] = None
     # Additive (Session 5): assembled by routes_runs.py via
     # build_statistics(result.metrics) -- see that function's docstring.
     # Never persisted separately from `metrics`.

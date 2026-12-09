@@ -26,6 +26,7 @@ from app.storage.models import RunApprovalRecord, TestRunRecord
 from sqlalchemy import select, update
 from app.services.run_approval import plan_binding
 from app.services.target_enrollment import validate_enrolled_target
+from app.services.external_execution import ExternalExecution, active_external, approve_external
 
 logger = logging.getLogger("run_service")
 
@@ -52,7 +53,7 @@ def resolve_plan(request: RunCreateRequest) -> TestPlan:
 
 
 def create_run(db: Session, request: RunCreateRequest, *, commit: bool = True,
-               approved_plan: TestPlan | None = None) -> TestRunRecord:
+               approved_plan: TestPlan | None = None, external: ExternalExecution | None = None) -> TestRunRecord:
     """Validates the plan (via Pydantic parsing, already done by this point
     for inline plans; explicit lookup+parse for plan_id), persists it, and
     creates a QUEUED TestRun. Does not execute anything."""
@@ -65,26 +66,20 @@ def create_run(db: Session, request: RunCreateRequest, *, commit: bool = True,
     # below.
     validate_workload_limits(plan)
 
-    # SSRF gate (app/services/target_url_safety.py): rejects a target whose
-    # resolved address is on the fixed blocklist (cloud metadata always;
-    # private/loopback only under TARGET_SSRF_POLICY=block_private).
-    # Local/synchronous DNS lookup, no HTTP request -- cheaper than the
-    # target-compatibility gate below, so it runs first.
-    validate_target_url_safety(request.target.base_url)
-    if request.target.openapi_url:
-        validate_target_url_safety(request.target.openapi_url)
+    # The existing local/stub path retains its DNS and compatibility checks.
+    # For external runs, the approval gate already checked the enrolled paths
+    # and the gateway owns all network access to the pinned peer.
+    if external is None:
+        validate_target_url_safety(request.target.base_url)
+        if request.target.openapi_url:
+            validate_target_url_safety(request.target.openapi_url)
 
-    # Target-compatibility gate (see app/services/target_validation.py for
-    # the full rationale): only rejects when the target was reachable and
-    # demonstrably lacks a selected endpoint. An unreachable target is not
-    # rejected here -- deferred to execute_run, unchanged from before this
-    # gate existed.
-    if approved_plan is not None:
-        validate_target_compatibility(plan, request.target, enrolled=True)
-    elif commit:
-        validate_target_compatibility(plan, request.target)
-    else:
-        validate_target_compatibility(plan, request.target, campaign=True)
+        if approved_plan is not None:
+            validate_target_compatibility(plan, request.target, enrolled=True)
+        elif commit:
+            validate_target_compatibility(plan, request.target)
+        else:
+            validate_target_compatibility(plan, request.target, campaign=True)
 
     plan_record = repository.save_plan(db, plan, commit=False)
     artifact_dir = ARTIFACTS_DIR / "pending"  # replaced below once run id exists
@@ -170,18 +165,32 @@ def _execute_run(run_id: str, engine: PerformanceEngine) -> None:
             return
 
         try:
-            if approval is not None or execution_admission.probe_bounds.get() is not None:
+            external = None
+            bounds = execution_admission.probe_bounds.get()
+            if approval is not None or bounds is not None:
                 artifact_storage.require_capacity()
+            if bounds is not None and bounds.external is not None:
+                external = approve_external(db, plan, target, campaign=True)
+                if external != bounds.external:
+                    repository.mark_run_execution_error(db, run_id, "Approved campaign gateway policy changed")
+                    return
             if approval is not None:
-                validate_enrolled_target(target)
+                if target.base_url.startswith("https://"):
+                    external = approve_external(db, plan, target)
+                else:
+                    validate_enrolled_target(target)
                 validate_workload_limits(plan)
-                if context is None or approval.binding != plan_binding(plan, target):
+                if context is None or approval.binding != plan_binding(
+                    plan, target, external_binding=external.binding if external else None,
+                ):
                     repository.mark_run_execution_error(db, run_id, "Approved workload binding is no longer valid")
                     return
             token = execution_admission.enrolled_run.set(approval is not None)
+            external_token = active_external.set(external)
             try:
                 outcome = engine.execute(plan, target, artifact_directory)
             finally:
+                active_external.reset(external_token)
                 execution_admission.enrolled_run.reset(token)
         except artifact_storage.ArtifactStorageError as exc:
             repository.mark_run_execution_error(db, run_id, str(exc))

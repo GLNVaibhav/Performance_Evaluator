@@ -8,7 +8,7 @@ import os
 from app.schemas.test_plan import TargetConfig, TestPlan
 
 
-def plan_binding(plan: TestPlan, target: TargetConfig) -> str:
+def plan_binding(plan: TestPlan, target: TargetConfig, *, external_binding: str | None = None) -> str:
     # Hash with a server-held key so low-entropy target credentials cannot
     # be tested offline using an exported approval record alone.
     payload = {
@@ -17,6 +17,8 @@ def plan_binding(plan: TestPlan, target: TargetConfig) -> str:
         "target": target.model_dump(mode="json"),
         "auth_fingerprint": credential_digest(target),
     }
+    if external_binding is not None:
+        payload["external_policy"] = external_binding
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
     return hmac.new(_binding_key(), encoded, hashlib.sha256).hexdigest()
 

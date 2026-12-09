@@ -17,6 +17,8 @@ from app.services import artifact_storage
 from app.services import execution_admission as admission, run_service, target_context_store
 from app.services.campaign_policy import decide
 from app.services.engine_provider import get_performance_engine
+from app.services.external_egress import ISOLATED_POLICY
+from app.services.external_execution import approve_external
 from app.services.k6_engine.comparison_evidence import MANIFEST, digest
 from app.services.regression import UNITS, measurement
 from app.services.workload_limits import parse_duration_seconds
@@ -33,9 +35,11 @@ def methods(config):
     return {path: "GET" for path in config.plan.selected_endpoints}
 
 
-def binding(config):
+def binding(config, authority=None):
     frozen = {"config": config.model_dump(mode="json"), "methods": methods(config), "policy": POLICY,
               "follow_redirects": False, "request_auth": "none"}
+    if authority is not None:
+        frozen["external_authority"] = authority
     return hashlib.sha256(json.dumps(frozen, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
@@ -46,10 +50,38 @@ def validate_environment(config):
         raise ValueError("Global k6 execution timeout cannot accommodate the probe")
 
 
-def approved_config(record):
-    config = CampaignConfig.model_validate_json(record.config_json)
+def stored_config(record):
+    raw = json.loads(record.config_json)
+    if "external_authority" in raw:
+        return CampaignConfig.model_validate(raw["config"]), raw["external_authority"]
+    return CampaignConfig.model_validate(raw), None
+
+
+def external_authority(config, db):
+    if not config.target.startswith("https://"):
+        return None, None
+    target = TargetConfig(base_url=config.target)
+    external = approve_external(db, config.plan.model_copy(update={"target_vus": config.max_vus}),
+                                target, campaign=True)
+    duration = int(parse_duration_seconds(config.plan.duration))
+    per_probe = duration * external.policy.starts_per_second
+    return {
+        "target_id": external.target_id, "revision": external.revision, "origin": config.target,
+        "pin": external.pin.identifier, "paths": sorted(config.plan.selected_endpoints),
+        "policy": ISOLATED_POLICY, "target_binding": external.binding,
+        "max_in_flight": config.max_vus, "starts_per_second": external.policy.starts_per_second,
+        "probe_duration_s": duration, "per_probe_requests": per_probe,
+        "aggregate_requests": per_probe * config.max_experiments,
+        "max_experiments": config.max_experiments, "time_budget_s": config.time_budget_s,
+        "thresholds": config.plan.thresholds.model_dump(mode="json"),
+    }, external
+
+
+def approved_config(record, db):
+    config, frozen = stored_config(record)
     validate_environment(config)
-    if binding(config) != record.digest or record.approved_digest != record.digest:
+    authority, _ = external_authority(config, db)
+    if authority != frozen or binding(config, frozen) != record.digest or record.approved_digest != record.digest:
         raise ValueError("Frozen configuration approval mismatch")
     return config
 
@@ -69,6 +101,10 @@ def finish(db, campaign_id, owner, state, reason):
 def evidence(db, row):
     run = repository.get_run(db, row.run_id)
     if run is None or run.state != "COMPLETED":
+        if run is not None and run.error_message == "Isolated gateway policy limited the workload":
+            return None, "GATEWAY_LIMITED"
+        if run is not None and run.error_message == "Incomplete isolated gateway measurements":
+            return None, "INSUFFICIENT_EVIDENCE"
         return None, "RUN_NOT_COMPLETED"
     record = repository.get_result(db, row.run_id)
     if record is None or record.threshold_status not in {"PASS", "FAIL"}:
@@ -77,6 +113,8 @@ def evidence(db, row):
         return None, "MEASUREMENTS_INVALID"
     if record.total_requests <= 0 or record.failed_requests > record.total_requests:
         return None, "MEASUREMENTS_INVALID"
+    if run.target_base_url.startswith("https://") and record.total_requests < 4:
+        return None, "INSUFFICIENT_EVIDENCE"
     directory = Path(run.artifact_dir)
     try:
         proof = json.loads((directory / MANIFEST).read_text(encoding="utf-8"))
@@ -126,8 +164,12 @@ def _run_campaign(campaign_id, owner, deadline):
             if row.cancel_requested:
                 finish(db, campaign_id, owner, "CANCELLED", "USER_CANCELLED")
                 return
-            config = approved_config(row)
+            config = approved_config(row, db)
+            _, external = external_authority(config, db)
             attempts = candidates(db, campaign_id)
+            if attempts and attempts[-1].evidence_error in {"GATEWAY_LIMITED", "INSUFFICIENT_EVIDENCE"}:
+                finish(db, campaign_id, owner, "INCONCLUSIVE", attempts[-1].evidence_error)
+                return
             choice = decide(config, [(a.vus, a.verdict) for a in attempts])
             if choice.reason:
                 state = {"INCONSISTENT_EVIDENCE": "INCONCLUSIVE",
@@ -145,7 +187,7 @@ def _run_campaign(campaign_id, owner, deadline):
                 return
             plan = config.plan.model_copy(update={"target_vus": choice.next_vus})
             run = run_service.create_run(db, RunCreateRequest(
-                plan=plan, target=TargetConfig(base_url=config.target)), commit=False)
+                plan=plan, target=TargetConfig(base_url=config.target)), commit=False, external=external)
             run_id = run.id
             db.add(CandidateRecord(run_id=run_id, campaign_id=campaign_id,
                                    vus=choice.next_vus, sequence=len(attempts) + 1))
@@ -156,7 +198,7 @@ def _run_campaign(campaign_id, owner, deadline):
                 raise
 
         token = admission.probe_bounds.set(admission.ProbeBounds(
-            deadline, duration, methods(config), lambda: cancelled(campaign_id, owner)))
+            deadline, duration, methods(config), lambda: cancelled(campaign_id, owner), external))
         try:
             run_service.execute_run(run_id, get_performance_engine())
         finally:

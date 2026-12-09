@@ -17,7 +17,9 @@ type Campaign = {
   cancel_requested: boolean; candidates: Probe[]; remaining_experiments: number;
   remaining_time_s: number; highest_pass: number | null; lowest_fail: number | null;
   bracket: [number, number] | null; inconsistent: boolean; limitation: string;
+  external_authority?: Record<string, unknown> | null;
 };
+type ExternalChoice = {id: string; origin: string; name: string; executable_paths: string[]; max_baseline_vus: number; execution_enabled: boolean};
 type History = Pick<Campaign, "id" | "state" | "reason">;
 const format = (value: number | null) => value === null ? "Unavailable" :
   new Intl.NumberFormat(undefined, {maximumFractionDigits: 2}).format(value);
@@ -63,6 +65,17 @@ export function CampaignPage() {
   const [history, setHistory] = useState<History[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [target, setTarget] = useState("http://127.0.0.1:8080");
+  const [external, setExternal] = useState<ExternalChoice[]>([]);
+  const fixture = external.find(item => item.origin === target);
+  const paths = fixture?.executable_paths ?? ["/products", "/categories"];
+  useEffect(() => {
+    let active = true;
+    void api.get<{targets: ExternalChoice[]}>("/targets/external").then(result => {
+      if (active) setExternal(result.targets.filter(item => item.execution_enabled && item.max_baseline_vus === 2));
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
   useEffect(() => {
     let active = true;
     void api.get<{campaigns: History[]}>("/campaigns").then(result => { if (active) setHistory(result.campaigns); })
@@ -137,20 +150,23 @@ export function CampaignPage() {
     {error && <p role="alert" className="break-all">{error}</p>}
     {!id && <form onSubmit={create} className="space-y-4">
       <label className="block">Controlled target
-        <select className={fieldClass} name="target">
+        <select className={fieldClass} name="target" value={target} onChange={event => setTarget(event.target.value)}>
           <option value="http://127.0.0.1:8080">Canonical local demo (8080)</option>
           <option value="http://127.0.0.1:8082">Optional local contention fixture (8082)</option>
+          {external.map(item => <option key={item.id} value={item.origin}>{item.name} · Isolated HTTPS</option>)}
         </select>
       </label>
-      <fieldset className="space-y-2"><legend>Read-only endpoints and traffic weights</legend>
-        {["/products", "/categories"].map(endpoint => <div key={endpoint} className="flex items-center gap-4">
-          <label><input type="checkbox" name="endpoints" value={endpoint} defaultChecked={endpoint === "/products"} /> GET {endpoint}</label>
+      {fixture && <p>Isolated HTTPS only. At most two VUs, two experiments, and five seconds per probe.</p>}
+      <fieldset key={target} className="space-y-2"><legend>Read-only endpoints and traffic weights</legend>
+        {paths.map((endpoint, index) => <div key={endpoint} className="flex items-center gap-4">
+          <label><input type="checkbox" name="endpoints" value={endpoint} defaultChecked={index === 0} /> GET {endpoint}</label>
           <label>Traffic weight <input className={fieldClass} aria-label={`Weight for ${endpoint}`} type="number" min="0.001" step="any" name={endpoint} defaultValue={1} required /></label>
         </div>)}
       </fieldset>
       <div className="grid gap-3 sm:grid-cols-3">{fields.map(([label, name, initial]) =>
-        <label key={name}>{label}<input className={fieldClass} type="number" step={name === "error" ? "any" : 1} min={name === "error" ? 0 : 1}
-          name={name} defaultValue={initial} required /></label>)}</div>
+        <label key={`${target}-${name}`}>{label}<input className={fieldClass} type="number" step={name === "error" ? "any" : 1} min={name === "error" ? 0 : 1}
+          max={fixture && ["initial","minimum","maximum","experiments"].includes(name) ? 2 : undefined}
+          name={name} defaultValue={fixture && (name === "maximum" || name === "experiments") ? 2 : initial} required /></label>)}</div>
       <button disabled={busy} className={fieldClass}>Validate campaign</button>
     </form>}
     {id && !selected && !error && <p role="status">Loading campaign…</p>}
@@ -159,7 +175,7 @@ export function CampaignPage() {
       <p>Campaign <code>{selected.id}</code> · Policy {selected.policy}</p>
       <p>{selected.limitation}</p>
       <details open={selected.state === "AWAITING_APPROVAL"}><summary>Frozen campaign configuration</summary>
-        <pre className="overflow-auto text-sm">{JSON.stringify({configuration:selected.config, HTTP_methods:selected.methods, digest:selected.digest}, null, 2)}</pre>
+        <pre className="overflow-auto text-sm">{JSON.stringify({configuration:selected.config, HTTP_methods:selected.methods, external_authority:selected.external_authority, digest:selected.digest}, null, 2)}</pre>
       </details>
       {selected.state === "AWAITING_APPROVAL" && <p>Approval authorizes up to {selected.config.max_experiments} bounded experiments against the frozen target.</p>}
       <div className="flex gap-3">

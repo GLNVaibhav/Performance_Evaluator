@@ -12,7 +12,7 @@ from pydantic import ValidationError
 from app.schemas.comparison import Comparison
 from app.schemas.intelligence import AnalysisSnapshot, Evidence, Insight, Proposal, Registry
 from app.schemas.test_result import TestResult
-from app.services.ai_analyzer import ProviderFailure
+from app.services.ai_analyzer import AnalysisFailureCode, ProviderFailure, REJECTED_RESPONSES
 from app.services.k6_engine.comparison_evidence import MANIFEST
 from app.services.regression import FAMILIES, PLAN_FIELDS, PROOF_FIELDS, UNITS, measurement
 
@@ -210,13 +210,12 @@ def snapshot(registry: Registry, mode: str, analyzer) -> AnalysisSnapshot:
             selected = validate_claims(analyzer.analyze(opaque_entries(registry)), registry)
             validation, source = "accepted", "validated_provider"
         except ProviderFailure as exc:
-            reason = str(exc)
-            if reason not in {"missing_configuration", "provider_timeout", "malformed_response",
-                              "oversized_response", "provider_unavailable"}:
-                reason = "provider_unavailable"
-            validation = "rejected" if reason in {"malformed_response", "oversized_response"} else "unavailable"
-        except (ValidationError, ValueError, TypeError):
-            reason, validation = "claims_rejected", "rejected"
+            reason = exc.code.value
+            validation = "rejected" if exc.code in REJECTED_RESPONSES else "unavailable"
+        except ValidationError:
+            reason, validation = AnalysisFailureCode.SCHEMA.value, "rejected"
+        except (ValueError, TypeError):
+            reason, validation = AnalysisFailureCode.EVIDENCE.value, "rejected"
         except Exception:
             reason, validation = "provider_unavailable", "unavailable"
     elif mode == "provider":
@@ -257,5 +256,6 @@ def snapshot(registry: Registry, mode: str, analyzer) -> AnalysisSnapshot:
         validation_status=validation, fallback_reason=reason,
         provider="openai-compatible" if mode == "provider" else None,
         validation_findings=[reason] if reason else [],
+        provider_evidence_ids=selected,
         summary=f"{summary}: {verdict.value}.", findings=findings,
     )

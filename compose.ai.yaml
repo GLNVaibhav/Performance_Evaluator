@@ -1,0 +1,39 @@
+# Opt-in with compose.yaml. Use a new free subnet if Docker's pools are exhausted.
+services:
+  backend:
+    environment:
+      LLM_BASE_URL: http://ai-egress:8091/v1
+      LLM_RELAY_ENABLED: "1"
+      LLM_API_KEY: ${LLM_RELAY_TOKEN:?Required internal relay token}
+      LLM_MODEL: ${LLM_MODEL:-nvidia/nemotron-3-ultra-550b-a55b:free}
+      LLM_TIMEOUT_S: "65"
+      LLM_ANALYSIS_TIMEOUT_S: "95"
+  ai-egress:
+    image: ${AI_RELAY_IMAGE:-performance-evaluator-backend:local}
+    pull_policy: never
+    command: [uvicorn, app.ai_egress:configured_app, --factory, --host, 0.0.0.0, --port, "8091", --workers, "1", --limit-concurrency, "8", --no-access-log, --no-proxy-headers]
+    environment:
+      LLM_RELAY_TOKEN: ${LLM_RELAY_TOKEN:?Required internal relay token}
+      LLM_MODEL: ${LLM_MODEL:-nvidia/nemotron-3-ultra-550b-a55b:free}
+      OPENROUTER_KEY_FILE: /run/ai-secrets/openrouter_key
+    networks: [isolated, ai_internet]
+    init: true
+    read_only: true
+    tmpfs:
+      - /run/ai-secrets:rw,noexec,nosuid,nodev,size=1m,uid=10001,gid=10001,mode=0700
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 128m
+    cpus: 0.25
+    pids_limit: 24
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8091/health', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 8
+
+networks:
+  ai_internet:
+    ipam:
+      config:
+        - subnet: ${AI_EGRESS_SUBNET:-10.251.227.0/28}

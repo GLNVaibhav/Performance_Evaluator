@@ -8,6 +8,9 @@ import type {
 } from "./types";
 
 export const intentsApi = {
+  providerConfiguration: () =>
+    api.get<{ configuration: "missing" | "invalid" | "configured" }>("/intents/provider-configuration"),
+
   interpret: (user_input: string) =>
     api.post<InterpretationResult>("/intents/interpret", { user_input }),
 

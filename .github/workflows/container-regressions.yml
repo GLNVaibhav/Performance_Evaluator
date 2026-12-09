@@ -2,7 +2,7 @@ name: Container deployment gate
 
 on:
   push:
-    branches: [rebuild/codex-native, feature/native-platform-integration, dev]
+    branches: [rebuild/codex-native, feature/native-platform-integration, feature/external-target-live-ai, dev]
   workflow_dispatch:
 
 permissions:

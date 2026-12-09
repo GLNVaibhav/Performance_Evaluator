@@ -11,15 +11,28 @@ import { ResultsPanel } from "../components/results/ResultsPanel";
 import { StructuredIntent } from "../components/mission/StructuredIntent";
 import { RotateCcw } from "lucide-react";
 
+const providerMessages = {
+  missing: "Live AI is unconfigured. Use manual structured intent below.",
+  invalid: "Check the backend’s HTTPS provider URL and model, or use manual structured intent.",
+  configured: "Live AI settings are present. Submit a mission to check provider access.",
+  unknown: "Live AI configuration status is unavailable.",
+};
+
 export function MissionControlPage() {
   const { state, reset, submitMission, approveAndExecute, compileStructured } = useMission();
   const [knownEndpoints, setKnownEndpoints] = useState<string[]>([]);
+  const [providerConfiguration, setProviderConfiguration] =
+    useState<keyof typeof providerMessages | null>(null);
 
   useEffect(() => {
     intentsApi
       .knownEndpoints()
       .then((r) => setKnownEndpoints(r.endpoints))
       .catch(() => {});
+    intentsApi
+      .providerConfiguration()
+      .then(({ configuration }) => setProviderConfiguration(configuration))
+      .catch(() => setProviderConfiguration("unknown"));
   }, []);
 
   const isIdle = state.stage === "idle";
@@ -46,7 +59,15 @@ export function MissionControlPage() {
       </header>
 
       {isIdle && (
-        <><MissionComposer disabled={false} onSubmit={submitMission} knownEndpoints={knownEndpoints} /><StructuredIntent onCompile={compileStructured} /></>
+        <>
+          {providerConfiguration && (
+            <p role="status" className="mb-3 text-sm text-[var(--color-ink-dim)]">
+              {providerMessages[providerConfiguration]}
+            </p>
+          )}
+          <MissionComposer disabled={false} onSubmit={submitMission} knownEndpoints={knownEndpoints} />
+          <StructuredIntent onCompile={compileStructured} />
+        </>
       )}
 
       {!isIdle && (

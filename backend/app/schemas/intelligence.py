@@ -67,5 +67,6 @@ class AnalysisSnapshot(BaseModel):
     provider: str | None = None
     fallback_reason: str | None = None
     validation_findings: list[str]
+    provider_evidence_ids: list[str] = Field(default_factory=list)
     summary: str
     findings: list[Insight]

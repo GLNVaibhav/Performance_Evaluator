@@ -1,3 +1,6 @@
+import hashlib
+import json
+import re
 from pathlib import Path
 from time import time
 
@@ -24,6 +27,7 @@ from app.schemas.run import (
 from app.schemas.test_result import (
     AIAnalysis,
     ArtifactRefs,
+    GatewayMeasurements,
     TestResult,
     build_failure_localization,
     build_statistics,
@@ -34,6 +38,7 @@ from app.schemas.intelligence import AnalysisRequest, AnalysisSnapshot
 from app.services.intelligence import run_registry, snapshot
 from app.services.ai_analyzer_provider import get_ai_analyzer
 from app.services.engine_provider import get_performance_engine
+from app.services.external_execution import approve_external
 from app.services.target_url_safety import TargetURLSafetyError
 from app.services.target_validation import TargetValidationError
 from app.services.workload_limits import WorkloadLimitExceededError
@@ -56,12 +61,16 @@ class AIAnalysisResponse(BaseModel):
     intelligence: AnalysisSnapshot | None = None
 
 
-def _authorized_plan(request: RunCreateRequest):
+def _authorized_plan(request: RunCreateRequest, db: Session):
     try:
         plan = run_service.resolve_plan(request)
-        validate_enrolled_target(request.target)
-        binding = plan_binding(plan, request.target)
-        return plan, binding
+        external = None
+        if request.target.base_url.startswith("https://"):
+            external = approve_external(db, plan, request.target)
+        else:
+            validate_enrolled_target(request.target)
+        binding = plan_binding(plan, request.target, external_binding=external.binding if external else None)
+        return plan, binding, external
     except run_service.PlanNotFoundError:
         raise HTTPException(404, "Named plan not found") from None
     except (TargetURLSafetyError, WorkloadLimitExceededError) as exc:
@@ -72,9 +81,9 @@ def _authorized_plan(request: RunCreateRequest):
 
 @router.post("/approvals", response_model=RunApprovalResponse, status_code=201)
 def approve_run(request: RunCreateRequest, db: Session = Depends(get_db)):
-    _, binding = _authorized_plan(request)
     now = int(time())
     db.execute(text("BEGIN IMMEDIATE"))
+    _, binding, _ = _authorized_plan(request, db)
     db.execute(delete(RunApprovalRecord).where(
         RunApprovalRecord.expires_at <= now, RunApprovalRecord.run_id.is_(None),
     ))
@@ -103,8 +112,8 @@ def create_run(
 ) -> RunCreateResponse:
     if request.approval_id is None:
         raise HTTPException(409, "Server-side run approval is required")
-    plan, binding = _authorized_plan(request)
     db.execute(text("BEGIN IMMEDIATE"))
+    plan, binding, external = _authorized_plan(request, db)
     approval = db.get(RunApprovalRecord, request.approval_id)
     if approval is None:
         raise HTTPException(404, "Run approval not found")
@@ -123,7 +132,8 @@ def create_run(
         raise HTTPException(429, "Execution queue is full")
     try:
         artifact_storage.require_capacity(pending_runs=pending)
-        run_record = run_service.create_run(db, request, commit=False, approved_plan=plan)
+        run_record = run_service.create_run(db, request, commit=False, approved_plan=plan,
+                                           **({"external": external} if external else {}))
     except artifact_storage.ArtifactStorageError as exc:
         raise HTTPException(507, detail={"code": "ARTIFACT_STORAGE_UNAVAILABLE", "message": str(exc)}) from None
     except run_service.PlanNotFoundError as exc:
@@ -252,6 +262,7 @@ def get_run_result(run_id: str, db: Session = Depends(get_db)) -> TestResult:
             "target_base_url": run_record.target_base_url,
             "plan": plan,
             "artifacts": artifacts,
+            "gateway_measurements": _gateway_measurements(run_record.id),
             # Additive (Session 5): assembled fresh from the same
             # already-persisted result.metrics -- see
             # app/schemas/test_result.py::build_statistics()'s docstring
@@ -266,24 +277,57 @@ def get_run_result(run_id: str, db: Session = Depends(get_db)) -> TestResult:
     )
 
 
-@router.get("/{run_id}/artifacts/{filename}")
-def read_artifact(run_id: RunId, filename: str, db: Session = Depends(get_db)):
-    media_types = {"results.json": "application/json", "script.js": "text/plain",
-                   "comparison-evidence.json": "application/json"}
-    run = repository.get_run(db, run_id)
-    if run is None or filename not in media_types:
-        raise HTTPException(404, "Artifact not found")
+def _read_run_artifact(run_id: str, filename: str, *, limit: int = 8 * 1024 * 1024) -> bytes:
     directory = ARTIFACTS_DIR / run_id
     path = directory / filename
     try:
         if directory.resolve(strict=True) != directory or path.resolve(strict=True) != path or not path.is_file():
             raise HTTPException(404, "Artifact not found")
         with path.open("rb") as stream:
-            body = stream.read(8 * 1024 * 1024 + 1)
+            body = stream.read(limit + 1)
     except (OSError, RuntimeError):
         raise HTTPException(404, "Artifact not found") from None
-    if len(body) > 8 * 1024 * 1024:
+    if len(body) > limit:
         raise HTTPException(413, "Artifact exceeds download size limit")
+    return body
+
+
+def _gateway_measurements(run_id: str) -> GatewayMeasurements | None:
+    try:
+        manifest = json.loads(_read_run_artifact(run_id, "comparison-evidence.json", limit=16 * 1024))
+        if manifest.get("version") != 1 or manifest.get("engine") != "real-k6":
+            return None
+        match = re.fullmatch(r"(external-pinned-https-paced-v[34]|external-isolated-https-v[12]):[0-9a-f]{64}",
+                             manifest.get("request_policy", ""))
+        if match is None:
+            return None
+        raw = _read_run_artifact(run_id, "results.json")
+        if hashlib.sha256(raw).hexdigest() != manifest.get("summary_sha256"):
+            return None
+        metrics = json.loads(raw)["metrics"]
+
+        def p95(metric: str) -> float | None:
+            record = metrics.get(metric, {})
+            value = record.get("p(95)") if isinstance(record, dict) else None
+            return value if type(value) in (int, float) else None
+
+        return GatewayMeasurements(
+            policy=match[1], pacing_p95_ms=p95("gateway_pacing_ms"),
+            connect_tls_p95_ms=p95("upstream_connect_tls_ms"),
+            upstream_response_p95_ms=p95("upstream_response_ms"),
+        )
+    except (HTTPException, ValueError, TypeError, AttributeError, KeyError, RecursionError):
+        return None
+
+
+@router.get("/{run_id}/artifacts/{filename}")
+def read_artifact(run_id: RunId, filename: str, db: Session = Depends(get_db)):
+    media_types = {"results.json": "application/json", "script.js": "text/plain",
+                   "comparison-evidence.json": "application/json", "gateway-accounting.json": "application/json"}
+    run = repository.get_run(db, run_id)
+    if run is None or filename not in media_types:
+        raise HTTPException(404, "Artifact not found")
+    body = _read_run_artifact(run_id, filename)
     return Response(body, media_type=media_types[filename], headers={
         "Content-Disposition": f'attachment; filename="{filename}"',
         "Cache-Control": "no-store",

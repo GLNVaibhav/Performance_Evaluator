@@ -62,6 +62,7 @@ def test_classifications(change, expected):
     ("plan", "thresholds", {"error_rate": 0.02}),
     ("proof", "binary_sha256", "another-binary"),
     ("proof", "measurement_policy", "microseconds"),
+    ("proof", "request_policy", "external-pinned-https-paced-v2:changed-binding"),
     ("proof", "script_sha256", "different-request-body"),
 ])
 def test_incompatible_workload(bucket, field, value):

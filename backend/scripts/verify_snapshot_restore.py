@@ -32,6 +32,10 @@ def main(snapshot: Path) -> int:
                 raise RuntimeError(f"run {run_id} raw k6 summary hash changed during restore")
             if hashlib.sha256(script.read_bytes()).hexdigest() != manifest["script_sha256"]:
                 raise RuntimeError(f"run {run_id} k6 script hash changed during restore")
+            if "gateway_accounting_sha256" in manifest:
+                ledger = directory / "gateway-accounting.json"
+                if hashlib.sha256(ledger.read_bytes()).hexdigest() != manifest["gateway_accounting_sha256"]:
+                    raise RuntimeError(f"run {run_id} gateway accounting hash changed during restore")
             artifacts += 1
         if not rows or not artifacts:
             raise RuntimeError("restored snapshot has no run records with verified real-k6 artifacts")

@@ -3,7 +3,10 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 from threading import RLock
 from time import monotonic
-from typing import Callable
+from typing import TYPE_CHECKING, Callable
+
+if TYPE_CHECKING:
+    from app.services.external_execution import ExternalExecution
 
 gate = RLock()
 fenced_until = 0.0
@@ -15,6 +18,7 @@ class ProbeBounds:
     duration: float
     methods: dict[str, str]
     cancelled: Callable[[], bool]
+    external: "ExternalExecution | None" = None
 
 
 probe_bounds: ContextVar[ProbeBounds | None] = ContextVar("probe_bounds", default=None)
