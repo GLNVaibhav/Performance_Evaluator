@@ -77,9 +77,21 @@ if ($confirmed.Web[$authority].Handlers['/'].Proxy -cne $upstream -or
     throw 'The expected private-only Serve route could not be verified.'
 }
 
-$landing = Invoke-WebRequest $privateUrl -TimeoutSec 15
-$anonymous = Invoke-WebRequest "$privateUrl/api/v1/targets/external" -TimeoutSec 15 -SkipHttpErrorCheck
-if ($landing.StatusCode -ne 200 -or $anonymous.StatusCode -ne 401) {
+# Verify TLS and the expected host even when the laptop opts out of tailnet DNS.
+$ipv4 = @($device.TailscaleIPs | Where-Object { $_ -match '^100\.\d{1,3}\.\d{1,3}\.\d{1,3}$' }) | Select-Object -First 1
+if (!$ipv4) { throw 'The device lacks an active tailnet IPv4 address.' }
+$curl = Join-Path $env:SystemRoot 'System32/curl.exe'
+function Get-PrivateStatus([string]$Path) {
+    $metadata = & $curl --noproxy '*' --resolve "${authority}:${ipv4}" --silent --show-error --max-time 15 --output NUL --write-out '%{http_code} %{ssl_verify_result}' "$privateUrl$Path"
+    if ($LASTEXITCODE -ne 0 -or $metadata -notmatch '^([0-9]{3}) 0$') {
+        throw 'The local private HTTPS certificate or route could not be verified.'
+    }
+    return [int]$Matches[1]
+}
+
+$landing = Get-PrivateStatus '/'
+$anonymous = Get-PrivateStatus '/api/v1/targets/external'
+if ($landing -ne 200 -or $anonymous -ne 401) {
     throw 'Private frontend and anonymous-rejection checks did not return 200 and 401.'
 }
-[pscustomobject]@{ Url = $privateUrl; Frontend = $landing.StatusCode; AnonymousApi = $anonymous.StatusCode }
+[pscustomobject]@{ Url = $privateUrl; Frontend = $landing; AnonymousApi = $anonymous }

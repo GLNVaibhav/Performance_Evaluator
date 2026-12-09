@@ -11,7 +11,7 @@ from app.core.config import (
     LLM_ANALYSIS_MAX_TOKENS, LLM_ANALYSIS_TIMEOUT_S, LLM_API_KEY, LLM_BASE_URL, LLM_MODEL,
 )
 from app.schemas.intelligence import Registry
-from app.services.provider_configuration import is_provider_endpoint
+from app.services.provider_configuration import is_openrouter_endpoint, is_provider_endpoint
 
 MAX_RESPONSE_BYTES = 64 * 1024
 SYSTEM_PROMPT = (
@@ -168,7 +168,7 @@ class AIResultAnalyzer:
                 {"role": "user", "content": json.dumps(rows, allow_nan=False, separators=(",", ":"))},
             ],
         }
-        if self._base_url == "https://openrouter.ai/api/v1":
+        if is_openrouter_endpoint(self._base_url):
             payload["reasoning"] = {"exclude": True}
 
         proposal = _parse_response(self._request(payload))
