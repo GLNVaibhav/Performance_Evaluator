@@ -13,6 +13,8 @@ claim, verified separately via the live demonstration in this task's
 report, not a deterministic unit test). Tests 7-8 prove architectural
 composition and isolation.
 """
+import json
+
 import httpx
 import pytest
 
@@ -41,6 +43,24 @@ def _raising_client(exc: Exception) -> httpx.Client:
 
 def _interpreter(content: str, **kwargs) -> LLMIntentInterpreter:
     return LLMIntentInterpreter(api_key="test-key", http_client=_mock_client(content), **kwargs)
+
+
+def test_external_provider_prompt_describes_only_enrolled_baseline_capability():
+    def provider(request):
+        prompt = json.loads(request.content)["messages"][0]["content"]
+        assert "only supported test_type values are: \"baseline\"" in prompt
+        assert "one concurrent user" in prompt
+        assert "at most 3 seconds" in prompt
+        assert "/score" in prompt and "/checkout" not in prompt
+        return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps({
+            "status": "INVALID", "intent": None, "reason": "Beyond the external baseline limit.",
+        })}}]})
+
+    with httpx.Client(transport=httpx.MockTransport(provider)) as client:
+        interpreter = LLMIntentInterpreter(api_key="test-key", base_url="https://provider.example/v1",
+                                         model="test-model", available_endpoints=["/score"],
+                                         baseline_duration_limit_s=3, http_client=client)
+        assert interpreter.interpret("Stress /score with ten users").status == InterpretationStatus.INVALID
 
 
 # --- Test 1: successful structured interpretation ---------------------------

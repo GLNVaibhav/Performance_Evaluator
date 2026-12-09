@@ -145,3 +145,12 @@ the measurement row and treats archived raw evidence as unavailable in place.
 The service does not automatically delete artifacts.
 
 [Resource benchmarks](RESOURCE_BENCHMARKS.md) and [container security audit](CONTAINER_SECURITY_AUDIT.md) describe measurement and scanning.
+
+## Native AI provider checks
+
+For a separately authorized provider check, use a dedicated native loopback
+backend session and the [live AI procedure](LIVE_AI_VERIFICATION_GUIDE.md).
+Keep provider values out of the frontend and out of the Compose deployment.
+Mission Control shows local provider configuration state. Live availability
+requires a successful interpretation request. The analyzer remains explicit
+about deterministic fallback.

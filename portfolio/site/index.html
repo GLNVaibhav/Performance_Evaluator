@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Performance Evaluator converts approved workloads into real k6 measurements, reproducible regressions, and evidence-backed analysis.">
+  <title>Performance Evaluator · Evidence from real load tests</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="bar">
+    <a class="brand" href="#main"><img src="/assets/favicon.svg" alt="" width="30" height="30">Performance Evaluator</a>
+    <nav aria-label="Site navigation"><a href="#evidence">Evidence</a><a href="#architecture">Architecture</a><a href="#boundary">Deployment</a></nav>
+    <a class="repo" href="https://github.com/GLNVaibhav/Performance_Evaluator">GitHub <span aria-hidden="true">↗</span></a>
+  </header>
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="intro">
+      <div class="hero-copy">
+        <p class="eyebrow"><i></i> Engineering case study</p>
+        <h1 id="intro">From test intent<br>to <em>measured results.</em></h1>
+        <p class="lede">Performance Evaluator turns an approved workload into a real k6 experiment. Every verdict links back to measurements from the run.</p>
+        <div class="links"><a class="button" href="#evidence">Explore verified runs ↓</a><a class="button muted" href="#architecture">See how it works</a></div>
+      </div>
+      <figure class="monitor">
+        <div class="monitor-bar"><span><i></i> RUN DETAILS</span><span>CONTROLLED DEMO</span></div>
+        <a href="/assets/run.png"><img src="/assets/run.png" width="1440" height="1000" alt="Actual Performance Evaluator run details showing a completed demo test with a PASS verdict and 125 requests."></a>
+        <figcaption>Application capture · Baseline against the controlled demo API.</figcaption>
+      </figure>
+    </section>
+    <section class="wrap evidence" id="evidence" aria-labelledby="evidence-title">
+      <div class="section-head"><div><p class="eyebrow">Verification</p><h2 id="evidence-title">What real k6 measured</h2></div><p>Recorded in an isolated HTTPS fixture. The verdict applies to the approved workload and thresholds.</p></div>
+      <div class="scroll"><table>
+        <caption class="sr-only">Measured requests, p95 latency, HTTP errors, and verdict by controlled workload</caption>
+        <thead><tr><th scope="col">Workload</th><th scope="col">Requests</th><th scope="col">p95 latency</th><th scope="col">Errors</th><th scope="col">Verdict</th></tr></thead>
+        <tbody>
+        <tr><th scope="row">Baseline</th><td>13</td><td>338.88 ms</td><td>0%</td><td><span class="pass">PASS</span></td></tr>
+        <tr><th scope="row">Stress</th><td>12</td><td>455.40 ms</td><td>0%</td><td><span class="pass">PASS</span></td></tr>
+        <tr><th scope="row">Short soak</th><td>48</td><td>381.57 ms</td><td>0%</td><td><span class="pass">PASS</span></td></tr>
+        <tr><th scope="row">Adaptive probe · 1 VU</th><td>7</td><td>366.77 ms</td><td>0%</td><td><span class="pass">PASS</span></td></tr>
+        <tr><th scope="row">Adaptive probe · 2 VUs</th><td>14</td><td>317.93 ms</td><td>50%</td><td><span class="fail">FAIL</span></td></tr>
+        </tbody>
+      </table></div>
+      <div class="gallery">
+        <figure><a href="/assets/campaign.png"><img src="/assets/campaign.png" width="1440" height="1000" loading="lazy" alt="The actual adaptive campaign interface with a plotted threshold and observed passing and failing probes."></a><figcaption><strong>Adaptive search.</strong> An earlier local fixture campaign showing a passing and failing bracket.</figcaption></figure>
+        <figure><a href="/assets/regression.png"><img src="/assets/regression.png" width="1088" height="1396" loading="lazy" alt="Actual regression report showing p95 rising from about 3.5 milliseconds to 164 milliseconds under injected database latency."></a><figcaption><strong>Regression comparison.</strong> Compatible runs under controlled database degradation.</figcaption></figure>
+      </div>
+    </section>
+    <section id="architecture" class="wrap architecture">
+      <div class="section-head"><div><p class="eyebrow">Architecture</p><h2>One accountable execution path</h2></div><p>Load scripts, dashboards, and analysis often become detached from the exact run. This system keeps the approved plan, observed result, and analysis in one record.</p></div>
+      <ol class="flow">
+        <li><h3>Interpret</h3><p>React accepts a manual plan or structured intent from an optional OpenRouter model.</p></li>
+        <li><h3>Compile and approve</h3><p>FastAPI compiles the plan deterministically. A human approves the exact target and workload.</p></li>
+        <li><h3>Execute</h3><p>The canonical k6 subprocess runs the plan. External requests use an approved path and a bounded gateway lease.</p></li>
+        <li><h3>Preserve evidence</h3><p>SQLite stores results and verdicts. Raw k6 artifacts preserve the measurement record.</p></li>
+      </ol>
+      <div class="detail">
+        <article><h3>Adaptive campaigns</h3><p>Deterministic probes stay within approved request, time, and experiment limits. Gateway saturation and execution errors do not move the target-performance bracket.</p></article>
+        <article><h3>Regression intelligence</h3><p>Compatible workloads with sufficient evidence are compared for latency, throughput, and error-rate changes under a versioned policy.</p></article>
+        <article><h3>Evidence-backed AI</h3><p>The backend checks provider-selected references and exact values against recorded measurements. Deterministic analysis remains available whenever the provider is unavailable.</p></article>
+        <article><h3>Authorization</h3><p>Operator authentication, one-time approval, destination pins, TLS peer checks, and request budgets protect the execution path. Credentials stay server-side.</p></article>
+      </div>
+      <p class="stack">React · TypeScript · FastAPI · k6 · SQLite · Docker Compose · Playwright · GitHub Actions</p>
+    </section>
+    <section id="boundary" class="wrap boundary">
+      <p class="eyebrow">Deployment boundary</p><h2>Browse the evidence. Run tests privately.</h2>
+      <p>This public showcase contains static project evidence. The operator console runs separately behind private access controls. A laptop-hosted instance depends on Windows, Docker Desktop, and the host connection being available.</p>
+      <p>Stress, short soak, and adaptive search were verified in isolated fixtures. Public HTTPS execution has a conservative baseline policy and still requires authorized real-world acceptance. The fixture bracket does not establish production capacity.</p>
+      <a href="https://github.com/GLNVaibhav/Performance_Evaluator">Read the source and engineering documentation ↗</a>
+    </section>
+  </main>
+  <footer class="wrap foot"><span>Performance Evaluator</span><a href="#main">Back to top ↑</a></footer>
+</body>
+</html>

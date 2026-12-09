@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from time import monotonic, sleep
-from typing import Dict, Optional
+from typing import Callable, Dict, Optional
 
 _LOG_LIMIT = 1024 * 1024
 _SUMMARY_LIMIT = 8 * 1024 * 1024
@@ -57,7 +57,7 @@ def _stop_process(process: subprocess.Popen) -> None:
     process.wait()
 
 
-def _run_isolated(cmd, directory, env, timeout, stdout_path, stderr_path, results_path):
+def _run_isolated(cmd, directory, env, timeout, stdout_path, stderr_path, results_path, cancelled=None):
     deadline = monotonic() + timeout
     error = None
     with stdout_path.open("wb") as out, stderr_path.open("wb") as err:
@@ -69,6 +69,9 @@ def _run_isolated(cmd, directory, env, timeout, stdout_path, stderr_path, result
         ) as process:
             try:
                 while process.poll() is None:
+                    if cancelled is not None and cancelled():
+                        error = "k6 execution cancelled"
+                        break
                     if monotonic() >= deadline:
                         error = f"k6 execution timed out after {timeout}s"
                         break
@@ -112,6 +115,7 @@ def run_k6(
     isolated_campaign: bool = False,
     campaign_deadline: float | None = None,
     minimum_remaining_s: float = 0,
+    cancelled: Callable[[], bool] | None = None,
 ) -> K6RunOutcome:
     """`env`, if given, is merged ON TOP OF the current process environment
     for the k6 subprocess only (never written to disk, never part of
@@ -119,10 +123,8 @@ def run_k6(
     either log file). Used by app/services/k6_engine/engine.py to pass
     app/services/auth_headers.py::build_auth_env()'s (name, value) pair --
     the k6 script (script_renderer.py) reads it back via k6's own __ENV
-    global at runtime. Omitting `env` (the default) reproduces the exact
-    prior behavior: the subprocess inherits the parent process's
-    environment unchanged, same as passing `env=None` to `subprocess.run`
-    always has."""
+    global at runtime. AI provider settings are excluded from the child
+    environment. Campaigns inherit only the platform allowlist."""
     results_path = artifact_directory / "results.json"
     stdout_path = artifact_directory / "stdout.log"
     stderr_path = artifact_directory / "stderr.log"
@@ -137,7 +139,13 @@ def run_k6(
         str(script_path),
     ]
 
-    subprocess_env = {**os.environ, **env} if env else None
+    provider_in_parent = any(key.upper().startswith("LLM_") for key in os.environ)
+    subprocess_env = None
+    if env or provider_in_parent:
+        subprocess_env = {
+            key: value for key, value in {**os.environ, **(env or {})}.items()
+            if not key.upper().startswith("LLM_")
+        }
     if isolated_campaign:
         config = artifact_directory / "campaign-k6-config.json"
         config.write_text("{}", encoding="utf-8")
@@ -145,7 +153,10 @@ def run_k6(
         platform_keys = {"SYSTEMROOT", "WINDIR", "TEMP", "TMP", "TMPDIR", "PATH"}
         subprocess_env = {key: value for key, value in os.environ.items()
                           if key.upper() in platform_keys}
-        subprocess_env.update(env or {})
+        subprocess_env.update({
+            key: value for key, value in (env or {}).items()
+            if not key.upper().startswith("LLM_")
+        })
 
     started_at = datetime.now(timezone.utc)
     error_message: str | None = None
@@ -161,6 +172,7 @@ def run_k6(
         if isolated_campaign:
             exit_code, stdout, stderr, error_message = _run_isolated(
                 cmd, artifact_directory, subprocess_env, timeout_s, stdout_path, stderr_path, results_path,
+                cancelled,
             )
         else:
             proc = subprocess.run(

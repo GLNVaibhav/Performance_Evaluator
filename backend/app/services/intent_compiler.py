@@ -151,7 +151,10 @@ def _resolve_target_vus(
     ], assumptions
 
 
-def compile_intent(intent: UniversalPerformanceIntent) -> IntentCompilationResponse:
+def compile_intent(
+    intent: UniversalPerformanceIntent, *, stress_ramp_duration: str = DEFAULT_STRESS_RAMP_DURATION,
+    isolated_ramp_down: bool = False,
+) -> IntentCompilationResponse:
     """Deterministically compiles a UniversalPerformanceIntent into an
     IntentCompilationResponse. Never raises for a malformed-but-structurally-
     valid intent -- ambiguity and unsupported combinations are expressed as
@@ -266,14 +269,16 @@ def compile_intent(intent: UniversalPerformanceIntent) -> IntentCompilationRespo
                 hold_duration = DEFAULT_STRESS_HOLD_DURATION
                 assumptions.append(f"hold_duration defaulted to {DEFAULT_STRESS_HOLD_DURATION}")
             assumptions.append(
-                f"ramp_duration set to fixed default {DEFAULT_STRESS_RAMP_DURATION} "
+                f"ramp_duration set to fixed default {stress_ramp_duration} "
                 "(the intent contract has no separate ramp field)"
             )
+            if isolated_ramp_down:
+                assumptions.append("The isolated gateway profile adds a 1s ramp down after the hold.")
             plan = BoundarySearchPlan(
                 objective_type=ObjectiveType.boundary_search,
                 test_type=intent.test_type,
                 target_vus=target_vus,
-                ramp_duration=DEFAULT_STRESS_RAMP_DURATION,
+                ramp_duration=stress_ramp_duration,
                 hold_duration=hold_duration,
                 thresholds=thresholds,
                 selected_endpoints=endpoints,

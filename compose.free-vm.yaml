@@ -1,0 +1,9 @@
+# Apply last with compose.yaml (and optionally compose.external.yaml).
+# Keep nominal service CPU limits below the 2-core VM ceiling.
+services:
+  backend:
+    cpus: 1.00
+  demo:
+    cpus: 0.40
+  frontend:
+    cpus: 0.15

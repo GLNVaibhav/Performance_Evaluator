@@ -37,6 +37,20 @@ def test_no_env_argument_passes_env_none_to_subprocess_backward_compat(tmp_path)
     assert kwargs["env"] is None
 
 
+def test_provider_configuration_never_reaches_k6(tmp_path, monkeypatch):
+    monkeypatch.setenv("LLM_API_KEY", "provider-secret")
+    monkeypatch.setenv("LLM_BASE_URL", "https://provider.example")
+    script_path = tmp_path / "script.js"
+    script_path.write_text("export default function () {}")
+
+    with patch("subprocess.run", return_value=_fake_completed_process()) as mock_run:
+        run_k6(script_path, tmp_path, "k6", 5, env={"LLM_MODEL": "private-model"})
+        run_k6(script_path, tmp_path, "k6", 5)
+
+    for call in mock_run.call_args_list:
+        assert not any(name.upper().startswith("LLM_") for name in call.kwargs["env"])
+
+
 def test_env_argument_is_merged_on_top_of_current_process_environment(tmp_path, monkeypatch):
     monkeypatch.setenv("PE_TEST_PREEXISTING_VAR", "should-survive")
     script_path = tmp_path / "script.js"

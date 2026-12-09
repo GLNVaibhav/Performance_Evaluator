@@ -307,6 +307,12 @@ export interface TestResult {
   plan?: TestPlan | null;
   threshold_violations: ThresholdViolation[];
   artifacts?: ArtifactRefs | null;
+  gateway_measurements?: {
+    policy: string;
+    pacing_p95_ms: number | null;
+    connect_tls_p95_ms: number | null;
+    upstream_response_p95_ms: number | null;
+  } | null;
   // Session 5, additive -- always present for any result produced after
   // that session (assembled fresh at fetch time, never stale).
   statistics?: Statistics | null;

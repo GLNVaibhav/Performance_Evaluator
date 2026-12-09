@@ -1,9 +1,10 @@
 from math import isfinite
-from typing import Annotated, Literal
+from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.schemas.test_plan import FixedLoadPlan
+from app.schemas.external_targets import ExternalTargetDraft, is_exact_path
 from app.services.workload_limits import WorkloadLimitExceededError, parse_duration_seconds, validate_workload_limits
 
 POLICY = "local-doubling-midpoint-v1"
@@ -15,7 +16,7 @@ MAX_CAMPAIGN_VUS = 20
 
 class CampaignConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    target: Literal["http://127.0.0.1:8080", "http://127.0.0.1:8082"]
+    target: str
     plan: FixedLoadPlan
     min_vus: Annotated[int, Field(strict=True, ge=1, le=MAX_CAMPAIGN_VUS)]
     max_vus: Annotated[int, Field(strict=True, ge=1, le=MAX_CAMPAIGN_VUS)]
@@ -41,7 +42,14 @@ class CampaignConfig(BaseModel):
         if self.time_budget_s < duration + 6:
             raise ValueError("Budget must cover at least one probe and its preparation margin")
         endpoints = self.plan.selected_endpoints
-        allowed = {"/products"} if self.target == FIXTURE else ENDPOINTS
+        if self.target not in {TARGET, FIXTURE}:
+            if (ExternalTargetDraft.normalize_origin(self.target) != self.target or not self.target.endswith(".example")
+                    or self.max_vus > 2 or self.max_experiments > 2 or duration > 5 or not duration.is_integer()
+                    or not all(is_exact_path(path) for path in endpoints)):
+                raise ValueError("Campaign is outside the isolated HTTPS probe envelope")
+            allowed = set(endpoints)
+        else:
+            allowed = {"/products"} if self.target == FIXTURE else ENDPOINTS
         if len(endpoints) != len(set(endpoints)) or not set(endpoints) <= allowed:
             raise ValueError("Select distinct approved read-only GET endpoints")
         if not all(isfinite(weight) and 0 < weight <= 1000

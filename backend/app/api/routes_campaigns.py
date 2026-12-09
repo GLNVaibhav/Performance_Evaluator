@@ -1,4 +1,5 @@
 from time import time
+import json
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from sqlalchemy import func, select, text, update
@@ -35,21 +36,26 @@ def record(db, campaign_id):
 def create_campaign(config: CampaignConfig, db: Session = Depends(get_db)):
     try:
         service.validate_environment(config)
-        validate_target_url_safety(config.target)
-        selected = resolve_selected_endpoints(load_campaign_openapi(config.target), config.plan.selected_endpoints)
-        if any(item.spec.method.upper() != "GET" for item in selected):
-            error(422, "TARGET_METHOD_MISMATCH")
+        authority, _ = service.external_authority(config, db)
+        if authority is None:
+            validate_target_url_safety(config.target)
+            selected = resolve_selected_endpoints(load_campaign_openapi(config.target), config.plan.selected_endpoints)
+            if any(item.spec.method.upper() != "GET" for item in selected):
+                error(422, "TARGET_METHOD_MISMATCH")
     except (OpenAPILoadError, ResolutionError, TargetURLSafetyError, ValueError):
         error(422, "TARGET_OR_WORKLOAD_REJECTED")
-    item = CampaignRecord(id=repository.new_id(), config_json=config.model_dump_json(),
-                          digest=service.binding(config), state="AWAITING_APPROVAL", created_at=time())
+    config_json = config.model_dump_json() if authority is None else json.dumps({
+        "config": config.model_dump(mode="json"), "external_authority": authority,
+    })
+    item = CampaignRecord(id=repository.new_id(), config_json=config_json,
+                          digest=service.binding(config, authority), state="AWAITING_APPROVAL", created_at=time())
     db.add(item)
     db.commit()
     return view(db, item)
 
 
 def view(db, item):
-    config = CampaignConfig.model_validate_json(item.config_json)
+    config, authority = service.stored_config(item)
     attempts = service.candidates(db, item.id)
     selected = [(a.vus, a.verdict) for a in attempts if a.verdict]
     choice = decide(config, selected)
@@ -67,7 +73,8 @@ def view(db, item):
                      "error_rate": measurement(result.error_rate, "fraction") if result else None})
     remaining = config.time_budget_s if item.deadline_at is None else max(
         0, item.deadline_at - (item.finished_at or time()))
-    return {"id": item.id, "config": config, "methods": service.methods(config), "digest": item.digest,
+    return {"id": item.id, "config": config, "external_authority": authority,
+            "methods": service.methods(config), "digest": item.digest,
             "approved_digest": item.approved_digest, "policy": POLICY, "state": item.state,
             "reason": item.reason, "cancel_requested": item.cancel_requested, "created_at": item.created_at,
             "approved_at": item.approved_at, "started_at": item.started_at, "finished_at": item.finished_at,
@@ -96,8 +103,12 @@ def read_campaign(campaign_id: RunId, db: Session = Depends(get_db)):
 def approve(campaign_id: RunId, request: ApprovalRequest, db: Session = Depends(get_db)):
     with service.transition:
         item = record(db, campaign_id)
-        config = CampaignConfig.model_validate_json(item.config_json)
-        if request.digest != item.digest or service.binding(config) != item.digest:
+        config, frozen = service.stored_config(item)
+        try:
+            authority, _ = service.external_authority(config, db)
+        except ValueError:
+            error(409, "APPROVAL_INVALIDATED")
+        if request.digest != item.digest or authority != frozen or service.binding(config, frozen) != item.digest:
             error(409, "CONFIGURATION_DIGEST_MISMATCH")
         if item.state != "AWAITING_APPROVAL":
             error(409, "APPROVAL_STATE_CONFLICT")
@@ -116,7 +127,7 @@ def start(campaign_id: RunId, tasks: BackgroundTasks, db: Session = Depends(get_
         if item.state != "APPROVED":
             error(409, "CAMPAIGN_ALREADY_STARTED_OR_TERMINAL")
         try:
-            config = service.approved_config(item)
+            config = service.approved_config(item, db)
         except ValueError:
             error(409, "APPROVAL_INVALIDATED")
         active = db.scalar(select(func.count()).select_from(CampaignRecord).where(

@@ -45,6 +45,8 @@ LLM_API_KEY = os.environ.get("LLM_API_KEY", "")
 LLM_MODEL = os.environ.get("LLM_MODEL", "gpt-4o-mini")
 LLM_BASE_URL = os.environ.get("LLM_BASE_URL", "https://api.openai.com/v1")
 LLM_TIMEOUT_S = float(os.environ.get("LLM_TIMEOUT_S", "20"))
+LLM_ANALYSIS_TIMEOUT_S = float(os.environ.get("LLM_ANALYSIS_TIMEOUT_S", "45"))
+LLM_ANALYSIS_MAX_TOKENS = int(os.environ.get("LLM_ANALYSIS_MAX_TOKENS", "8192"))
 
 # Known endpoints the demo target actually exposes (verified live against
 # demo-api's /openapi.json during the target-validation review -- not

@@ -9,6 +9,7 @@ const NAV = [
   { to: "/history", label: "Run History", icon: History },
   { to: "/comparisons", label: "Compare Runs", icon: Activity },
   { to: "/campaigns", label: "Boundary Search", icon: Activity },
+  { to: "/targets", label: "External Targets", icon: Compass },
   { to: "/architecture", label: "Architecture", icon: LayoutGrid },
 ];
 

@@ -8,18 +8,33 @@ existing `POST /api/v1/runs` -- execution is a separate, explicit action so
 a UI can show the compiled plan for confirmation first.
 """
 
-from typing import List, Optional
+from typing import List, Literal, Optional
 
 from fastapi import APIRouter
 from pydantic import BaseModel
 
-from app.core.config import LLM_KNOWN_ENDPOINTS, MAX_DURATION_S, MAX_VUS
+from app.core.config import LLM_API_KEY, LLM_BASE_URL, LLM_KNOWN_ENDPOINTS, LLM_MODEL, MAX_DURATION_S, MAX_VUS
 from app.schemas.intent import IntentCompilationResponse, UniversalPerformanceIntent
 from app.services.intent_compiler import compile_intent
 from app.services.intent_interpreter import InterpretationResult
 from app.services.interpreter_provider import get_intent_interpreter
+from app.services.provider_configuration import is_provider_endpoint
 
 router = APIRouter(prefix="/intents", tags=["intents"])
+
+
+class ProviderConfigurationResponse(BaseModel):
+    configuration: Literal["missing", "invalid", "configured"]
+
+
+@router.get("/provider-configuration", response_model=ProviderConfigurationResponse)
+def provider_configuration() -> ProviderConfigurationResponse:
+    """Report local settings without contacting the provider or exposing them."""
+    if not LLM_API_KEY.strip():
+        return ProviderConfigurationResponse(configuration="missing")
+    if not LLM_MODEL.strip() or not is_provider_endpoint(LLM_BASE_URL):
+        return ProviderConfigurationResponse(configuration="invalid")
+    return ProviderConfigurationResponse(configuration="configured")
 
 
 class KnownEndpointsResponse(BaseModel):

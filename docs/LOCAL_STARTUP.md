@@ -105,6 +105,10 @@ compiler returns the plan; review it, set the local target, and select
 **Approve & execute**. Discovery validates the selected target before run
 submission. This is not natural-language interpretation or a silent fallback.
 Optional AI analysis does not alter measured results.
+Analysis uses a separate response timeout (`LLM_ANALYSIS_TIMEOUT_S`, default 45 seconds,
+clamped to 0.1–90) and output budget (`LLM_ANALYSIS_MAX_TOKENS`, default 8192,
+clamped to 256–16384). Provider failures leave deterministic findings available
+and record a fixed diagnostic code without storing provider text.
 
 After submission, the browser navigates to `#/history/<run_id>` and resumes
 status polling after refresh. History retrieves the persisted backend result.

@@ -11,3 +11,7 @@ _interpreter: IntentInterpreter = LLMIntentInterpreter()
 
 def get_intent_interpreter() -> IntentInterpreter:
     return _interpreter
+
+
+def get_scoped_intent_interpreter(paths: list[str], max_duration_s: int) -> IntentInterpreter:
+    return LLMIntentInterpreter(available_endpoints=paths, baseline_duration_limit_s=max_duration_s)
