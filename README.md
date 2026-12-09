@@ -2,7 +2,7 @@
 
 An AI-assisted performance testing application that turns structured workload
 intent into a validated plan, executes an approved real k6 test against an
-authorized local target, evaluates measured results, and preserves the raw
+authorized target, evaluates measured results, and preserves the raw
 evidence used for comparisons and analysis.
 
 The project addresses a common testing gap: performance measurements often
@@ -13,10 +13,11 @@ and persisted history in one auditable FastAPI service.
 
 ## Current status
 
-The native application and isolated local Compose deployment are implemented
-and verified on `rebuild/codex-native`. Phase 5A runtime verification passed
-in GitHub Actions on the branch head. See the [Phase 5A report](docs/RECONSTRUCTION_PHASE5A_REPORT.md)
-and [release verification report](docs/RECONSTRUCTION_RELEASE_VERIFICATION.md).
+The release candidate uses one real k6 execution path. The external HTTPS
+gateway enforces administrator-approved destination pins and run leases.
+Baseline, stress, short soak and adaptive workflows passed controlled fixture
+verification. Public-target acceptance remains pending and the public policy
+stays baseline-only.
 
 Implemented and verified capabilities include deterministic plan compilation,
 server-enforced exact-configuration approval, real k6 execution, SQLite
@@ -25,11 +26,17 @@ deterministic analysis, and bounded adaptive campaigns. The container runtime
 uses pinned build inputs, non-root services, resource limits, an internal
 execution network, persistent volumes, and a loopback-only frontend entry.
 
-Live AI-provider verification is blocked because credentials are not
-configured. The structured workflow and deterministic fallback work without
-provider credentials. Public deployment is not authorized. Container
-utilization, storage growth, and image vulnerability scanning remain
-unverified.
+Live intent interpretation and evidence-backed analysis passed with the same
+free OpenRouter Nemotron model. The standard isolated Compose profile supports
+manual planning and labeled deterministic analysis while dedicated AI egress
+remains pending. The public portfolio is a static showcase with controlled
+evidence. Operator access is separate.
+
+[Release candidate notes](docs/RELEASE_CANDIDATE.md) ·
+[Private laptop operations](docs/PRIVATE_LAPTOP_DEPLOYMENT.md) ·
+[Security model](docs/SECURITY_MODEL.md) ·
+[Local startup](docs/LOCAL_STARTUP.md) ·
+[Future ARM64 hosting](docs/ZERO_COST_DEPLOYMENT.md)
 
 ## Architecture
 
@@ -58,7 +65,7 @@ not synthesize measurements.
 
 - React, TypeScript, Vite, and Nginx for the UI.
 - Python 3.12, FastAPI, Pydantic, SQLAlchemy, and SQLite for the API and state.
-- k6 0.57.0 for actual load generation.
+- k6 v2.4.0 in the pinned Compose runtime for actual load generation.
 - Docker Compose for isolated local packaging, with a dedicated demo target.
 - pytest, Playwright, and GitHub Actions for verification.
 
@@ -67,7 +74,8 @@ not synthesize measurements.
 Requirements: Docker Engine with Linux containers and Compose v2.20 or newer;
 Linux AMD64/ARM64 or Docker Desktop configured for Linux containers. Resource
 ceilings total 2.25 CPU and 2.125 GiB RAM, plus Docker and host overhead. Free
-disk requirements are not quantified; artifact volumes have no global quota.
+disk requirements vary by history. Artifact admission applies storage and
+free-space ceilings.
 
 From the repository root, PowerShell:
 
