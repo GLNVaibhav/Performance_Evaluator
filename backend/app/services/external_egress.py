@@ -95,10 +95,14 @@ def load_pins() -> dict[str, PinnedTarget]:
             if (host != origin or not address.is_global or address.is_multicast or address.is_reserved
                     or not isinstance(paths, list) or not 1 <= len(paths) <= 16
                     or not all(isinstance(path, str) and is_exact_path(path) for path in paths)
-                    or type(expires_at) is not int or expires_at <= time()):
+                    or type(expires_at) is not int or expires_at <= 0):
                 raise ValueError
+            if expires_at <= time():
+                continue
             target = PinnedTarget(host, str(address), frozenset(paths), expires_at)
             pins[target.identifier] = target
+        if raw and not pins:
+            raise ValueError
         return pins
     except (ValueError, TypeError, KeyError, RecursionError):
         raise EgressPolicyError("External destination policy is invalid") from None

@@ -57,6 +57,32 @@ def test_expired_administrator_pin_rejects_new_gateway_requests(monkeypatch):
                           headers={"X-Perf-External-Key": KEY}).status_code == 599
 
 
+def test_expired_pin_does_not_disable_other_origins(monkeypatch):
+    from app.services import external_egress
+
+    monkeypatch.setattr(external_egress, "time", lambda: 100)
+    policy = json.loads(pins(expires_at=100))
+    active = "https://active.example"
+    policy.update(json.loads(pins(origin=active, expires_at=101)))
+    monkeypatch.setenv("PERF_EXTERNAL_PINS", json.dumps(policy))
+    assert [pin.origin for pin in load_pins().values()] == [active]
+
+
+def test_expiry_during_tls_closes_connection_without_get(monkeypatch):
+    from unittest.mock import Mock
+
+    clock = Mock(return_value=100)
+    connection = Mock()
+    connection.connect.side_effect = lambda: setattr(clock, "return_value", 101)
+    monkeypatch.setattr(external_gateway, "time", clock)
+    monkeypatch.setattr(external_gateway, "PinnedConnection", lambda target: connection)
+    target = PinnedTarget(ORIGIN, FIXTURE_PIN, frozenset({"/health"}), 101)
+    with pytest.raises(EgressPolicyError, match="expired"):
+        external_gateway.fetch(target, "/health")
+    connection.request.assert_not_called()
+    connection.close.assert_called_once()
+
+
 def test_pin_expiring_during_gateway_pacing_cannot_dial(monkeypatch):
     now = int(time.time())
     target = PinnedTarget(ORIGIN, FIXTURE_PIN, frozenset({"/health"}), now + 1)
