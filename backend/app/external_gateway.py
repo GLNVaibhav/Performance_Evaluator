@@ -177,6 +177,8 @@ def fetch(target: PinnedTarget, path: str) -> UpstreamResponse:
     timer.daemon = True
     timer.start()
     try:
+        if time() >= target.expires_at:
+            raise EgressPolicyError("Administrator pin policy expired during TLS setup")
         conn.request("GET", path, headers={"Accept-Encoding": "identity", "Connection": "close"})
         response = conn.getresponse()
         body = response.read(MAX_RESPONSE_BYTES + 1)
