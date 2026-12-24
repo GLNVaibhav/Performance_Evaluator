@@ -137,10 +137,9 @@ test("editing an external mission clears the approved preview (mocked)", async (
     if (path.endsWith("/runs/approvals")) return route.fulfill({ json: {
       approval_id: "b".repeat(32), expires_at: Date.now() / 1000 + 300,
     } });
-    return route.fulfill({ json: { targets: [target] } });
+    return route.fulfill({ json: path.endsWith("/targets/external") ? { targets: [target] } : {} });
   });
-  await page.goto("/");
-  await page.getByRole("link", { name: "External Targets" }).click();
+  await page.goto("/#/targets");
   await page.getByLabel("Registered target").selectOption(target.id);
   const mission = page.getByLabel("External mission (optional)");
   await mission.fill("Run a five-second baseline on /health");
