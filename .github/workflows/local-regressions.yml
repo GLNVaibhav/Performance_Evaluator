@@ -26,7 +26,8 @@ jobs:
           python -m pip install -r backend/requirements.txt -r demo-api/requirements.txt -c requirements-local.lock.txt
       - name: Build the static portfolio
         run: node portfolio/build.mjs
-          python -m pip check
+      - name: Check installed Python dependencies
+        run: python -m pip check
       - name: Verify the frontend
         working-directory: performance-evaluator-frontend/app
         run: |
@@ -35,6 +36,16 @@ jobs:
           npx tsc -b --noEmit
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm run build
+      - name: Verify external mission reset and mocked browser workflows
+        working-directory: performance-evaluator-frontend/app
+        env:
+          PERF_MOCK_UI: "1"
+        run: |
+          npx playwright install chromium --only-shell
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npx playwright test -g "editing an external mission"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npx playwright test tests/ui.spec.ts -g "mocked"
       - name: Verify demo API
         working-directory: demo-api
         run: python -m pytest -q -ra

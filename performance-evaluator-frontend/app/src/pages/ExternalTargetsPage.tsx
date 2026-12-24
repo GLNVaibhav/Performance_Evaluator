@@ -61,13 +61,17 @@ export function ExternalTargetsPage() {
     }
   }
 
+  function clearPlan() {
+    setPreview(null);
+    setApprovalId("");
+    setMissionResult(null);
+  }
+
   function choose(id: string) {
     setSelection(id);
     setImported(null);
-    setPreview(null);
     setChecked(null);
-    setApprovalId("");
-    setMissionResult(null);
+    clearPlan();
     setTestType("baseline");
   }
 
@@ -166,9 +170,7 @@ export function ExternalTargetsPage() {
           <form key={`mission-${selected.id}`} className="space-y-2" onSubmit={(event) => {
             event.preventDefault();
             const mission = new FormData(event.currentTarget).get("mission");
-            setMissionResult(null);
-            setPreview(null);
-            setApprovalId("");
+            clearPlan();
             void act(async () => {
               const result = await api.post<{ interpretation: InterpretationResult; preview: Preview | null }>(
                 `${catalog}/${selected.id}/interpret-preview`, { mission },
@@ -177,22 +179,17 @@ export function ExternalTargetsPage() {
               setPreview(result.preview);
             });
           }}>
-            <label>External mission (optional)<textarea name="mission" required maxLength={2048}
+            <label>External mission (optional)<textarea name="mission" onChange={clearPlan} required maxLength={2048}
               placeholder="Run a one-user, five-second baseline on an enrolled path"
               disabled={busy || !selected.enabled} className={inputClass} /></label>
             <button className={buttonClass} disabled={busy || !selected.enabled}>Interpret and preview</button>
             {missionResult && <p>{missionResult.status}{missionResult.reason && ` · ${missionResult.reason}`}</p>}
           </form>
-          <form key={`preview-${selected.id}`} className="space-y-2" onChange={() => {
-            setPreview(null);
-            setApprovalId("");
-          }} onSubmit={(event) => {
+          <form key={`preview-${selected.id}`} className="space-y-2" onChange={clearPlan} onSubmit={(event) => {
             event.preventDefault();
             const fields = new FormData(event.currentTarget);
             const paths = fields.getAll("path").map(String);
-            setPreview(null);
-            setApprovalId("");
-            setMissionResult(null);
+            clearPlan();
             if (!paths.length) {
               setError("Select at least one enrolled GET path.");
               return;
