@@ -6,6 +6,7 @@ import json
 import os
 import re
 from dataclasses import dataclass
+from time import time
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -71,10 +72,11 @@ class PinnedTarget:
     origin: str
     address: str
     paths: frozenset[str]
+    expires_at: int
 
     @property
     def identifier(self) -> str:
-        policy = json.dumps([self.origin, self.address, sorted(self.paths)], separators=(",", ":"))
+        policy = json.dumps([self.origin, self.address, sorted(self.paths), self.expires_at], separators=(",", ":"))
         return hashlib.sha256(policy.encode("ascii")).hexdigest()
 
 
@@ -89,11 +91,13 @@ def load_pins() -> dict[str, PinnedTarget]:
             host = ExternalTargetDraft.normalize_origin(origin)
             address = ipaddress.IPv4Address(entry["address"])
             paths = entry["paths"]
+            expires_at = entry["expires_at"]
             if (host != origin or not address.is_global or address.is_multicast or address.is_reserved
                     or not isinstance(paths, list) or not 1 <= len(paths) <= 16
-                    or not all(isinstance(path, str) and is_exact_path(path) for path in paths)):
+                    or not all(isinstance(path, str) and is_exact_path(path) for path in paths)
+                    or type(expires_at) is not int or expires_at <= time()):
                 raise ValueError
-            target = PinnedTarget(host, str(address), frozenset(paths))
+            target = PinnedTarget(host, str(address), frozenset(paths), expires_at)
             pins[target.identifier] = target
         return pins
     except (ValueError, TypeError, KeyError, RecursionError):

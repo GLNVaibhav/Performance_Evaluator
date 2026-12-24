@@ -93,7 +93,9 @@ def test_isolated_campaign_freezes_target_and_administrator_policy(client, monke
     monkeypatch.setenv("PERF_EXTERNAL_ISOLATED_PROFILE", "1")
     monkeypatch.setenv("PERF_EXTERNAL_GATEWAY_URL", "http://127.0.0.1:8090")
     monkeypatch.setenv("PERF_EXTERNAL_EGRESS_KEY", "a" * 43)
-    monkeypatch.setenv("PERF_EXTERNAL_PINS", json.dumps({origin: {"address": address, "paths": ["/probe"]}}))
+    monkeypatch.setenv("PERF_EXTERNAL_PINS", json.dumps({origin: {
+        "address": address, "paths": ["/probe"], "expires_at": int(time()) + 3600,
+    }}))
     monkeypatch.setenv("PERF_EXTERNAL_ISOLATED_POLICIES", json.dumps({origin: {
         "address": address, "starts_per_second": 8,
     }}))
