@@ -1,0 +1,37 @@
+{
+  "run_id": "80eb58aeac8143f68b3fbf6837cccc1b",
+  "analysis_id": "29cfea9b4fd04d93ad35b459be8b236b",
+  "verdict": "PASS",
+  "metrics": {
+    "p50_ms": 1.158609,
+    "p75_ms": 1.352288,
+    "p90_ms": 1.7026906000000008,
+    "p95_ms": 1.9679982,
+    "p99_ms": 41.1989394,
+    "average_ms": 2.118052223999999,
+    "max_ms": 41.840387,
+    "rps": 24.996176104976403,
+    "total_requests": 125,
+    "failed_requests": 0,
+    "error_rate": 0,
+    "duration_s": 5.067736004999915,
+    "per_endpoint": [
+      {
+        "endpoint": "/products",
+        "method": "GET",
+        "total_requests": 125,
+        "p50_ms": 1.158609,
+        "p95_ms": 1.9679982,
+        "p99_ms": 41.1989394,
+        "average_ms": 2.118052223999999,
+        "max_ms": 41.840387,
+        "rps": 24.996176104976403,
+        "failed_requests": 0,
+        "error_rate": 0
+      }
+    ],
+    "status_codes": {
+      "200": 125
+    }
+  }
+}

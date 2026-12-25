@@ -1,0 +1,201 @@
+{
+  "workflow": 51724983633,
+  "commit": "70dd3618fd4a68a2455c6eee604efc37256db6da",
+  "checks": {
+    "adaptive_campaign": "PASS",
+    "artifact_quota": {
+      "exhausted_status": 507,
+      "status": "PASS",
+      "usage_bytes_after_cleanup": 113980
+    },
+    "authentication": "PASS",
+    "cancellation": "PASS",
+    "container_resource_and_network_controls": {
+      "backend_demo_host_ports_unpublished": true,
+      "backend_demo_network_internal": true,
+      "external_egress_denied": true,
+      "front_end_only_ingress": true,
+      "host_port_bindings": {
+        "frontend": {
+          "8080/tcp": "127.0.0.1"
+        }
+      },
+      "network_internal": true,
+      "process_group_cleanup": true,
+      "services": {
+        "backend": {
+          "cap_drop": [
+            "ALL"
+          ],
+          "memory_bytes": 1610612736,
+          "nano_cpus": 1500000000,
+          "pids_limit": 128,
+          "read_only_rootfs": true,
+          "user": "10001:10001"
+        },
+        "demo": {
+          "cap_drop": [
+            "ALL"
+          ],
+          "memory_bytes": 536870912,
+          "nano_cpus": 500000000,
+          "pids_limit": 96,
+          "read_only_rootfs": true,
+          "user": "10002:10002"
+        },
+        "frontend": {
+          "cap_drop": [
+            "ALL"
+          ],
+          "memory_bytes": 134217728,
+          "nano_cpus": 250000000,
+          "pids_limit": 64,
+          "read_only_rootfs": true,
+          "user": "101:101"
+        }
+      }
+    },
+    "cross_client_duplicate": "PASS",
+    "deterministic_compilation": "PASS",
+    "evidence_analysis": "PASS",
+    "exact_binding_and_replay": "PASS",
+    "interrupted_execution_recovery": {
+      "automatic_resume": false,
+      "recovered_status": "EXECUTION_ERROR",
+      "run_id": "b8aa081f5b414d9e980ed9f6b1cda1f4"
+    },
+    "raw_artifact_provenance": "PASS",
+    "real_k6": "PASS",
+    "regression_comparison": "PASS",
+    "resource_admission": {
+      "admitted_runs": [
+        {
+          "run_id": "de0708b90861479ca40a473d3e692640",
+          "status": "COMPLETED"
+        },
+        {
+          "run_id": "4e707d750ccf435a9acfae602837b6c7",
+          "status": "COMPLETED"
+        },
+        {
+          "run_id": "b8e25a5169224365b2c09843430fa914",
+          "status": "COMPLETED"
+        },
+        {
+          "run_id": "019806203d5841c4bb57545c436d3507",
+          "status": "COMPLETED"
+        }
+      ],
+      "rejected_fifth_run_http": 429
+    },
+    "restart_persistence_backup_restore": {
+      "artifact_hashes_before_restart": {
+        "076360080b2c4fc7bacc529aa5342e6a": "bafb3ab237c604fdc0bb4e49251fb187131478fdac40fbbaa3aa992997141c13",
+        "2e52fb48a1324f9785ed31f47ebd64ca": "383542a0022ac15261279354913be56cb62e450afba7c5c0439472287dd8bb2b"
+      },
+      "backup_path": "/backups/runtime-20261225-043429",
+      "restore_check": {
+        "database_integrity": "ok",
+        "runs": 14,
+        "verified_real_k6_artifacts": 13
+      }
+    },
+    "server_approval": "PASS",
+    "subprocess_tree_cleanup": "PASS",
+    "unauthorized_target_rejection": "PASS"
+  },
+  "campaign_id": "dc5bd50521c247f5a6332dbc38b08e26",
+  "image_findings": {
+    "backend": {
+      "LOW": 74,
+      "HIGH": 62,
+      "MEDIUM": 88,
+      "UNKNOWN": 23
+    },
+    "frontend": {
+      "MEDIUM": 7
+    },
+    "demo": {
+      "LOW": 74,
+      "HIGH": 57,
+      "MEDIUM": 84,
+      "UNKNOWN": 22
+    }
+  },
+  "runs": [
+    {
+      "run_id": "076360080b2c4fc7bacc529aa5342e6a",
+      "raw_sha256": "bafb3ab237c604fdc0bb4e49251fb187131478fdac40fbbaa3aa992997141c13",
+      "verdict": "PASS",
+      "metrics": {
+        "average_ms": 1.3521814500000002,
+        "duration_s": 10.036000904000048,
+        "error_rate": 0.0,
+        "failed_requests": 0,
+        "max_ms": 15.386737,
+        "p50_ms": 1.0676960000000002,
+        "p75_ms": 1.202165,
+        "p90_ms": 1.3080524000000002,
+        "p95_ms": 1.3999699499999998,
+        "p99_ms": 15.236305510000001,
+        "per_endpoint": [
+          {
+            "average_ms": 1.3521814500000002,
+            "endpoint": "/products",
+            "error_rate": 0.0,
+            "failed_requests": 0,
+            "max_ms": 15.386737,
+            "method": "GET",
+            "p50_ms": 1.0676960000000002,
+            "p95_ms": 1.3999699499999998,
+            "p99_ms": 15.236305510000001,
+            "rps": 9.999521567890824,
+            "total_requests": 100
+          }
+        ],
+        "rps": 9.999521567890824,
+        "status_codes": {
+          "200": 100
+        },
+        "total_requests": 100
+      }
+    },
+    {
+      "run_id": "2e52fb48a1324f9785ed31f47ebd64ca",
+      "raw_sha256": "383542a0022ac15261279354913be56cb62e450afba7c5c0439472287dd8bb2b",
+      "verdict": "FAIL",
+      "metrics": {
+        "average_ms": 151.93900739285712,
+        "duration_s": 10.039916310999843,
+        "error_rate": 0.0,
+        "failed_requests": 0,
+        "max_ms": 152.993831,
+        "p50_ms": 151.9235815,
+        "p75_ms": 152.0658045,
+        "p90_ms": 152.195971,
+        "p95_ms": 152.45600475,
+        "p99_ms": 152.8949113,
+        "per_endpoint": [
+          {
+            "average_ms": 151.93900739285712,
+            "endpoint": "/products",
+            "error_rate": 0.0,
+            "failed_requests": 0,
+            "max_ms": 152.993831,
+            "method": "GET",
+            "p50_ms": 151.9235815,
+            "p95_ms": 152.45600475,
+            "p99_ms": 152.8949113,
+            "rps": 5.599833178729672,
+            "total_requests": 56
+          }
+        ],
+        "rps": 5.599833178729672,
+        "status_codes": {
+          "200": 56
+        },
+        "total_requests": 56
+      }
+    }
+  ]
+}

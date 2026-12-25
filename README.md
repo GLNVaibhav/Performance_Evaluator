@@ -105,6 +105,9 @@ Native development setup is documented in [LOCAL_STARTUP.md](docs/LOCAL_STARTUP.
 
 ## Verification
 
+[Unified candidate screenshots, run IDs and test evidence](docs/evidence/unified/README.md)
+
+
 The December 9 [Windows run](https://github.com/GLNVaibhav/Performance_Evaluator/actions/runs/48252019547)
 on `3ec92b1` recorded 697 backend passes, one Windows symlink skip and
 23 demo API passes. TypeScript and the production build passed.
