@@ -66,7 +66,7 @@ export function CompilationPanel({ result }: { result: IntentCompilationResponse
 
       <div className="rounded-md border border-[var(--color-hairline)] bg-black/20 p-4">
         <div className="mb-2 text-[11px] text-[var(--color-muted)]">Executable TestPlan</div>
-        <div className="grid grid-cols-4 gap-3 font-mono text-[13px]">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 font-mono text-[13px]">
           <div>
             <div className="text-[10px] text-[var(--color-muted)]">objective_type</div>
             {plan.objective_type}

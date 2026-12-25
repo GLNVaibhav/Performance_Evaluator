@@ -22,6 +22,17 @@ redirects, or forwards client credentials or upstream headers. An
 administrator-reviewed pin change invalidates pending approval bindings and
 gateway routes. Use new approvals after a pin or catalog revision.
 
+Each administrator pin entry also requires `expires_at`, a future Unix time in
+seconds. For example, the locally stored policy shape is
+`{"https://staging.example":{"address":"<reviewed-public-IPv4>","paths":["/health"],"expires_at":<approved-expiry>}}`.
+The backend and gateway reject an expired or missing expiry; the gateway checks
+before connecting and immediately before sending the GET after TLS setup.
+An expired entry disables only its own origin. Missing or malformed expiry
+values invalidate the configuration. Load the policy only when the approved
+window opens and set the expiry to its end. Allow time for responses to drain. Renewal requires an updated administrator
+policy and fresh workload approval. Existing pin files without `expires_at`
+must be reviewed and updated before external execution resumes.
+
 IPv6, plain HTTP, custom ports, target authentication, query strings and
 state-changing requests are outside this profile. The gateway permits one
 forwarding slot across discovery and execution. The slot holder may wait up

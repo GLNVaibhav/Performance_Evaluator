@@ -11,6 +11,14 @@ explanations are hard to reproduce. This application keeps planning,
 authorization, execution, measurement parsing, threshold verdicts, comparison,
 and persisted history in one auditable FastAPI service.
 
+## Start here
+
+[Launch the isolated product and follow a measured run](docs/PRODUCT_WALKTHROUGH.md).
+Mission Control connects demo discovery, AI or manual planning, review and
+approval. The run page shows execution status and final measurements.
+Run History reopens saved results and links to comparisons. External Targets
+uses a separate administrator-reviewed policy.
+
 ## Current status
 
 The release candidate uses one real k6 execution path. The external HTTPS
@@ -26,10 +34,9 @@ deterministic analysis, and bounded adaptive campaigns. The container runtime
 uses pinned build inputs, non-root services, resource limits, an internal
 execution network, persistent volumes, and a loopback-only frontend entry.
 
-Live intent interpretation and evidence-backed analysis passed with the same
+Earlier checkpoints recorded live intent interpretation and evidence-backed analysis with the same
 free OpenRouter Nemotron model. The standard isolated Compose profile supports
-manual planning and labeled deterministic analysis while dedicated AI egress
-remains pending. The public portfolio is a static showcase with controlled
+manual planning and labeled deterministic analysis with an optional [OpenRouter relay](docs/PRIVATE_LAPTOP_DEPLOYMENT.md). The public portfolio is a static showcase with controlled
 evidence. Operator access is separate.
 
 [Release candidate notes](docs/RELEASE_CANDIDATE.md) ·
@@ -87,7 +94,7 @@ docker compose build --pull
 docker compose up --detach --wait --wait-timeout 180
 ```
 
-Open `http://127.0.0.1:5173`, sign in using the one-time token printed by the
+Open `http://127.0.0.1:5173`, sign in using the short-lived token returned by the
 configuration command, then clear the clipboard or shell variable. The token
 is not written to `.env`; only its verifier and expiry are stored. See the
 [deployment guide](docs/DEPLOYMENT_GUIDE.md) for Linux instructions, health
@@ -98,22 +105,16 @@ Native development setup is documented in [LOCAL_STARTUP.md](docs/LOCAL_STARTUP.
 
 ## Verification
 
-On the verified branch head, GitHub Actions reported:
+[Unified candidate screenshots, run IDs and test evidence](docs/evidence/unified/README.md)
 
-- Backend: 616 passed, 0 failed, 0 skipped; 4 warnings.
-- Demo API: 23 passed.
-- TypeScript check, production build, and `npm audit`: passed; 0 known npm
-  vulnerabilities.
-- Actual-k6 Windows integration: passed.
-- Container deployment gate: passed, including actual container startup,
-  approved k6 execution, regression and analysis, adaptive campaign,
-  cancellation, resource admission, process cleanup, restart retrieval, and
-  backup restoration.
-- Native browser suite: 30 passed in the local verification environment.
 
-Exact run IDs, commit, commands, limitations, and experiment evidence are in
-the [release verification report](docs/RECONSTRUCTION_RELEASE_VERIFICATION.md)
-and `docs/evidence/`.
+The December 9 [Windows run](https://github.com/GLNVaibhav/Performance_Evaluator/actions/runs/48252019547)
+on `3ec92b1` recorded 697 backend passes, one Windows symlink skip and
+23 demo API passes. TypeScript and the production build passed.
+The [container gate](https://github.com/GLNVaibhav/Performance_Evaluator/actions/runs/48252051271)
+verified isolated real k6, recovery and artifact checks. Earlier counts in
+the [reconstruction report](docs/RECONSTRUCTION_RELEASE_VERIFICATION.md)
+apply to its named commits.
 
 ## Controlled experimental evidence
 
@@ -134,8 +135,7 @@ capacity.
 ## Security boundaries and limitations
 
 - One trusted local operator; loopback-only host ingress.
-- Only the canonical demo target is enrolled. Arbitrary external targets are
-  rejected; target authorization was not relaxed for containers.
+- Base Compose enrolls only the canonical demo target. The [external overlay](docs/EXTERNAL_BASELINE.md) requires independent approval and pinning; target authorization was not relaxed for containers.
 - Backend and demo share an internal network namespace to retain the enrolled
   `127.0.0.1:8080` destination. The backend/demo network has no external
   egress; frontend ingress is static Nginx with a fixed API proxy route.
@@ -143,10 +143,10 @@ capacity.
   admission, k6 timeouts, and process-group cleanup are server enforced.
 - SQLite and artifacts persist across container replacement and are covered
   by backup/restore procedures.
-- Actual resource consumption and artifact growth have not been measured;
-  persistent storage has no global quota/automatic retention.
-- No container image CVE scan was run. Public deployment, multi-tenant use,
-  arbitrary targets, and live AI provider access are outside this release.
+- See [resource measurements](docs/RESOURCE_BENCHMARKS.md) and the
+  [container scan](docs/CONTAINER_SECURITY_AUDIT.md) for dated results.
+  Review current images before expanding access. Public operator access
+  and multi-tenant use remain outside the verified scope.
 
 ## Project reports
 

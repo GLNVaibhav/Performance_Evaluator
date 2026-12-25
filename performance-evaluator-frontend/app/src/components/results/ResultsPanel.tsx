@@ -50,7 +50,7 @@ function LatencyDetail({ result }: { result: TestResult }) {
   return (
     <div className="rounded-lg border border-[var(--color-hairline)] bg-[var(--color-panel)] p-5">
       <div className="mb-3 text-[13px] font-medium text-[var(--color-ink-dim)]">Latency detail</div>
-      <div className="grid grid-cols-7 gap-3 font-mono text-[13px]">
+      <div className="grid grid-cols-2 lg:grid-cols-7 gap-3 font-mono text-[13px]">
         {(["p50_ms", "p75_ms", "p90_ms", "p95_ms", "p99_ms", "average_ms", "max_ms"] as const).map((key) => (
           <div key={key}>
             <div className="text-[10px] text-[var(--color-muted)]">{key.replace("_ms", "").replace("average", "avg")}</div>
@@ -148,7 +148,7 @@ export function ResultsPanel({ result }: { result: TestResult }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         <MetricCard label="P95 latency" value={result.metrics.p95_ms.toFixed(1)} unit="ms" />
         <MetricCard label="Error rate" value={(result.metrics.error_rate * 100).toFixed(2)} unit="%" />
         <MetricCard label="Total requests" value={result.metrics.total_requests.toLocaleString()} />

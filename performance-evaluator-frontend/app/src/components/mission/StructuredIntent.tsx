@@ -9,11 +9,11 @@ const example = {
 };
 
 // Submits structured input to the existing Python compiler; no client compiler.
-export function StructuredIntent({ onCompile }: { onCompile: (intent: UniversalPerformanceIntent) => Promise<void> }) {
-  const [value, setValue] = useState(JSON.stringify(example, null, 2));
+export function StructuredIntent({ endpoint, draft, onCompile }: { endpoint: string; draft?: UniversalPerformanceIntent; onCompile: (intent: UniversalPerformanceIntent) => Promise<void> }) {
+  const [value, setValue] = useState(JSON.stringify(draft ?? { ...example, target_scope: { endpoints: [endpoint] } }, null, 2));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  return <details className="mt-6 rounded border border-[var(--color-hairline)] p-4">
+  return <details open={!!draft} className="mt-6 rounded border border-[var(--color-hairline)] p-4">
     <summary>Manual structured intent (no AI)</summary>
     <p className="my-3 text-sm">Use the authoritative Python compiler directly. This does not interpret natural language or execute a workload.</p>
     <textarea aria-label="Structured intent JSON" rows={16} className="w-full bg-black/30 p-3 font-mono text-sm" value={value} onChange={e => setValue(e.target.value)} />

@@ -31,7 +31,7 @@ export function ArchitecturePage() {
         the sole authority for what actually executes.
       </p>
 
-      <div className="mt-10 grid grid-cols-[1fr_320px] gap-10">
+      <div className="mt-10 grid lg:grid-cols-[1fr_320px] gap-10">
         <div className="flex flex-col">
           {NODES.map((node, i) => (
             <button

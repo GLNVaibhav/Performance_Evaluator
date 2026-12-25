@@ -30,6 +30,16 @@ jobs:
           docker compose build --pull
       - name: Verify and measure the isolated deployment
         run: python deploy/measure_runtime.py
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.11.1
+      - name: Verify the browser against the isolated Compose stack
+        working-directory: performance-evaluator-frontend/app
+        run: |
+          npm ci
+          npx playwright install chromium --only-shell
+          docker compose up -d --wait --wait-timeout 180
+          PERF_BROWSER_TEST_TOKEN="$PERF_OPERATOR_TOKEN" npx playwright test tests/compose.spec.ts
       - name: Scan container images with a pinned local scanner
         if: ${{ !cancelled() }}
         run: bash deploy/scan_images.sh
@@ -39,6 +49,7 @@ jobs:
         with:
           name: container-operational-evidence
           path: |
+            performance-evaluator-frontend/app/test-results/compose/
             deploy/runtime-verification.json
             deploy/resource-benchmarks.json
             deploy/image-scan/

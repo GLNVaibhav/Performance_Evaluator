@@ -11,11 +11,11 @@ interface Step {
 }
 
 const STEPS: Step[] = [
-  { n: "01", name: "Mission received", detail: "Natural-language objective captured" },
+  { n: "01", name: "Mission received", detail: "Test objective captured" },
   { n: "02", name: "AI interpretation", detail: "POST /intents/interpret" },
   { n: "03", name: "Deterministic compilation", detail: "POST /intents/compile" },
   { n: "04", name: "Human approval", detail: "Execution requires explicit confirmation" },
-  { n: "05", name: "K6 execution", detail: "POST /runs · real k6 subprocess" },
+  { n: "05", name: "k6 execution", detail: "POST /runs · real k6 subprocess" },
   { n: "06", name: "Performance intelligence", detail: "GET /runs/{id}/result" },
 ];
 
@@ -33,22 +33,9 @@ function statusesFor(stage: MissionStage): StepStatus[] {
       return ["done", "done", "idle", "idle", "idle", "idle"];
     case "compiling":
       return ["done", "done", "active", "idle", "idle", "idle"];
-    case "compiled":
+    case "launching":
     case "awaiting_approval":
       return ["done", "done", "done", "active", "idle", "idle"];
-    case "blocked":
-      // Warning shows on whichever real stage produced the blocking
-      // status -- interpretation (AMBIGUOUS/INVALID/FAILURE) or
-      // compilation (NEEDS_CLARIFICATION/INVALID).
-      return ["done", "done", "warning", "idle", "idle", "idle"];
-    case "launching":
-      return ["done", "done", "done", "done", "active", "idle"];
-    case "running":
-      return ["done", "done", "done", "done", "active", "idle"];
-    case "completed":
-      return ["done", "done", "done", "done", "done", "done"];
-    case "execution_error":
-      return ["done", "done", "done", "done", "failed", "idle"];
     default:
       return idle;
   }
@@ -70,11 +57,18 @@ const RING: Record<StepStatus, string> = {
   failed: "border-[var(--color-danger)] bg-[var(--color-danger-dim)] text-[var(--color-danger)]",
 };
 
-export function PipelineStepper({ stage }: { stage: MissionStage }) {
-  const statuses = statusesFor(stage);
+export function PipelineStepper({ stage, manual, blockedAt }: {
+  stage: MissionStage; manual?: boolean; blockedAt?: MissionStage;
+}) {
+  const statuses = statusesFor(blockedAt ?? stage);
+  if (blockedAt) {
+    const active = statuses.indexOf("active");
+    if (active >= 0) statuses[active] = "warning";
+  }
   return (
     <div className="flex flex-col">
       {STEPS.map((step, i) => {
+        if (manual && i === 1) return null;
         const status = statuses[i];
         const isLast = i === STEPS.length - 1;
         return (

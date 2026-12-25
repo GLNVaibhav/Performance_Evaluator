@@ -10,7 +10,7 @@ import ssl
 import threading
 from dataclasses import dataclass
 from pathlib import Path
-from time import monotonic, perf_counter
+from time import monotonic, perf_counter, time
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from starlette.concurrency import run_in_threadpool
@@ -158,6 +158,8 @@ class UpstreamResponse:
 
 
 def fetch(target: PinnedTarget, path: str) -> UpstreamResponse:
+    if time() >= target.expires_at:
+        raise EgressPolicyError("Administrator pin policy has expired")
     conn = PinnedConnection(target)
     # Read timeout protects idle peers. A fixed wall deadline also stops
     # peers that keep a response open by trickling small chunks.
@@ -175,6 +177,8 @@ def fetch(target: PinnedTarget, path: str) -> UpstreamResponse:
     timer.daemon = True
     timer.start()
     try:
+        if time() >= target.expires_at:
+            raise EgressPolicyError("Administrator pin policy expired during TLS setup")
         conn.request("GET", path, headers={"Accept-Encoding": "identity", "Connection": "close"})
         response = conn.getresponse()
         body = response.read(MAX_RESPONSE_BYTES + 1)

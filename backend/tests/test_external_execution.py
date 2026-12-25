@@ -32,8 +32,76 @@ FIXTURE_PIN = "93.184.216.34"
 KEY = "a" * 43
 
 
-def pins(address=FIXTURE_PIN, origin=ORIGIN):
-    return json.dumps({origin: {"address": address, "paths": ["/", "/health", "/ready", "/redirect"]}})
+def pins(address=FIXTURE_PIN, origin=ORIGIN, expires_at=None):
+    return json.dumps({origin: {"address": address, "paths": ["/", "/health", "/ready", "/redirect"],
+                                "expires_at": expires_at if expires_at is not None else int(time.time()) + 3600}})
+
+
+def test_expired_administrator_pin_rejects_new_gateway_requests(monkeypatch):
+    from app.services import external_egress
+
+    now = int(time.time())
+    monkeypatch.setenv("PERF_EXTERNAL_PINS", pins(expires_at=now + 60))
+    monkeypatch.setenv("PERF_EXTERNAL_EGRESS_KEY", KEY)
+    identifier = next(iter(load_pins()))
+    monkeypatch.setattr(external_egress, "time", lambda: now + 61)
+    with pytest.raises(EgressPolicyError):
+        load_pins()
+
+    def no_fetch(*args):
+        pytest.fail("Expired policy reached outbound transport")
+
+    monkeypatch.setattr(external_gateway, "fetch", no_fetch)
+    with TestClient(external_gateway.app) as client:
+        assert client.get(f"/targets/{identifier}/health",
+                          headers={"X-Perf-External-Key": KEY}).status_code == 599
+
+
+def test_expired_pin_does_not_disable_other_origins(monkeypatch):
+    from app.services import external_egress
+
+    monkeypatch.setattr(external_egress, "time", lambda: 100)
+    policy = json.loads(pins(expires_at=100))
+    active = "https://active.example"
+    policy.update(json.loads(pins(origin=active, expires_at=101)))
+    monkeypatch.setenv("PERF_EXTERNAL_PINS", json.dumps(policy))
+    assert [pin.origin for pin in load_pins().values()] == [active]
+
+
+def test_expiry_during_tls_closes_connection_without_get(monkeypatch):
+    from unittest.mock import Mock
+
+    clock = Mock(return_value=100)
+    connection = Mock()
+    connection.connect.side_effect = lambda: setattr(clock, "return_value", 101)
+    monkeypatch.setattr(external_gateway, "time", clock)
+    monkeypatch.setattr(external_gateway, "PinnedConnection", lambda target: connection)
+    target = PinnedTarget(ORIGIN, FIXTURE_PIN, frozenset({"/health"}), 101)
+    with pytest.raises(EgressPolicyError, match="expired"):
+        external_gateway.fetch(target, "/health")
+    connection.request.assert_not_called()
+    connection.close.assert_called_once()
+
+
+def test_pin_expiring_during_gateway_pacing_cannot_dial(monkeypatch):
+    now = int(time.time())
+    target = PinnedTarget(ORIGIN, FIXTURE_PIN, frozenset({"/health"}), now + 1)
+    monkeypatch.setattr(external_gateway, "time", lambda: now + 1)
+    monkeypatch.setattr(external_gateway, "dial", lambda _: pytest.fail("Expired pin reached dial"))
+    with pytest.raises(EgressPolicyError, match="expired"):
+        external_gateway.fetch(target, "/health")
+
+
+@pytest.mark.parametrize("expires_at", [None, "9999999999", True, 0])
+def test_administrator_pin_requires_future_integer_expiry(monkeypatch, expires_at):
+    policy = json.loads(pins())
+    if expires_at is None:
+        del policy[ORIGIN]["expires_at"]
+    else:
+        policy[ORIGIN]["expires_at"] = expires_at
+    monkeypatch.setenv("PERF_EXTERNAL_PINS", json.dumps(policy))
+    with pytest.raises(EgressPolicyError):
+        load_pins()
 
 
 @pytest.mark.parametrize("address", [
@@ -288,7 +356,8 @@ def https_target(tmp_path, monkeypatch, fixture_behavior, fixture_origin):
 
     monkeypatch.setattr(external_gateway, "PinnedConnection", trust_test_certificate)
     try:
-        wrong_host = PinnedTarget("https://other-fixture.example", FIXTURE_PIN, frozenset({"/health"}))
+        wrong_host = PinnedTarget("https://other-fixture.example", FIXTURE_PIN,
+                                  frozenset({"/health"}), int(time.time()) + 3600)
         with pytest.raises(ssl.SSLCertVerificationError, match="[Hh]ostname mismatch"):
             external_gateway.fetch(wrong_host, "/health")
         assert not seen

@@ -120,3 +120,35 @@ test("isolated HTTPS running campaign cancellation prevents another probe", asyn
   await expect(page.getByRole("status")).toHaveText("CANCELLED · USER CANCELLED");
   await expect(attempts).toHaveCount(1);
 });
+
+test("editing an external mission clears the approved preview (mocked)", async ({ page }) => {
+  const target = {
+    id: "a".repeat(32), name: "Fixture", origin: "https://fixture.example",
+    get_paths: ["/health"], executable_paths: ["/health"], enabled: true,
+    execution_enabled: true, max_baseline_vus: 1, max_duration_s: 5,
+  };
+  await page.route("**/api/v1/**", route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/interpret-preview")) return route.fulfill({ json: {
+      interpretation: { status: "COMPLETE" },
+      preview: { origin: target.origin, execution_enabled: true,
+        compilation: { status: "READY", test_plan: { selected_endpoints: ["/health"], duration: "5s" } } },
+    } });
+    if (path.endsWith("/runs/approvals")) return route.fulfill({ json: {
+      approval_id: "b".repeat(32), expires_at: Date.now() / 1000 + 300,
+    } });
+    return route.fulfill({ json: path.endsWith("/targets/external") ? { targets: [target] } : {} });
+  });
+  await page.goto("/#/targets");
+  await page.getByLabel("Registered target").selectOption(target.id);
+  const mission = page.getByLabel("External mission (optional)");
+  await mission.fill("Run a five-second baseline on /health");
+  await page.getByText("Interpret and preview", { exact: true }).click();
+  await page.getByText("Approve exact workload", { exact: true }).click();
+  const execute = page.getByRole("button", { name: "Execute approved workload" });
+  await expect(execute).toBeEnabled();
+  await mission.fill("Change duration to three seconds");
+  await expect(execute).toHaveCount(0);
+  await expect(page.locator("pre")).toHaveCount(0);
+  await expect(page.getByText("COMPLETE", { exact: true })).toHaveCount(0);
+});
