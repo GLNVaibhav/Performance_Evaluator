@@ -58,7 +58,7 @@ const initial: MissionState = { stage: "idle", input: "", targetBaseUrl: "http:/
 function reducer(state: MissionState, action: Action): MissionState {
   switch (action.type) {
     case "RESET":
-      return { ...initial, targetBaseUrl: state.targetBaseUrl };
+      return initial;
     case "SET_INPUT":
       return { ...state, input: action.input };
     case "SET_TARGET":

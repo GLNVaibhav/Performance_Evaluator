@@ -85,3 +85,11 @@ body {
     linear-gradient(to bottom, rgba(255,255,255,0.025) 1px, transparent 1px);
   background-size: 32px 32px;
 }
+
+button:not(:disabled), summary { cursor: pointer; }
+@media (max-width: 767px) {
+  main > div { padding: 1rem; overflow-wrap: anywhere; }
+  main select, main input, main fieldset { min-width: 0; max-width: 100%; }
+  main table { display: block; overflow-x: auto; overflow-wrap: normal; }
+  main pre { max-width: 100%; overflow-x: auto; }
+}

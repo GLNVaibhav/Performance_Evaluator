@@ -43,6 +43,7 @@ export default function App() {
   if (!signedIn) return (
     <main className="mx-auto max-w-md space-y-4 p-8">
       <h1 className="text-2xl font-semibold">Performance Evaluator</h1>
+      <p>Plan a k6 workload, approve it and compare measured results on authorized targets.</p>
       <form className="space-y-3" onSubmit={signIn}>
         <label className="block" htmlFor="operator-token">Local operator token</label>
         <input id="operator-token" className="block w-full rounded border bg-transparent p-2"

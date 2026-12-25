@@ -46,12 +46,12 @@ export function ApprovalGate({
         <div>
           <div className="text-[15px] font-semibold">Human approval required</div>
           <div className="text-[13px] text-[var(--color-ink-dim)]">
-            The backend-compiled workload has been validated. Review the execution plan before it runs.
+            Review the compiled workload. Approval triggers target and policy checks before execution.
           </div>
         </div>
       </div>
 
-      <div className="mt-5 grid grid-cols-3 gap-4">
+      <div className="mt-5 grid grid-cols-2 lg:grid-cols-3 gap-4">
         <div>
           <div className="text-[11px] text-[var(--color-muted)]">Test type</div>
           <div className="mt-0.5 text-[14px] capitalize">{plan.test_type}</div>

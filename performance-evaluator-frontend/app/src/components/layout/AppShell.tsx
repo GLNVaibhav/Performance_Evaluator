@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { NavLink } from "react-router-dom";
 import { Activity, Compass, History, LayoutGrid, Radar } from "lucide-react";
 import { StatusDot } from "../common/StatusDot";
-import { checkHealth } from "../../api/client";
+import { BASE_URL, checkHealth } from "../../api/client";
 
 const NAV = [
   { to: "/", label: "Mission Control", icon: Radar },
@@ -31,9 +31,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <div className="flex h-screen bg-[var(--color-base)] bg-grid text-[var(--color-ink)]">
-      <aside className="flex w-60 shrink-0 flex-col border-r border-[var(--color-hairline)] bg-[var(--color-panel)]/60 backdrop-blur-sm">
-        <div className="flex items-center gap-2.5 px-5 py-5">
+    <div className="flex h-dvh flex-col md:flex-row bg-[var(--color-base)] bg-grid text-[var(--color-ink)]">
+      <aside className="flex w-full md:w-60 shrink-0 flex-col border-r border-[var(--color-hairline)] bg-[var(--color-panel)]/60 backdrop-blur-sm">
+        <div className="flex items-center gap-2.5 px-5 py-2 md:py-5">
           <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--color-signal-dim)] text-[var(--color-signal)]">
             <Activity size={16} strokeWidth={2.5} />
           </div>
@@ -43,7 +43,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </div>
 
-        <nav className="flex flex-col gap-0.5 px-3 py-2">
+        <nav className="flex overflow-x-auto whitespace-nowrap md:flex-col gap-0.5 px-3 py-2">
           {NAV.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
@@ -63,7 +63,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           ))}
         </nav>
 
-        <div className="mt-auto border-t border-[var(--color-hairline)] px-4 py-3">
+        <div className="mt-auto hidden md:block border-t border-[var(--color-hairline)] px-4 py-3">
           <div className="flex items-center gap-2 text-[12px]">
             <StatusDot tone={online ? "success" : online === false ? "danger" : "muted"} pulse={!!online} />
             <span className="text-[var(--color-ink-dim)]">
@@ -72,12 +72,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
           <div className="mt-1 flex items-center gap-1.5 pl-4 font-mono text-[10px] text-[var(--color-muted)]">
             <Compass size={10} />
-            127.0.0.1:8000
+            {BASE_URL || "Same-origin API"}
           </div>
         </div>
       </aside>
 
-      <main className="flex-1 overflow-y-auto">{children}</main>
+      <main className="min-w-0 flex-1 overflow-y-auto">{children}</main>
     </div>
   );
 }

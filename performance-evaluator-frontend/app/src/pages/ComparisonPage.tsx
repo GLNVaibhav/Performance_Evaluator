@@ -115,7 +115,7 @@ export function ComparisonPage() {
       {(["baseline", "candidate"] as const).map(side => <fieldset key={side} className="space-y-2">
         <legend className="capitalize">{side}</legend>
         <label className="block">Completed run
-          <select required name={side} aria-label={`${side} run`} className="block bg-[var(--color-panel)] p-2">
+          <select key={runs.length} defaultValue={side === "baseline" ? search.get("baseline") ?? "" : ""} required name={side} aria-label={`${side} run`} className="block bg-[var(--color-panel)] p-2">
             <option value="">Select a run</option>
             {runs.map(r => <option value={r.run_id} key={r.run_id}>{r.run_id}</option>)}
           </select>

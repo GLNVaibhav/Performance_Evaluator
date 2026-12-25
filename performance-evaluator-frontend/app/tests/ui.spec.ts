@@ -83,3 +83,18 @@ test('malformed optional statistics cannot crash the application (mocked)',async
   await expect(page.getByRole('alert')).toContainText('incompatible API evidence');
   await expect(page.getByText('Performance evaluation complete')).toHaveCount(0);
 });
+
+test('editing a discovered workload removes the previous approval gate (mocked)', async ({page}) => {
+  await mocks(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Discover demo endpoints' }).click();
+  await page.getByRole('button', { name: '/products', exact: true }).click();
+  await expect(page.locator('textarea').first()).toHaveValue(/on \/products/);
+  await page.getByRole('button', { name: 'Initialize evaluation' }).click();
+  await page.getByRole('button', { name: 'Edit structured intent' }).click();
+  await expect(page.getByRole('button', { name: 'Approve & execute' })).toHaveCount(0);
+  expect(JSON.parse(await page.getByLabel('Structured intent JSON').inputValue())).toEqual(input);
+  await page.getByRole('button', { name: 'Compile structured intent' }).click();
+  await expect(page.getByRole('button', { name: 'Approve & execute' })).toBeVisible();
+});

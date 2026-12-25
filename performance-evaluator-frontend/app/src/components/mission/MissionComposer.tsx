@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ArrowUp, Sparkles } from "lucide-react";
 
 const DEMO_SCENARIO =
-  "Simulate 25 users browsing my ecommerce API for 15 seconds. Most users should browse products, some should view product details, and a few should checkout. I need p95 latency below 1000ms.";
+  "Simulate 5 users browsing my ecommerce API for 15 seconds. Most users should browse products, some should view product details, and a few should checkout. I need p95 latency below 1000ms.";
 
 const CHIPS = [
   { label: "Browse-heavy ecommerce workload", value: DEMO_SCENARIO },
@@ -13,25 +13,27 @@ const CHIPS = [
   },
   {
     label: "API baseline analysis",
-    value: "Run a 20 second baseline test with 20 users against /products to establish normal performance.",
+    value: "Run a 5 second baseline test with 5 users against /products to establish normal performance.",
   },
   {
     label: "Endpoint bottleneck discovery",
     value:
-      "Test /products, /products/{product_id}, and /checkout evenly with 30 users for 20 seconds and tell me which endpoint is slowest.",
+      "Test /products, /products/{product_id}, and /checkout evenly with 5 users for 10 seconds and tell me which endpoint is slowest.",
   },
 ];
 
 export function MissionComposer({
+  initialObjective,
   disabled,
   onSubmit,
   knownEndpoints,
 }: {
+  initialObjective: string;
   disabled: boolean;
   onSubmit: (input: string) => void;
   knownEndpoints: string[];
 }) {
-  const [value, setValue] = useState("");
+  const [value, setValue] = useState(initialObjective);
 
   const submit = () => {
     if (!value.trim() || disabled) return;
@@ -55,7 +57,7 @@ export function MissionComposer({
         <div className="flex items-center justify-between px-3 pb-2">
           <div className="flex items-center gap-1.5 text-[11px] text-[var(--color-muted)]">
             <Sparkles size={12} />
-            <span className="font-mono">⌘ + Enter to send</span>
+            <span className="font-mono">Ctrl/⌘ + Enter</span>
           </div>
           <button
             onClick={submit}
