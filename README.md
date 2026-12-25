@@ -11,6 +11,14 @@ explanations are hard to reproduce. This application keeps planning,
 authorization, execution, measurement parsing, threshold verdicts, comparison,
 and persisted history in one auditable FastAPI service.
 
+## Start here
+
+[Launch the isolated product and follow a measured run](docs/PRODUCT_WALKTHROUGH.md).
+Mission Control connects demo discovery, AI or manual planning, review and
+approval. The run page shows execution status and final measurements.
+Run History reopens saved results and links to comparisons. External Targets
+uses a separate administrator-reviewed policy.
+
 ## Current status
 
 The release candidate uses one real k6 execution path. The external HTTPS
@@ -26,7 +34,7 @@ deterministic analysis, and bounded adaptive campaigns. The container runtime
 uses pinned build inputs, non-root services, resource limits, an internal
 execution network, persistent volumes, and a loopback-only frontend entry.
 
-Live intent interpretation and evidence-backed analysis passed with the same
+Earlier checkpoints recorded live intent interpretation and evidence-backed analysis with the same
 free OpenRouter Nemotron model. The standard isolated Compose profile supports
 manual planning and labeled deterministic analysis with an optional [OpenRouter relay](docs/PRIVATE_LAPTOP_DEPLOYMENT.md). The public portfolio is a static showcase with controlled
 evidence. Operator access is separate.
@@ -86,7 +94,7 @@ docker compose build --pull
 docker compose up --detach --wait --wait-timeout 180
 ```
 
-Open `http://127.0.0.1:5173`, sign in using the one-time token printed by the
+Open `http://127.0.0.1:5173`, sign in using the short-lived token returned by the
 configuration command, then clear the clipboard or shell variable. The token
 is not written to `.env`; only its verifier and expiry are stored. See the
 [deployment guide](docs/DEPLOYMENT_GUIDE.md) for Linux instructions, health
