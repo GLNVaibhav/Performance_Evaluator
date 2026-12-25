@@ -98,3 +98,22 @@ test('editing a discovered workload removes the previous approval gate (mocked)'
   await page.getByRole('button', { name: 'Compile structured intent' }).click();
   await expect(page.getByRole('button', { name: 'Approve & execute' })).toBeVisible();
 });
+
+test('manual submission waits for target checks before showing execution (mocked)', async ({page}) => {
+  await mocks(page);
+  let release!: () => void;
+  const hold = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/targets/discover', async route => {
+    await hold;
+    await route.fulfill({json:{reachable:false,error:"Demo unavailable"}});
+  });
+  await page.goto('/');
+  await page.getByText('Manual structured intent (no AI)', {exact:true}).click();
+  await page.getByRole('button', {name:'Compile structured intent'}).click();
+  await page.getByRole('button', {name:'Approve & execute'}).click();
+  await expect(page.getByRole('status')).toContainText('Checking target');
+  await expect(page.getByText('AI interpretation', {exact:true})).toHaveCount(0);
+  await expect(page.getByText('Live traffic mix')).toHaveCount(0);
+  release();
+  await expect(page.getByRole('alert')).toContainText('Demo unavailable');
+});

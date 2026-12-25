@@ -9,8 +9,6 @@ import { PipelineStepper } from "../components/pipeline/PipelineStepper";
 import { InterpretationPanel } from "../components/intent/InterpretationPanel";
 import { CompilationPanel } from "../components/compiler/CompilationPanel";
 import { ApprovalGate } from "../components/approval/ApprovalGate";
-import { ExecutionPanel } from "../components/execution/ExecutionPanel";
-import { ResultsPanel } from "../components/results/ResultsPanel";
 import { StructuredIntent } from "../components/mission/StructuredIntent";
 import { RotateCcw } from "lucide-react";
 
@@ -109,15 +107,15 @@ export function MissionControlPage() {
               {providerMessages[providerConfiguration]}
             </p>
           )}
-          <MissionComposer key={endpoint} initialObjective={endpoint ? `Run a baseline on ${endpoint} with 5 users for 5s, p95 below 1000ms and error rate below 1%.` : ""} disabled={false} onSubmit={submitMission} knownEndpoints={knownEndpoints} />
-          <StructuredIntent key={endpoint} endpoint={endpoint || "/products"} draft={draft} onCompile={compileStructured} />
+          <MissionComposer key={`objective-${endpoint}`} initialObjective={endpoint ? `Run a baseline on ${endpoint} with 5 users for 5s, p95 below 1000ms and error rate below 1%.` : ""} disabled={false} onSubmit={submitMission} knownEndpoints={knownEndpoints} />
+          <StructuredIntent key={`manual-${endpoint}`} endpoint={endpoint || "/products"} draft={draft} onCompile={compileStructured} />
         </>
       )}
 
       {!isIdle && (
         <div className="grid lg:grid-cols-[220px_minmax(0,1fr)] gap-10">
           <div className="pt-2">
-            <PipelineStepper stage={state.stage} />
+            <PipelineStepper stage={state.stage} manual={state.manual} blockedAt={state.blockedAt} />
           </div>
 
           <div className="min-w-0 space-y-5 pb-16">
@@ -126,8 +124,11 @@ export function MissionControlPage() {
               <div className="mt-0.5 text-[14px] text-[var(--color-ink-dim)]">{state.input}</div>
             </div>
 
+            {state.stage === "launching" && (
+              <p role="status">Checking target and submitting the approved workload…</p>
+            )}
             {state.networkError && (
-              <div className="rounded-md border border-[var(--color-danger)]/30 bg-[var(--color-danger-dim)]/30 px-4 py-3 text-[13px] text-[var(--color-danger)]">
+              <div role="alert" className="rounded-md border border-[var(--color-danger)]/30 bg-[var(--color-danger-dim)]/30 px-4 py-3 text-[13px] text-[var(--color-danger)]">
                 {state.networkError}
               </div>
             )}
@@ -152,27 +153,6 @@ export function MissionControlPage() {
               />
             )}
 
-            {(state.stage === "launching" || state.stage === "running") && state.compilation?.test_plan && (
-              <ExecutionPanel
-                runId={state.runId ?? "…"}
-                runState={state.runState ?? "QUEUED"}
-                plan={state.compilation.test_plan}
-                targetBaseUrl={state.targetBaseUrl}
-              />
-            )}
-
-            {state.stage === "execution_error" && (
-              <div className="rounded-lg border border-[var(--color-danger)]/30 bg-[var(--color-danger-dim)]/20 p-5">
-                <div className="text-[14px] font-medium text-[var(--color-danger)]">Execution failed</div>
-                <div className="mt-1 text-[13px] text-[var(--color-ink-dim)]">{state.runErrorMessage}</div>
-                <div className="mt-2 text-[12px] text-[var(--color-muted)]">
-                  This is an execution failure, not a performance threshold breach — the k6 process itself
-                  could not complete.
-                </div>
-              </div>
-            )}
-
-            {state.stage === "completed" && state.result && <ResultsPanel result={state.result} />}
           </div>
         </div>
       )}

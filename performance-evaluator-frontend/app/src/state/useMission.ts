@@ -8,8 +8,6 @@ import type {
   UniversalPerformanceIntent,
   IntentCompilationResponse,
   InterpretationResult,
-  RunState,
-  TestResult,
 } from "../api/types";
 
 export type MissionStage =
@@ -17,12 +15,8 @@ export type MissionStage =
   | "interpreting"
   | "interpreted"
   | "compiling"
-  | "compiled"
   | "awaiting_approval"
   | "launching"
-  | "running"
-  | "completed"
-  | "execution_error"
   | "blocked"; // NEEDS_CLARIFICATION, INVALID, AMBIGUOUS, INTERPRETATION_FAILURE
 
 export interface MissionState {
@@ -31,10 +25,8 @@ export interface MissionState {
   interpretation?: InterpretationResult;
   compilation?: IntentCompilationResponse;
   targetBaseUrl: string;
-  runId?: string;
-  runState?: RunState;
-  result?: TestResult;
-  runErrorMessage?: string;
+  manual?: boolean;
+  blockedAt?: MissionStage;
   networkError?: string;
 }
 
@@ -47,10 +39,6 @@ type Action =
   | { type: "COMPILE_START" }
   | { type: "COMPILE_DONE"; result: IntentCompilationResponse }
   | { type: "LAUNCH_START" }
-  | { type: "RUN_CREATED"; runId: string; state: RunState }
-  | { type: "RUN_STATUS"; state: RunState }
-  | { type: "RUN_COMPLETED"; result: TestResult }
-  | { type: "RUN_EXECUTION_ERROR"; message: string }
   | { type: "NETWORK_ERROR"; message: string };
 
 const initial: MissionState = { stage: "idle", input: "", targetBaseUrl: "http://127.0.0.1:8080" };
@@ -69,31 +57,23 @@ function reducer(state: MissionState, action: Action): MissionState {
       if (action.result.status !== "COMPLETE" && action.result.status !== "INCOMPLETE") {
         // AMBIGUOUS / INVALID / INTERPRETATION_FAILURE -- nothing safe to
         // compile. Stop here, do not proceed to compilation.
-        return { ...state, stage: "blocked", interpretation: action.result };
+        return { ...state, stage: "blocked", blockedAt: state.stage, interpretation: action.result };
       }
       return { ...state, stage: "interpreted", interpretation: action.result };
     }
     case "COMPILE_START":
-      return { ...state, stage: "compiling" };
+      return { ...state, stage: "compiling", manual: !state.interpretation };
     case "COMPILE_DONE": {
       if (action.result.status === "READY") {
         return { ...state, stage: "awaiting_approval", compilation: action.result };
       }
       // NEEDS_CLARIFICATION or INVALID -- must never reach execution.
-      return { ...state, stage: "blocked", compilation: action.result };
+      return { ...state, stage: "blocked", blockedAt: state.stage, compilation: action.result };
     }
     case "LAUNCH_START":
       return { ...state, stage: "launching" };
-    case "RUN_CREATED":
-      return { ...state, stage: "running", runId: action.runId, runState: action.state };
-    case "RUN_STATUS":
-      return { ...state, runState: action.state };
-    case "RUN_COMPLETED":
-      return { ...state, stage: "completed", result: action.result };
-    case "RUN_EXECUTION_ERROR":
-      return { ...state, stage: "execution_error", runErrorMessage: action.message };
     case "NETWORK_ERROR":
-      return { ...state, stage: "blocked", networkError: action.message };
+      return { ...state, stage: "blocked", blockedAt: state.stage, networkError: action.message };
     default:
       return state;
   }
@@ -149,8 +129,6 @@ export function useMission() {
         if (!discovery.reachable) throw new ApiError(422, discovery.error ?? "Target unavailable");
         if (state.compilation.test_plan.selected_endpoints.some(ep => !discovery.endpoints.includes(ep))) throw new ApiError(422, "Selected endpoint is not present in target OpenAPI");
         const created = await runsApi.create(state.compilation.test_plan, { base_url: targetBaseUrl, auth });
-        dispatch({ type: "RUN_CREATED", runId: created.run_id, state: created.status });
-
         navigate(`/history/${created.run_id}`);
 
       } catch (e) {
